@@ -87,7 +87,7 @@ describe("documentation page", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Tài liệu" })).toBeInTheDocument();
     expect(screen.getByText("Ghi một khoản thu hoặc chi")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Cảnh báo và mục tiêu chi tiêu/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Dự báo, mục tiêu và chi bất thường/ })).toBeInTheDocument();
   });
 
   it("is reached from the sidebar and Back returns to the app", async () => {
@@ -98,5 +98,27 @@ describe("documentation page", () => {
     expect(window.location.pathname).toBe("/documentation");
     window.history.back();
     expect(await screen.findByRole("heading", { name: "Chi tiêu" })).toBeInTheDocument();
+  });
+});
+
+describe("budget alert dot", () => {
+  it("marks Chi tiêu in the navigation while there is an alert", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      if (url.includes("/budgets")) {
+        return json({
+          month: "2026-12",
+          total: { categoryId: null, name: "Cả tháng", archived: false, amount: "1000.00", spent: "900.00", remaining: "100.00", percent: 90 },
+          categories: [],
+          alerts: [{ scope: "total", level: "near", categoryId: null, name: "Cả tháng", amount: "1000.00", spent: "900.00", percent: 90 }],
+        });
+      }
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    const links = await screen.findAllByRole("link", { name: /Chi tiêu/ });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveTextContent("1 cảnh báo ngân sách");
   });
 });

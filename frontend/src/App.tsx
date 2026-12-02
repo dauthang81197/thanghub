@@ -12,6 +12,8 @@ const sectionOfPath = (path: string): Section => (path === DOCS_PATH ? "document
 export default function App() {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [logoutFailed, setLogoutFailed] = useState(false);
+  // Budget alerts not hidden yet; the app keeps the count so the nav can show a dot.
+  const [alertCount, setAlertCount] = useState(0);
   const [section, setSectionState] = useState<Section>(() => sectionOfPath(window.location.pathname));
 
   // Tiny router: /documentation is its own page, everything else is the app; Back/Forward work.
@@ -97,6 +99,12 @@ export default function App() {
             }}
           >
             Chi tiêu
+            {alertCount > 0 && (
+              <>
+                <span className="dot" aria-hidden="true" />
+                <span className="sr">{alertCount} cảnh báo ngân sách</span>
+              </>
+            )}
           </a>
           <a
             href={DOCS_PATH}
@@ -154,7 +162,7 @@ export default function App() {
             </div>
           </section>
         ) : (
-          <ExpensePage tab={tab} onTab={setSection} />
+          <ExpensePage tab={tab} onTab={setSection} onAlerts={setAlertCount} />
         )}
       </main>
 
@@ -168,6 +176,12 @@ export default function App() {
           }}
         >
           Chi tiêu
+          {alertCount > 0 && (
+            <>
+              <span className="dot" aria-hidden="true" />
+              <span className="sr">{alertCount} cảnh báo ngân sách</span>
+            </>
+            )}
         </a>
         <a
           href="#danh-muc"

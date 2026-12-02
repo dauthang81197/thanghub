@@ -61,6 +61,8 @@ class ExpenseIntegrationTest {
 
     @BeforeEach
     void loginAndCleanUp() throws Exception {
+        jdbc.update("delete from expense_alert_dismissal");
+        jdbc.update("delete from expense_budget");
         jdbc.update("delete from expense_entry");
         jdbc.update("delete from core_category");
         bearer = "Bearer " + accessToken();

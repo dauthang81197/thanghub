@@ -94,6 +94,35 @@ export const DOCUMENTATION: Section[] = [
     ],
   },
   {
+    id: "ngan-sach",
+    title: "Ngân sách và cảnh báo",
+    status: "done",
+    intro: "Đặt mức chi cho cả tháng hoặc từng danh mục, và được báo khi sắp chạm hoặc vượt. Cảnh báo chỉ hiện trong app.",
+    features: [
+      {
+        title: "Đặt ngân sách tháng và theo danh mục",
+        summary: "Một mức cho cả tháng và, nếu muốn, mức riêng cho từng danh mục. Dashboard cho thấy đã chi, còn lại hoặc vượt bao nhiêu, kèm thanh và phần trăm.",
+        howTo: [
+          "Trên tab Tổng quan, thẻ \"Ngân sách\": bấm \"Đặt ngân sách\" (hoặc \"Sửa ngân sách\").",
+          "Điền mức cho cả tháng và/hoặc từng danh mục; để trống ô nào là không đặt (hoặc bỏ mức đã đặt).",
+          "Mức áp dụng từ tháng đang xem trở đi; các tháng trước giữ mức cũ.",
+          "Danh mục đã lưu trữ vẫn giữ mức của nó và hiện cuối danh sách.",
+        ],
+        story: "6.1",
+      },
+      {
+        title: "Cảnh báo sắp chạm và vượt ngân sách",
+        summary: "Khi chi đạt 80% mức thì báo \"Sắp chạm\"; đạt 100% thì báo \"Vượt\" kèm số tiền vượt. Cảnh báo tính lại mỗi lần mở app, nên sửa hoặc xóa khoản làm chi giảm thì cảnh báo tự biến mất.",
+        howTo: [
+          "Băng cảnh báo hiện đầu tab Tổng quan của tháng hiện tại; tháng cũ chỉ có mức dùng, không có cảnh báo.",
+          "Bấm \"Ẩn\" để tắt một cảnh báo: mức dùng vẫn hiện; cảnh báo hiện lại khi lên mức kế (từ sắp chạm lên vượt) hoặc sang tháng mới.",
+          "Mục \"Chi tiêu\" trên thanh điều hướng có chấm đỏ khi còn cảnh báo chưa ẩn.",
+        ],
+        story: "6.1",
+      },
+    ],
+  },
+  {
     id: "giao-dien",
     title: "Giao diện",
     status: "done",
@@ -107,11 +136,10 @@ export const DOCUMENTATION: Section[] = [
   },
   {
     id: "canh-bao-muc-tieu",
-    title: "Cảnh báo và mục tiêu chi tiêu",
+    title: "Dự báo, mục tiêu và chi bất thường",
     status: "soon",
-    intro: "Đã lên kế hoạch (epic E06), chưa làm. Cảnh báo chỉ hiện trong app.",
+    intro: "Phần còn lại của epic E06, đã lên kế hoạch, chưa làm.",
     features: [
-      { title: "Ngân sách tháng và cảnh báo sắp chạm, vượt", summary: "Đặt ngân sách cho cả tháng và từng danh mục; báo ở 80% và 100%.", story: "6.1" },
       { title: "Dự báo cuối tháng và nhắc ghi chi tiêu", summary: "Dự báo chi cuối tháng; nhắc khi hơn 2 ngày chưa ghi.", story: "6.2" },
       { title: "Mục tiêu tiết kiệm và thu nhập", summary: "Tạo mục tiêu, tự ghi số đã dành, theo dõi tiến độ.", story: "6.3" },
       { title: "Chi bất thường", summary: "Báo khi một danh mục chi cao hơn hẳn 3 tháng trước.", story: "6.4" },

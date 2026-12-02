@@ -42,6 +42,10 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
     archived: false,
   }));
   const entries: Entry[] = (opts.seed ?? []).map((e) => ({ ...e }));
+  const budget: { total?: string; cats: Record<string, string>; dismissed: Set<string> } = {
+    cats: {},
+    dismissed: new Set(),
+  };
   const respond = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -92,6 +96,54 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
       };
       return respond(entries[index]);
     }
+    if (path === "/api/v1/expense/budgets" && !init?.method) {
+      const spentBy = (id: string | null) =>
+        inMonth()
+          .filter((e) => e.kind === "expense" && (id === null || e.categoryId === id))
+          .reduce((n, e) => n + cents(e.amount), 0);
+      const usage = (id: string | null, name: string, amount: string) => {
+        const spent = spentBy(id);
+        const limit = cents(amount);
+        return {
+          categoryId: id,
+          name,
+          archived: categories.find((c) => c.id === id)?.archived ?? false,
+          amount,
+          spent: fixed(spent),
+          remaining: fixed(limit - spent),
+          percent: Math.floor((spent * 100) / limit),
+        };
+      };
+      const total = budget.total ? usage(null, "Cả tháng", budget.total) : null;
+      const cats = Object.entries(budget.cats).map(([id, amount]) => usage(id, categories.find((c) => c.id === id)?.name ?? "", amount));
+      const alerts = [total ? ["total", total] : null, ...cats.map((u) => [u.categoryId, u])]
+        .filter((x): x is [string, ReturnType<typeof usage>] => x !== null && month === "2026-12")
+        .flatMap(([scope, u]) => {
+          const level = u.percent >= 100 ? "over" : u.percent >= 80 ? "near" : null;
+          return level && !budget.dismissed.has(`${scope}:${level}`)
+            ? [{ scope, level, categoryId: u.categoryId, name: u.name, amount: u.amount, spent: u.spent, percent: u.percent }]
+            : [];
+        });
+      return respond({ month, total, categories: cats, alerts });
+    }
+    const budgetMatch = path.match(/^\/api\/v1\/expense\/budgets\/(total|categories\/(.+))$/);
+    if (budgetMatch) {
+      const id = budgetMatch[2] ? decodeURIComponent(budgetMatch[2]) : null;
+      if (init?.method === "DELETE") {
+        if (id) delete budget.cats[id];
+        else budget.total = undefined;
+        return new Response(null, { status: 204 });
+      }
+      if (!(Number(body.amount) > 0)) return respond({ detail: "Số tiền phải lớn hơn 0", field: "amount" }, 400);
+      const amount = Number(body.amount).toFixed(2);
+      if (id) budget.cats[id] = amount;
+      else budget.total = amount;
+      return new Response(null, { status: 204 });
+    }
+    if (path === "/api/v1/expense/alerts/dismiss") {
+      budget.dismissed.add(`${body.scope}:${body.level}`);
+      return new Response(null, { status: 204 });
+    }
     if (path === "/api/v1/categories") return respond(categories);
     if (path === "/api/v1/expense/entries" && init?.method === "POST") {
       if (opts.rejectEntryWith) {
@@ -115,7 +167,7 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
     return respond({}, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return Object.assign(fetchMock, { entries, categories });
+  return Object.assign(fetchMock, { entries, categories, budget });
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -497,5 +549,123 @@ describe("ExpensePage", () => {
     const { container } = render(<ExpensePage />);
     expect(container.querySelector(".skeleton")).toBeInTheDocument();
     expect(screen.queryByLabelText("Tổng của tháng")).not.toBeInTheDocument();
+  });
+});
+
+describe("budgets and alerts", () => {
+  const spend = (amount: string, category: string) => ({
+    id: `x-${amount}-${category}`,
+    kind: "expense",
+    amount,
+    currency: "VND",
+    date: "2026-12-02",
+    categoryId: category,
+    categoryName: category,
+    note: null,
+  });
+  const setTotalBudget = async (amount: string) => {
+    await userEvent.click(await screen.findByRole("button", { name: /ngân sách$/i }));
+    const form = screen.getByRole("form", { name: "Đặt ngân sách" });
+    const field = within(form).getByLabelText("Ngân sách cả tháng");
+    await userEvent.clear(field);
+    if (amount) await userEvent.type(field, amount);
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu ngân sách" }));
+  };
+
+  it("invites the owner to set a budget and shows no alert before one exists", async () => {
+    fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("500000.00", "Ăn uống")] });
+    render(<ExpensePage />);
+    expect(await screen.findByText(/Chưa đặt ngân sách/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Đặt ngân sách" })).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Cảnh báo ngân sách" })).not.toBeInTheDocument();
+  });
+
+  it("sets a month budget and shows spent, percent and what is left", async () => {
+    fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("2500000.00", "Ăn uống")] });
+    render(<ExpensePage />);
+    await setTotalBudget("10000000");
+    const usage = await screen.findByRole("list", { name: "Mức dùng ngân sách" });
+    expect(usage).toHaveTextContent("Cả tháng");
+    expect(usage).toHaveTextContent("2.500.000 ₫ / 10.000.000 ₫");
+    expect(usage).toHaveTextContent("25%");
+    expect(usage).toHaveTextContent("Còn lại 7.500.000 ₫");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sửa ngân sách" })).toBeInTheDocument();
+  });
+
+  it("sets a category budget next to the month budget, then clears the month one", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống", "Đi lại"], seed: [spend("1000000.00", "Ăn uống")] });
+    render(<ExpensePage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt ngân sách" }));
+    const form = screen.getByRole("form", { name: "Đặt ngân sách" });
+    await userEvent.type(within(form).getByLabelText("Ngân sách cả tháng"), "5000000");
+    await userEvent.type(within(form).getByLabelText("Ngân sách Ăn uống"), "3000000");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu ngân sách" }));
+    const usage = await screen.findByRole("list", { name: "Mức dùng ngân sách" });
+    expect(within(usage).getByText("Ăn uống")).toBeInTheDocument();
+    expect(usage).toHaveTextContent("33%");
+    expect(backend.budget.cats["Ăn uống"]).toBe("3000000.00");
+
+    await setTotalBudget("");
+    await waitFor(() => expect(backend.budget.total).toBeUndefined());
+    expect(await screen.findByRole("list", { name: "Mức dùng ngân sách" })).not.toHaveTextContent("Cả tháng");
+  });
+
+  it("keeps the dialog and the typed value and names the field when the amount is wrong", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống"] });
+    render(<ExpensePage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Đặt ngân sách" }));
+    const form = screen.getByRole("form", { name: "Đặt ngân sách" });
+    await userEvent.type(within(form).getByLabelText("Ngân sách cả tháng"), "-5");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu ngân sách" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Số tiền phải lớn hơn 0");
+    expect(within(form).getByLabelText("Ngân sách cả tháng")).toHaveValue("-5");
+    expect(within(form).getByLabelText("Ngân sách cả tháng")).toHaveAttribute("aria-invalid", "true");
+    expect(backend.budget.total).toBeUndefined();
+  });
+
+  it("warns 'Sắp chạm' at 80% and 'Vượt' with the amount over, in words", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("800000.00", "Ăn uống")] });
+    backend.budget.total = "1000000.00";
+    const { unmount } = render(<ExpensePage />);
+    const near = await screen.findByRole("status", { name: "Cảnh báo ngân sách" });
+    expect(near).toHaveTextContent("Sắp chạm ngân sách cả tháng");
+    expect(near).toHaveTextContent("800.000 ₫ / 1.000.000 ₫ (80%)");
+    unmount();
+
+    backend.entries[0].amount = "1150000.00";
+    render(<ExpensePage />);
+    const over = await screen.findByRole("status", { name: "Cảnh báo ngân sách" });
+    expect(over).toHaveTextContent("Vượt ngân sách cả tháng");
+    expect(over).toHaveTextContent("vượt 150.000 ₫");
+    expect(screen.getByRole("list", { name: "Mức dùng ngân sách" })).toHaveTextContent("Vượt 150.000 ₫");
+  });
+
+  it("hides an alert but keeps the usage, and reports the alert count upward", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("900000.00", "Ăn uống")] });
+    backend.budget.total = "1000000.00";
+    const counts: number[] = [];
+    render(<ExpensePage onAlerts={(n) => counts.push(n)} />);
+    await screen.findByRole("status", { name: "Cảnh báo ngân sách" });
+    await waitFor(() => expect(counts.at(-1)).toBe(1));
+    await userEvent.click(screen.getByRole("button", { name: "Ẩn cảnh báo ngân sách cả tháng" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Cảnh báo ngân sách" })).not.toBeInTheDocument());
+    expect(counts.at(-1)).toBe(0);
+    expect(screen.getByRole("list", { name: "Mức dùng ngân sách" })).toHaveTextContent("90%");
+  });
+
+  it("still shows the dashboard when the budget request fails", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("50000.00", "Ăn uống")] });
+    const inner = (fetch as unknown as typeof backend).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) =>
+        url.includes("/budgets") ? new Response("{}", { status: 500 }) : inner(url, init),
+      ),
+    );
+    render(<ExpensePage />);
+    expect(await screen.findByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi50.000 ₫");
+    expect(screen.queryByRole("button", { name: /ngân sách/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Không tải được dữ liệu, hãy thử lại.")).not.toBeInTheDocument();
   });
 });

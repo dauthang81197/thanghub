@@ -119,7 +119,7 @@ class ExpenseService {
         return totals.stream().map(CategoryTotal::total).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
     }
 
-    private YearMonth parseMonth(String month) {
+    YearMonth parseMonth(String month) {
         try {
             return month == null || month.isBlank() ? YearMonth.from(today()) : YearMonth.parse(month.trim());
         } catch (DateTimeParseException e) {
@@ -127,7 +127,7 @@ class ExpenseService {
         }
     }
 
-    private static BigDecimal parseAmount(String raw) {
+    static BigDecimal parseAmount(String raw) {
         if (raw == null || raw.isBlank()) {
             throw ApiProblem.badRequest("amount", "Cần nhập số tiền");
         }

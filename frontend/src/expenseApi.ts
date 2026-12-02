@@ -100,3 +100,49 @@ export async function setCategoryArchived(id: string, archived: boolean): Promis
   const res = await apiFetch(`/api/v1/categories/${id}/${archived ? "archive" : "unarchive"}`, { method: "POST" });
   return res.ok ? ((await res.json()) as Category) : fail(res);
 }
+
+export type BudgetUsage = {
+  categoryId: string | null;
+  name: string;
+  archived: boolean;
+  amount: string;
+  spent: string;
+  remaining: string;
+  percent: number;
+};
+export type BudgetAlert = {
+  scope: string;
+  level: "near" | "over";
+  categoryId: string | null;
+  name: string;
+  amount: string;
+  spent: string;
+  percent: number;
+};
+export type Budgets = { month: string; total: BudgetUsage | null; categories: BudgetUsage[]; alerts: BudgetAlert[] };
+
+export async function getBudgets(month?: string): Promise<Budgets> {
+  const res = await apiFetch(`/api/v1/expense/budgets${monthQuery(month)}`);
+  return res.ok ? ((await res.json()) as Budgets) : fail(res);
+}
+
+async function noContent(res: Response): Promise<void> {
+  if (!res.ok) await fail(res);
+}
+
+const budgetUrl = (scope: string, month: string) => `/api/v1/expense/budgets/${scope}?month=${encodeURIComponent(month)}`;
+
+/** Budget "from this month on"; `categoryId` null is the whole month. */
+export async function setBudget(month: string, categoryId: string | null, amount: string): Promise<void> {
+  const scope = categoryId ? `categories/${categoryId}` : "total";
+  await noContent(await apiFetch(budgetUrl(scope, month), jsonInit("PUT", { amount })));
+}
+
+export async function clearBudget(month: string, categoryId: string | null): Promise<void> {
+  const scope = categoryId ? `categories/${categoryId}` : "total";
+  await noContent(await apiFetch(budgetUrl(scope, month), { method: "DELETE" }));
+}
+
+export async function dismissAlert(month: string, scope: string, level: "near" | "over"): Promise<void> {
+  await noContent(await apiFetch("/api/v1/expense/alerts/dismiss", jsonInit("POST", { month, scope, level })));
+}

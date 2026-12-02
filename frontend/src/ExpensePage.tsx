@@ -1,7 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { BudgetAlerts, BudgetCard } from "./BudgetPanel";
 import CategoryManager from "./CategoryManager";
 import Dialog from "./Dialog";
 import {
+  type Budgets,
   type Category,
   type CategoryTotal,
   type Entry,
@@ -11,6 +13,7 @@ import {
   createCategory,
   createEntry,
   deleteEntry,
+  getBudgets,
   getSummary,
   listCategories,
   listEntries,
@@ -42,7 +45,11 @@ const showDate = (iso: string) => iso.split("-").reverse().join("/");
 
 type DialogState = null | { mode: "create" } | { mode: "edit"; entry: Entry };
 
-export default function ExpensePage({ tab: controlledTab, onTab }: { tab?: ExpenseTab; onTab?: (tab: ExpenseTab) => void } = {}) {
+export default function ExpensePage({
+  tab: controlledTab,
+  onTab,
+  onAlerts,
+}: { tab?: ExpenseTab; onTab?: (tab: ExpenseTab) => void; onAlerts?: (count: number) => void } = {}) {
   const [innerTab, setInnerTab] = useState<ExpenseTab>("overview");
   const tab = controlledTab ?? innerTab;
   const setTab = onTab ?? setInnerTab;
@@ -50,6 +57,7 @@ export default function ExpensePage({ tab: controlledTab, onTab }: { tab?: Expen
   const [categories, setCategories] = useState<Category[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [budgets, setBudgets] = useState<Budgets | null>(null);
   // undefined lets the server choose the current month (Vietnam time).
   const [month, setMonth] = useState<string | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
@@ -59,16 +67,27 @@ export default function ExpensePage({ tab: controlledTab, onTab }: { tab?: Expen
   const [dialog, setDialog] = useState<DialogState>(null);
 
   const latest = useRef(0);
+  // Kept in a ref so a new callback each render never re-triggers loading.
+  const alertsRef = useRef(onAlerts);
+  alertsRef.current = onAlerts;
 
   const reload = useCallback(async () => {
     const request = ++latest.current;
     setBusy(true);
     try {
-      const [c, e, s] = await Promise.all([listCategories(), listEntries(month), getSummary(month)]);
+      // Budgets are extra: if they fail to load the dashboard still shows.
+      const [c, e, s, b] = await Promise.all([
+        listCategories(),
+        listEntries(month),
+        getSummary(month),
+        getBudgets(month).catch(() => null),
+      ]);
       if (request !== latest.current) return; // a newer month was asked for meanwhile
       setCategories(c);
       setEntries(e);
       setSummary(s);
+      setBudgets(b && Array.isArray(b.categories) ? b : null);
+      alertsRef.current?.(b && Array.isArray(b.alerts) ? b.alerts.length : 0);
       setLoadError(false);
     } catch {
       if (request === latest.current) setLoadError(true);
@@ -164,6 +183,8 @@ export default function ExpensePage({ tab: controlledTab, onTab }: { tab?: Expen
         summary ? (
           <Dashboard
             summary={summary}
+            budgets={budgets}
+            categories={categories}
             entries={entries}
             faded={busy || loadError}
             onMonth={(delta) => setMonth(shiftMonth(summary.month, delta))}
@@ -228,6 +249,8 @@ function Skeleton() {
 
 function Dashboard({
   summary,
+  budgets,
+  categories,
   entries,
   faded,
   onMonth,
@@ -237,6 +260,8 @@ function Dashboard({
   onGone,
 }: {
   summary: Summary;
+  budgets: Budgets | null;
+  categories: Category[];
   entries: Entry[];
   faded: boolean;
   onMonth: (delta: number) => void;
@@ -266,6 +291,7 @@ function Dashboard({
           ›
         </button>
       </nav>
+      {budgets && <BudgetAlerts budgets={budgets} onChanged={onChanged} />}
       <dl className="stats" aria-label="Tổng của tháng">
         <div className="card stat">
           <dt>Tổng thu</dt>
@@ -280,6 +306,7 @@ function Dashboard({
           <dd className={`money ${balanceClass(summary.balance)}`}>{signedMoney(summary.balance)}</dd>
         </div>
       </dl>
+      {budgets && <BudgetCard budgets={budgets} categories={categories} onChanged={onChanged} />}
       {(summary.expenseByCategory.length > 0 || summary.incomeByCategory.length > 0) && (
         <div className="cols">
           <CategoryTotals title="Chi theo danh mục" kind="expense" items={summary.expenseByCategory} />

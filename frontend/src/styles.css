@@ -13,6 +13,8 @@
   --income-tint: #e8f6ef;
   --expense: #b91c1c;
   --expense-tint: #fdecec;
+  --warn: #b45309;
+  --warn-tint: #fef3e2;
   --ring: #1d4ed8;
   --r-sm: 6px;
   --r-md: 8px;
@@ -34,6 +36,8 @@
     --income-tint: #10291f;
     --expense: #f87171;
     --expense-tint: #33181a;
+    --warn: #fbbf24;
+    --warn-tint: #33260f;
     --ring: #7da7ff;
   }
 }
@@ -100,6 +104,15 @@ p { margin: 0 0 8px; }
 .fill { height: 100%; border-radius: 99px; }
 .fill.expense { background: var(--expense); }
 .fill.income { background: var(--income); }
+.fill.warn { background: var(--warn); }
+.budgets .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.budgets .cats .hint { margin: 4px 0 12px; }
+.alerts { display: grid; gap: 8px; margin: 0 0 16px; }
+.alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--warn); background: var(--warn-tint); color: var(--warn); border-radius: var(--r-md); padding: 10px 14px; font-size: 14px; }
+.alert.over { border-color: var(--expense); background: var(--expense-tint); color: var(--expense); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--expense); margin-left: auto; }
+.tabbar .dot { margin-left: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .empty { text-align: center; padding: 40px 16px; }
 .empty p { color: var(--ink-muted); margin-bottom: 16px; }
 

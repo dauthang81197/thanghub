@@ -1,0 +1,180 @@
+package com.thanghub.expense;
+
+import com.thanghub.core.category.Category;
+import com.thanghub.core.category.CategoryService;
+import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.web.ApiProblem;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Budgets and the alerts derived from them. Everything is computed from the entries when asked,
+ * so editing or deleting an entry needs no bookkeeping here.
+ */
+@Service
+class BudgetService {
+    static final String TOTAL = "total";
+    static final String NEAR = "near";
+    static final String OVER = "over";
+
+    /** What a budget has used so far. {@code categoryId} is null for the whole month. */
+    record Usage(UUID categoryId, String name, boolean archived, BigDecimal amount, BigDecimal spent,
+            BigDecimal remaining, int percent) {}
+
+    record Alert(String scope, String level, UUID categoryId, String name, BigDecimal amount, BigDecimal spent,
+            int percent) {}
+
+    record View(YearMonth month, Usage total, List<Usage> categories, List<Alert> alerts) {}
+
+    private final BudgetRepository budgets;
+    private final AlertDismissalRepository dismissals;
+    private final ExpenseService expenses;
+    private final CategoryService categories;
+    private final Clock clock;
+
+    BudgetService(BudgetRepository budgets, AlertDismissalRepository dismissals, ExpenseService expenses,
+            CategoryService categories, Clock clock) {
+        this.budgets = budgets;
+        this.dismissals = dismissals;
+        this.expenses = expenses;
+        this.categories = categories;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    View view(String month) {
+        YearMonth ym = expenses.parseMonth(month);
+        Map<UUID, BigDecimal> amounts = effectiveAmounts(ym);
+        ExpenseService.Summary summary = expenses.summarize(ym.toString());
+        Map<UUID, BigDecimal> spentBy = new HashMap<>();
+        summary.expenseByCategory().forEach(t -> spentBy.put(t.categoryId(), t.total()));
+        Map<UUID, Category> byId = new HashMap<>();
+        categories.list().forEach(c -> byId.put(c.getId(), c));
+
+        Usage total = null;
+        if (amounts.containsKey(null)) {
+            total = usage(null, "Cả tháng", false, amounts.get(null), summary.totalExpense());
+        }
+        List<Usage> perCategory = new ArrayList<>();
+        amounts.forEach((id, amount) -> {
+            if (id == null) {
+                return;
+            }
+            Category c = byId.get(id);
+            perCategory.add(usage(id, c == null ? "" : c.getName(), c != null && c.isArchived(), amount,
+                    spentBy.getOrDefault(id, BigDecimal.ZERO.setScale(2))));
+        });
+        perCategory.sort(Comparator.comparing(Usage::archived).thenComparing(Usage::percent, Comparator.reverseOrder())
+                .thenComparing(Usage::name));
+
+        List<Alert> alerts = new ArrayList<>();
+        if (ym.equals(YearMonth.from(expenses.today()))) {
+            addAlert(alerts, ym, TOTAL, total);
+            perCategory.forEach(u -> addAlert(alerts, ym, u.categoryId().toString(), u));
+        }
+        return new View(ym, total, perCategory, alerts);
+    }
+
+    private void addAlert(List<Alert> alerts, YearMonth ym, String scope, Usage u) {
+        if (u == null) {
+            return;
+        }
+        // 100% and over replaces "near"; both thresholds count when exactly reached.
+        String level = u.spent().compareTo(u.amount()) >= 0 ? OVER
+                : u.spent().multiply(BigDecimal.valueOf(5)).compareTo(u.amount().multiply(BigDecimal.valueOf(4))) >= 0
+                        ? NEAR : null;
+        if (level == null || dismissals.existsByMonthAndScopeAndLevel(ym.toString(), scope, level)) {
+            return;
+        }
+        alerts.add(new Alert(scope, level, u.categoryId(), u.name(), u.amount(), u.spent(), u.percent()));
+    }
+
+    private static Usage usage(UUID categoryId, String name, boolean archived, BigDecimal amount, BigDecimal spent) {
+        int percent = spent.multiply(BigDecimal.valueOf(100)).divide(amount, 0, RoundingMode.DOWN).intValue();
+        return new Usage(categoryId, name, archived, amount, spent, amount.subtract(spent), percent);
+    }
+
+    /** Latest row at or before the month, per scope; a cancelled scope has no entry. Null key is the whole month. */
+    private Map<UUID, BigDecimal> effectiveAmounts(YearMonth ym) {
+        LocalDate first = ym.atDay(1);
+        Map<UUID, Budget> latest = new HashMap<>();
+        for (Budget b : budgets.findAll()) {
+            if (b.getEffectiveFrom().isAfter(first)) {
+                continue;
+            }
+            Budget current = latest.get(b.getCategoryId());
+            if (current == null || current.getEffectiveFrom().isBefore(b.getEffectiveFrom())) {
+                latest.put(b.getCategoryId(), b);
+            }
+        }
+        Map<UUID, BigDecimal> result = new HashMap<>();
+        latest.forEach((id, b) -> {
+            if (b.getAmount() != null) {
+                result.put(id, b.getAmount());
+            }
+        });
+        return result;
+    }
+
+    @Transactional
+    void set(String month, UUID categoryId, String amount) {
+        write(month, categoryId, ExpenseService.parseAmount(amount));
+    }
+
+    @Transactional
+    void clear(String month, UUID categoryId) {
+        write(month, categoryId, null);
+    }
+
+    private void write(String month, UUID categoryId, BigDecimal amount) {
+        YearMonth ym = expenses.parseMonth(month);
+        if (categoryId != null && categories.find(categoryId).isEmpty()) {
+            throw ApiProblem.badRequest("categoryId", "Danh mục không tồn tại");
+        }
+        LocalDate first = ym.atDay(1);
+        Optional<Budget> existing = categoryId == null
+                ? budgets.findByCategoryIdIsNullAndEffectiveFrom(first)
+                : budgets.findByCategoryIdAndEffectiveFrom(categoryId, first);
+        if (existing.isPresent()) {
+            existing.get().setAmount(amount);
+        } else {
+            budgets.save(new Budget(UuidV7.next(), categoryId, first, amount, Instant.now(clock)));
+        }
+    }
+
+    @Transactional
+    void dismiss(String month, String scope, String level) {
+        YearMonth ym = expenses.parseMonth(month);
+        if (!NEAR.equals(level) && !OVER.equals(level)) {
+            throw ApiProblem.badRequest("level", "Mức phải là \"near\" hoặc \"over\"");
+        }
+        if (scope == null || !(TOTAL.equals(scope) || isUuid(scope))) {
+            throw ApiProblem.badRequest("scope", "Phạm vi phải là \"total\" hoặc mã danh mục");
+        }
+        if (!dismissals.existsByMonthAndScopeAndLevel(ym.toString(), scope, level)) {
+            dismissals.save(new AlertDismissal(UuidV7.next(), ym.toString(), scope, level, Instant.now(clock)));
+        }
+    }
+
+    private static boolean isUuid(String s) {
+        try {
+            UUID.fromString(s);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+}
