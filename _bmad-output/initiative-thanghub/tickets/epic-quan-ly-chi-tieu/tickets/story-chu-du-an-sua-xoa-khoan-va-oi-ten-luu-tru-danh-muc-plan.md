@@ -3,7 +3,7 @@ title: 'Chủ dự án sửa, xóa khoản và đổi tên, lưu trữ danh mụ
 type: feature
 ticket: '3'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '59b61b9e62a77f5c68c05b3ece05fb4213b163d6'
 route: full
 route_source: auto

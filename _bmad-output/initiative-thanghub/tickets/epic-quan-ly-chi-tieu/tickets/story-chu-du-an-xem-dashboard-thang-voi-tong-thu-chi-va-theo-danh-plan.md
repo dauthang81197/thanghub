@@ -3,7 +3,7 @@ title: 'Chủ dự án xem dashboard tháng với tổng thu, chi và theo danh 
 type: feature
 ticket: '2'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '3d047e2035b1588a014daab430db45e4c19449b3'
 route: full
 route_source: auto

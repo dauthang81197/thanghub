@@ -3,7 +3,7 @@ title: 'Chủ dự án tạo danh mục và ghi một khoản thu/chi rồi th�
 type: feature
 ticket: '1'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '6e8dce30f8f7eecaf30e8fc8fa2d4d0a5104391d'
 route: full
 route_source: auto

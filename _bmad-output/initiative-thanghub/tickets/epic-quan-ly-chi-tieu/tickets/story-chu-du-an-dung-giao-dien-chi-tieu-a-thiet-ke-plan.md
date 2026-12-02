@@ -3,7 +3,7 @@ title: 'Chủ dự án dùng giao diện chi tiêu đã thiết kế gọn, sán
 type: feature
 ticket: '4'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '53bc2853d9094b0181031232843355e969183094'
 route: full
 route_source: auto
