@@ -55,6 +55,6 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - Assumption: danh mục không gắn cứng thu hay chi (dùng chung với task); báo cáo theo danh mục tách thu và chi.
 - Assumption: ngày khoản do người dùng chọn, mặc định hôm nay; chỉ một đơn vị tiền VND.
 - Parked: cảnh báo (ví dụ vượt ngân sách) và mục tiêu (ví dụ ngân sách tháng, tiết kiệm) — người dùng muốn thêm nhưng chưa nói cụ thể; ngoài epic này.
-- Open question: cảnh báo và mục tiêu cụ thể là gì (ngân sách theo danh mục? mục tiêu tiết kiệm? cảnh báo qua kênh nào)? Cần John (`prd-epic` hoặc epic mới) trong chat mới trước khi xếp lịch.
+- Decision: 2026-12-02 cảnh báo và mục tiêu chuyển sang epic mới `epic-canh-bao-muc-tieu-chi-tieu` (E06), đã có prd-epic; epic này không làm.
 - Decision: 2026-12-02 danh mục tự tạo từ đầu, không seed sẵn.
 - Decision: 2026-12-02 bỏ qua offer UX/kiến trúc riêng cho epic (mức hobby); người build chọn bố cục đơn giản, dashboard rõ ràng.

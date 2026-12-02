@@ -1,0 +1,47 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án đặt ngân sách tháng và được báo khi sắp chạm hoặc vượt"
+description = "Đặt ngân sách tổng và theo danh mục, thấy mức dùng trên dashboard, có cảnh báo 80% và 100% ẩn được và chấm báo ở điều hướng."
+verify = "Đặt ngân sách, ghi khoản đến 80% rồi 100%: dashboard hiện đúng mức dùng và cảnh báo; ẩn được và hiện lại khi mức đổi."
+covers = ["R1", "R2", "R6", "R7"]
+after = ["2.4"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chủ dự án thấy dự báo cuối tháng và được nhắc ghi chi tiêu"
+description = "Dự báo chi cuối tháng từ ngày 5 với cảnh báo vượt dự kiến, và nhắc ghi khi quá 2 ngày không ghi."
+verify = "Với dữ liệu mẫu, dự báo đúng công thức và cảnh báo vượt hiện; sau 2 ngày không ghi có nhắc, ghi một khoản thì hết."
+covers = ["R3", "R6", "R7"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Chủ dự án đặt mục tiêu tiết kiệm và thu nhập và theo dõi tiến độ"
+description = "Tạo mục tiêu tiết kiệm, thêm tiền đã dành, và đặt mục tiêu thu nhập tháng hiện tiến độ trên dashboard."
+verify = "Tạo mục tiêu 20.000.000, dành 3.000.000: hiện 15% và còn thiếu 17.000.000; đặt mục tiêu thu thì dashboard hiện tiến độ."
+covers = ["R4", "R6"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Chủ dự án được báo khi một danh mục chi cao bất thường"
+description = "Cảnh báo danh mục có chi tháng này gấp 1,5 lần trung bình 3 tháng trước, chỉ khi đủ dữ liệu."
+verify = "Với 3 tháng dữ liệu và tháng này cao gấp đôi, cảnh báo hiện; thiếu dữ liệu thì không hiện gì."
+covers = ["R5", "R6"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

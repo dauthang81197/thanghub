@@ -25,6 +25,7 @@ Chủ dự án dùng ThangHub hằng ngày thay cho các công cụ rời rạc 
 - R3 (E03): Task kiểu Notion: trang, khối nội dung, database có view bảng/board, lọc và sắp xếp.
 - R4 (E04): Thư viện sách cần đọc với trạng thái muốn đọc/đang đọc/đã đọc và ghi chú.
 - R5 (E05): Sự kiện lịch lặp và nhắc việc hiển thị trong app, chủ yếu cho lịch học; gửi email để sau.
+- R6 (E06): Ngân sách tháng, mục tiêu tiết kiệm và thu nhập, cùng cảnh báo trong app cho chi tiêu.
 
 ## Constraints
 
@@ -57,5 +58,6 @@ Chủ dự án dùng ThangHub hằng ngày thay cho các công cụ rời rạc 
 - Assumption: các chỉ số OKR do PM đề xuất, chủ dự án chưa xác nhận.
 - Open question: server Linux/VPS nào, RAM bao nhiêu, và đã có domain chưa? Chủ dự án trả lời trước khi deploy E01.
 - Decision: 2026-12-02 hoãn mở rộng nhiều người dùng và PRD/UX/kiến trúc riêng từng epic; xây chức năng trước. Quyết định bỏ qua các tài liệu đó có hiệu lực lại cho tới khi chủ dự án nhắc.
+- Decision: 2026-12-02 thêm epic E06 (cảnh báo và mục tiêu chi tiêu) sau khi chủ dự án duyệt prd-epic; chỉ nhắc trong app.
 - Parked: mở rộng nhiều người dùng (đổi INV-1, AD-1/AD-2, thêm user_id mọi bảng); làm PRD, UX và kiến trúc riêng cho từng epic.
 - Decision: 2026-12-02 arch-spine chấp nhận final với Spring Boot 3.5, Java 21, PostgreSQL 16 theo yêu cầu chủ dự án.

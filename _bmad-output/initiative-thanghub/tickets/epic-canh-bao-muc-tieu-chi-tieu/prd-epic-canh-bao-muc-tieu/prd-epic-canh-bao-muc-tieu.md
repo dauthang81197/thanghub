@@ -9,8 +9,8 @@ status: final
 created: 2026-12-02
 updated: 2026-12-02
 sources:
-  - ../epic-quan-ly-chi-tieu.md
-  - ../epic-quan-ly-chi-tieu-retrospective.md
+  - ../../epic-quan-ly-chi-tieu/epic-quan-ly-chi-tieu.md
+  - ../../epic-quan-ly-chi-tieu/epic-quan-ly-chi-tieu-retrospective.md
   - ../../../prd-thanghub/prd-thanghub.md
   - ../../../arch-spine-thanghub/arch-spine-thanghub.md
   - ../../../ux-system-thanghub/EXPERIENCE.md
@@ -32,7 +32,7 @@ sources:
 
 ## Context
 
-Cha: [PRD ThangHub](../../../prd-thanghub/prd-thanghub.md). Epic chi tiêu ([epic-quan-ly-chi-tieu](../epic-quan-ly-chi-tieu.md)) đã xong: ghi thu/chi, danh mục, dashboard tháng. Chủ dự án muốn thêm cảnh báo tương lai, mục tiêu và dashboard rõ ràng; phần này đã để Parked. Epic này là phần đó.
+Cha: [PRD ThangHub](../../../prd-thanghub/prd-thanghub.md). Epic chi tiêu ([epic-quan-ly-chi-tieu](../../epic-quan-ly-chi-tieu/epic-quan-ly-chi-tieu.md)) đã xong: ghi thu/chi, danh mục, dashboard tháng. Chủ dự án muốn thêm cảnh báo tương lai, mục tiêu và dashboard rõ ràng; phần này đã để Parked. Epic này là phần đó.
 
 Mục đích: từ chỗ chỉ nhìn lại chi tiêu, chủ dự án đặt được ngân sách và mục tiêu, và app báo trước khi sắp vượt.
 
@@ -141,11 +141,11 @@ Không thêm sự kiện hay log riêng. `[ASSUMPTION: chủ dự án dùng truy
 
 ## Changes to the parent
 
-Epic này không nằm trong Epic Map của [PRD cha](../../../prd-thanghub/prd-thanghub.md) và phần "Không gồm cảnh báo và mục tiêu" của epic chi tiêu cần sửa. Đề xuất, chưa áp:
-- Thêm epic **E06 — Cảnh báo và mục tiêu chi tiêu** vào Epic Map, sau E02, moves OKR-1.
-- Ghi nhận ngân sách, mục tiêu, cảnh báo là noun mới trong Shared nouns.
-- Không đổi invariant hay OKR nào; không ảnh hưởng quyết định kiến trúc đã ghi (AD-n) vì cảnh báo tính khi mở app, không cần job nền. Cần Winston xem lại nếu về sau muốn cảnh báo chạy nền.
-Cần Sofia thêm epic vào `tickets.toml` của initiative khi bạn duyệt PRD này.
+Đã áp 2026-12-02 (Sofia, theo yêu cầu của chủ dự án):
+- [PRD cha](../../../prd-thanghub/prd-thanghub.md): thêm **E06 — Cảnh báo và mục tiêu chi tiêu** vào Epic Map (sau E02, moves OKR-1) và noun "Ngân sách và mục tiêu".
+- Initiative: thêm R6 (E06) và epic id 6 trong `tickets.toml`.
+- Epic chi tiêu: ghi Decision chuyển phần Parked sang epic này.
+- Không đổi invariant hay OKR; không ảnh hưởng quyết định kiến trúc (AD-n) vì cảnh báo tính khi mở app, không cần job nền. Cần Winston xem lại nếu về sau muốn cảnh báo chạy nền.
 
 ## Chunky story slice map
 

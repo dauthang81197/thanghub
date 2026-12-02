@@ -36,3 +36,12 @@ title = "Task kiểu Notion"
 description = "Chủ dự án soạn trang, tạo database task và xem dạng bảng hoặc board."
 covers = ["R3"]
 after = [{ epic = 1, needs = "đăng nhập và nền tảng deploy" }, { epic = 4, needs = "ReminderService dùng chung ở core (AD-5)" }]
+
+[[epic]]
+id = 6
+slug = "epic-canh-bao-muc-tieu-chi-tieu"
+title = "Cảnh báo và mục tiêu chi tiêu"
+description = "Chủ dự án đặt ngân sách và mục tiêu, và được báo trong app trước khi chi vượt."
+covers = ["R6"]
+after = [{ epic = 2, needs = "tổng thu/chi theo tháng và danh mục, giao diện chi tiêu" }]
+

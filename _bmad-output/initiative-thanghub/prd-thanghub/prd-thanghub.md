@@ -70,6 +70,7 @@ Lưu ý: stack (K8s, Kafka, Redis) nặng so với một người dùng. Đây l
 | Người dùng | Chủ dự án, danh tính từ Google | active | PostgreSQL |
 | Danh mục | Nhãn dùng cho chi tiêu và task | active/archived | PostgreSQL |
 | Nhắc việc | Thông báo theo giờ hẹn, từ lịch hoặc task | pending/sent | PostgreSQL |
+| Ngân sách và mục tiêu | Mức chi cho tháng hoặc danh mục, mục tiêu tiết kiệm và thu nhập (E06) | active/done | PostgreSQL |
 
 Seams: Google OAuth/OIDC (Google sở hữu), email (bật sau, `[OQ-2]`), server Linux chạy K8s (chủ dự án).
 
@@ -94,6 +95,9 @@ Khung React + Spring Boot, đăng nhập Google, Docker, pipeline GitHub Actions
 
 ### E02 — Quản lý chi tiêu
 Ghi thu/chi, danh mục, báo cáo tháng. Xong khi: nhập khoản chi và xem tổng theo danh mục của tháng. Moves OKR-1. Cần: E01.
+
+### E06 — Cảnh báo và mục tiêu chi tiêu
+Ngân sách tháng (tổng và theo danh mục), mục tiêu tiết kiệm và thu nhập, cảnh báo trong app (sắp chạm hoặc vượt, dự báo cuối tháng, chi bất thường, nhắc ghi). Xong khi: đặt ngân sách và thấy cảnh báo khi chi đạt 80%. Moves OKR-1. Cần: E02. Chi tiết: [prd-epic](../tickets/epic-canh-bao-muc-tieu-chi-tieu/prd-epic-canh-bao-muc-tieu/prd-epic-canh-bao-muc-tieu.md).
 
 ### E03 — Task kiểu Notion
 Trang, khối nội dung, database với các view (bảng, board), lọc/sắp xếp, tương tự Notion. Xong khi: tạo database task, kéo thả board, soạn nội dung trang. Moves OKR-1. Cần: E01. Epic lớn nhất và nhiều rủi ro nhất; cần tách nhỏ ở bước PO.
