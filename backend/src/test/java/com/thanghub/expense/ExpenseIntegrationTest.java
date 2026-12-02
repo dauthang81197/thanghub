@@ -1,8 +1,11 @@
 package com.thanghub.expense;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -358,5 +361,191 @@ class ExpenseIntegrationTest {
         mvc.perform(get("/api/v1/expense/summary"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    // ---- story 2.3: edit, delete, rename, archive ----
+
+    private String entryId(ResultActions created) throws Exception {
+        return JsonPath.read(created.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(),
+                "$.id");
+    }
+
+    private ResultActions putEntry(String id, String kind, String amount, String date, String categoryId)
+            throws Exception {
+        String json = "{\"kind\":" + quote(kind) + ",\"amount\":" + quote(amount) + ",\"date\":" + quote(date)
+                + ",\"categoryId\":" + quote(categoryId) + ",\"note\":null}";
+        return mvc.perform(put("/api/v1/expense/entries/" + id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions deleteEntry(String id) throws Exception {
+        return mvc.perform(delete("/api/v1/expense/entries/" + id).header(HttpHeaders.AUTHORIZATION, bearer));
+    }
+
+    private ResultActions patchCategory(String id, String name) throws Exception {
+        return mvc.perform(patch("/api/v1/categories/" + id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":" + quote(name) + "}"));
+    }
+
+    private ResultActions categoryAction(String id, String action) throws Exception {
+        return mvc.perform(post("/api/v1/categories/" + id + "/" + action).header(HttpHeaders.AUTHORIZATION, bearer));
+    }
+
+    private void assertSummary(String month, String expenseTotal, String... categoryTotals) throws Exception {
+        ResultActions r = getJson("/api/v1/expense/summary?month=" + month)
+                .andExpect(jsonPath("$.totalExpense").value(expenseTotal));
+        for (int i = 0; i + 1 < categoryTotals.length; i += 2) {
+            String name = categoryTotals[i];
+            String total = categoryTotals[i + 1];
+            r.andExpect(jsonPath("$.expenseByCategory[?(@.name=='" + name + "')].total").value(total));
+        }
+    }
+
+    @Test
+    void editingAnEntryUpdatesTheMonthTotals_S3AC1() throws Exception {
+        String food = category("Ăn uống");
+        String travel = category("Đi lại");
+        String id = entryId(entry("expense", "50000", "2026-12-02", food, "phở"));
+        assertSummary("2026-12", "50000.00", "Ăn uống", "50000.00");
+
+        putEntry(id, "expense", "80000", "2026-12-02", travel)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amount").value("80000.00"))
+                .andExpect(jsonPath("$.categoryName").value("Đi lại"));
+
+        assertSummary("2026-12", "80000.00", "Đi lại", "80000.00");
+        getJson("/api/v1/expense/summary?month=2026-12")
+                .andExpect(jsonPath("$.expenseByCategory.length()").value(1));
+    }
+
+    @Test
+    void movingAnEntryToAnotherMonthUpdatesBothMonths_S3AC2() throws Exception {
+        String cat = category("Ăn uống");
+        String id = entryId(entry("expense", "1000", "2026-12-02", cat, null));
+        putEntry(id, "expense", "1000", "2026-11-20", cat).andExpect(status().isOk());
+
+        assertSummary("2026-12", "0.00");
+        assertSummary("2026-11", "1000.00");
+        getJson("/api/v1/expense/entries?month=2026-12").andExpect(jsonPath("$.length()").value(0));
+        getJson("/api/v1/expense/entries?month=2026-11").andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void invalidEditLeavesTheEntryUntouched_S3AC3() throws Exception {
+        String food = category("Ăn uống");
+        String old = category("Cũ");
+        String id = entryId(entry("expense", "50000", "2026-12-02", food, null));
+        categoryAction(old, "archive").andExpect(status().isOk());
+
+        putEntry(id, "expense", "-5", "2026-12-02", food)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("amount"));
+        putEntry(id, "expense", "100", "2026-12-02", null)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("categoryId"));
+        putEntry(id, "expense", "100", "2026-12-02", old)
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.field").value("categoryId"));
+
+        assertSummary("2026-12", "50000.00", "Ăn uống", "50000.00");
+    }
+
+    @Test
+    void anEntryInAnArchivedCategoryCanStillBeEditedKeepingIt_S3AC3() throws Exception {
+        String cat = category("Ăn uống");
+        String id = entryId(entry("expense", "50000", "2026-12-02", cat, null));
+        categoryAction(cat, "archive").andExpect(status().isOk());
+
+        putEntry(id, "expense", "70000", "2026-12-02", cat).andExpect(status().isOk());
+        assertSummary("2026-12", "70000.00", "Ăn uống", "70000.00");
+    }
+
+    @Test
+    void deletingAnEntryRemovesItAndLowersTheTotal_S3AC4() throws Exception {
+        String cat = category("Ăn uống");
+        String keep = entryId(entry("expense", "30000", "2026-12-02", cat, null));
+        String drop = entryId(entry("expense", "70000", "2026-12-03", cat, null));
+
+        deleteEntry(drop).andExpect(status().isNoContent());
+
+        assertSummary("2026-12", "30000.00", "Ăn uống", "30000.00");
+        String body = getJson("/api/v1/expense/entries?month=2026-12").andReturn().getResponse().getContentAsString();
+        List<String> ids = JsonPath.read(body, "$[*].id");
+        assertThat(ids).containsExactly(keep);
+        assertThat(count("expense_entry")).isEqualTo(1);
+    }
+
+    @Test
+    void editingOrDeletingAMissingEntryIs404_S3AC6() throws Exception {
+        String cat = category("Ăn uống");
+        String gone = entryId(entry("expense", "1000", "2026-12-02", cat, null));
+        deleteEntry(gone).andExpect(status().isNoContent());
+
+        for (ResultActions r : List.of(
+                putEntry(gone, "expense", "1000", "2026-12-02", cat),
+                deleteEntry(gone),
+                deleteEntry("0198a0a0-0000-7000-8000-000000000000"))) {
+            r.andExpect(status().isNotFound())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+    }
+
+    @Test
+    void renamingACategoryShowsTheNewNameOnOldEntriesAndTheDashboard_S3AC7() throws Exception {
+        String cat = category("Ăn uống");
+        entry("expense", "1000", "2026-12-02", cat, null).andExpect(status().isCreated());
+
+        patchCategory(cat, "Ăn ngoài").andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Ăn ngoài"));
+
+        getJson("/api/v1/expense/entries?month=2026-12").andExpect(jsonPath("$[0].categoryName").value("Ăn ngoài"));
+        assertSummary("2026-12", "1000.00", "Ăn ngoài", "1000.00");
+    }
+
+    @Test
+    void renameRejectsBlankAndDuplicateNamesButAllowsAChangeOfCase_S3AC7() throws Exception {
+        String food = category("Ăn uống");
+        category("Đi lại");
+
+        patchCategory(food, " ").andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("name"));
+        patchCategory(food, "đi LẠI").andExpect(status().isConflict()).andExpect(jsonPath("$.field").value("name"));
+        patchCategory(food, "ĂN UỐNG").andExpect(status().isOk());
+        patchCategory("0198a0a0-0000-7000-8000-000000000000", "X").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anArchivedCategoryKeepsItsOldEntriesButTakesNoNewOnes_S3AC8() throws Exception {
+        String cat = category("Ăn uống");
+        entry("expense", "1000", "2026-12-02", cat, null).andExpect(status().isCreated());
+
+        categoryAction(cat, "archive").andExpect(status().isOk()).andExpect(jsonPath("$.archived").value(true));
+
+        entry("expense", "500", "2026-12-03", cat, null)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("categoryId"));
+        getJson("/api/v1/expense/entries?month=2026-12").andExpect(jsonPath("$[0].categoryName").value("Ăn uống"));
+        assertSummary("2026-12", "1000.00", "Ăn uống", "1000.00");
+        getJson("/api/v1/categories").andExpect(jsonPath("$[0].archived").value(true));
+    }
+
+    @Test
+    void unarchivingMakesTheCategoryUsableAgain_S3AC9() throws Exception {
+        String cat = category("Ăn uống");
+        categoryAction(cat, "archive").andExpect(status().isOk());
+        categoryAction(cat, "unarchive").andExpect(status().isOk()).andExpect(jsonPath("$.archived").value(false));
+
+        entry("expense", "500", "2026-12-03", cat, null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void theNewApisNeedAToken_S3AC10() throws Exception {
+        String id = "0198a0a0-0000-7000-8000-000000000000";
+        for (var request : List.of(
+                put("/api/v1/expense/entries/" + id).contentType(MediaType.APPLICATION_JSON).content("{}"),
+                delete("/api/v1/expense/entries/" + id),
+                patch("/api/v1/categories/" + id).contentType(MediaType.APPLICATION_JSON).content("{}"),
+                post("/api/v1/categories/" + id + "/archive"),
+                post("/api/v1/categories/" + id + "/unarchive"))) {
+            mvc.perform(request)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        }
     }
 }

@@ -9,8 +9,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,6 +49,19 @@ class ExpenseController {
         ExpenseEntry entry = service.create(
                 new ExpenseService.Draft(body.kind(), body.amount(), body.date(), body.categoryId(), body.note()));
         return view(entry, categories.find(entry.getCategoryId()).map(Category::getName).orElse(""));
+    }
+
+    @PutMapping("/entries/{id}")
+    EntryView update(@PathVariable UUID id, @RequestBody CreateEntry body) {
+        ExpenseEntry entry = service.update(
+                id, new ExpenseService.Draft(body.kind(), body.amount(), body.date(), body.categoryId(), body.note()));
+        return view(entry, categories.find(entry.getCategoryId()).map(Category::getName).orElse(""));
+    }
+
+    @DeleteMapping("/entries/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) {
+        service.delete(id);
     }
 
     @GetMapping("/entries")

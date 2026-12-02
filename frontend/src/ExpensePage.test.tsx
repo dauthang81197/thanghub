@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ExpensePage from "./ExpensePage";
@@ -35,9 +35,13 @@ function summaryOf(month: string, entries: Entry[]) {
 }
 
 /** A tiny in-memory backend behind fetch. */
-function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }; seed?: Entry[] } = {}) {
-  const categories: { id: string; name: string }[] = [];
-  const entries: Entry[] = [...(opts.seed ?? [])];
+function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }; seed?: Entry[]; categoryNames?: string[] } = {}) {
+  const categories: { id: string; name: string; archived: boolean }[] = (opts.categoryNames ?? []).map((n) => ({
+    id: n,
+    name: n,
+    archived: false,
+  }));
+  const entries: Entry[] = (opts.seed ?? []).map((e) => ({ ...e }));
   const respond = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -51,9 +55,42 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
       if (categories.some((c) => c.name.toLowerCase() === body.name.toLowerCase())) {
         return respond({ detail: "Đã có danh mục này", field: "name" }, 409);
       }
-      const category = { id: `c${categories.length + 1}`, name: body.name as string };
+      const category = { id: `c${categories.length + 1}`, name: body.name as string, archived: false };
       categories.push(category);
       return respond(category, 201);
+    }
+    const catMatch = path.match(/^\/api\/v1\/categories\/([^/]+)(?:\/(archive|unarchive))?$/);
+    if (catMatch) {
+      const category = categories.find((c) => c.id === decodeURIComponent(catMatch[1]));
+      if (!category) return respond({ detail: "Danh mục không tồn tại" }, 404);
+      if (catMatch[2]) category.archived = catMatch[2] === "archive";
+      else {
+        if (categories.some((c) => c !== category && c.name.toLowerCase() === body.name.toLowerCase())) {
+          return respond({ detail: "Đã có danh mục này", field: "name" }, 409);
+        }
+        category.name = body.name;
+        for (const e of entries.filter((x) => x.categoryId === category.id)) e.categoryName = body.name;
+      }
+      return respond(category);
+    }
+    const entryMatch = path.match(/^\/api\/v1\/expense\/entries\/(.+)$/);
+    if (entryMatch) {
+      const index = entries.findIndex((e) => e.id === entryMatch[1]);
+      if (index < 0) return respond({ detail: "Khoản không còn tồn tại" }, 404);
+      if (init?.method === "DELETE") {
+        entries.splice(index, 1);
+        return new Response(null, { status: 204 });
+      }
+      entries[index] = {
+        ...entries[index],
+        kind: body.kind,
+        amount: `${Number(body.amount).toFixed(2)}`,
+        date: body.date ?? entries[index].date,
+        categoryId: body.categoryId,
+        categoryName: categories.find((c) => c.id === body.categoryId)?.name ?? "",
+        note: body.note || null,
+      };
+      return respond(entries[index]);
     }
     if (path === "/api/v1/categories") return respond(categories);
     if (path === "/api/v1/expense/entries" && init?.method === "POST") {
@@ -78,7 +115,7 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
     return respond({}, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+  return Object.assign(fetchMock, { entries, categories });
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -238,5 +275,115 @@ describe("ExpensePage", () => {
     const list = await screen.findByRole("list", { name: "Các khoản trong tháng" });
     expect(within(list).getByText("Thu")).toBeInTheDocument();
     expect(within(list).getByText("Chi")).toBeInTheDocument();
+  });
+
+  const SEED = [seed("expense", "50000.00", "2026-12-02", "Ăn uống")];
+  const NAMES = ["Ăn uống", "Đi lại"];
+
+  it("edits an entry and the totals follow", async () => {
+    fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    expect(await screen.findByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi50.000 ₫");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sửa" }));
+    const form = screen.getByRole("form", { name: "Sửa khoản" });
+    const amount = within(form).getByLabelText("Số tiền");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "80000");
+    await userEvent.selectOptions(within(form).getByLabelText("Danh mục"), "Đi lại");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu" }));
+
+    expect(await screen.findByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi80.000 ₫");
+    const spent = screen.getByRole("list", { name: "Chi theo danh mục" });
+    expect(within(spent).getByText(/Đi lại/)).toHaveTextContent("Đi lại 80.000 ₫");
+    expect(screen.queryByRole("form", { name: "Sửa khoản" })).not.toBeInTheDocument();
+  });
+
+  it("deletes an entry only after confirmation, and cancel keeps it", async () => {
+    fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByLabelText("Tổng của tháng");
+
+    await userEvent.click(screen.getByRole("button", { name: "Xóa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hủy xóa" }));
+    expect(screen.getByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi50.000 ₫");
+
+    await userEvent.click(screen.getByRole("button", { name: "Xóa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa" }));
+    expect(await screen.findByText("Chưa có khoản nào trong tháng này.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi0 ₫");
+  });
+
+  it("says so when the entry is already gone", async () => {
+    const backend = fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByLabelText("Tổng của tháng");
+
+    backend.entries.splice(0, 1); // deleted elsewhere
+    await userEvent.click(screen.getByRole("button", { name: "Xóa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("không còn");
+    expect(await screen.findByText("Chưa có khoản nào trong tháng này.")).toBeInTheDocument();
+  });
+
+  it("renames a category and old entries show the new name", async () => {
+    fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByLabelText("Tổng của tháng");
+
+    await userEvent.click(screen.getByRole("button", { name: "Đổi tên Ăn uống" }));
+    const input = screen.getByLabelText("Tên mới của Ăn uống");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Ăn ngoài");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu tên" }));
+
+    const list = await screen.findByRole("list", { name: "Các khoản trong tháng" });
+    expect(await within(list).findByText("Ăn ngoài")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Chi theo danh mục" })).getByText(/Ăn ngoài/)).toBeInTheDocument();
+  });
+
+  it("explains a rename to a name already taken", async () => {
+    fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByLabelText("Tổng của tháng");
+
+    await userEvent.click(screen.getByRole("button", { name: "Đổi tên Ăn uống" }));
+    const input = screen.getByLabelText("Tên mới của Ăn uống");
+    await userEvent.clear(input);
+    await userEvent.type(input, "đi lại");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu tên" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Đã có danh mục này");
+  });
+
+  it("archives a category out of the picker but keeps its entries, and unarchives it", async () => {
+    fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByLabelText("Tổng của tháng");
+    const picker = () => within(screen.getByRole("form", { name: "Ghi khoản" })).getByLabelText("Danh mục");
+    expect(within(picker()).getByRole("option", { name: "Ăn uống" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Lưu trữ Ăn uống" }));
+    expect(await screen.findByText("(đã lưu trữ)")).toBeInTheDocument();
+    expect(within(picker()).queryByRole("option", { name: "Ăn uống" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi50.000 ₫");
+    expect(within(screen.getByRole("list", { name: "Các khoản trong tháng" })).getByText("Ăn uống")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Bỏ lưu trữ Ăn uống" }));
+    await waitFor(() => expect(within(picker()).getByRole("option", { name: "Ăn uống" })).toBeInTheDocument());
+  });
+
+  it("lets an entry in an archived category keep it while editing", async () => {
+    fakeBackend({ seed: SEED, categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByLabelText("Tổng của tháng");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu trữ Ăn uống" }));
+    await screen.findByText("(đã lưu trữ)");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sửa" }));
+    const form = screen.getByRole("form", { name: "Sửa khoản" });
+    expect(within(form).getByRole("option", { name: "Ăn uống" })).toBeInTheDocument();
+    expect(within(form).queryByRole("option", { name: "Đi lại" })).toBeInTheDocument();
   });
 });

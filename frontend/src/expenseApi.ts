@@ -1,6 +1,6 @@
 import { apiFetch } from "./api";
 
-export type Category = { id: string; name: string };
+export type Category = { id: string; name: string; archived: boolean };
 export type Kind = "expense" | "income";
 export type Entry = {
   id: string;
@@ -16,7 +16,11 @@ export type NewEntry = { kind: Kind; amount: string; date: string; categoryId: s
 
 /** An API error that names the input field at fault (RFC 9457 plus a `field` member). */
 export class FieldError extends Error {
-  constructor(public field: string | undefined, message: string) {
+  constructor(
+    public field: string | undefined,
+    message: string,
+    public status?: number,
+  ) {
     super(message);
   }
 }
@@ -28,7 +32,7 @@ async function fail(res: Response): Promise<never> {
   } catch {
     // not a problem document
   }
-  throw new FieldError(body.field, body.detail ?? `Yêu cầu không thành công (${res.status})`);
+  throw new FieldError(body.field, body.detail ?? `Yêu cầu không thành công (${res.status})`, res.status);
 }
 
 const jsonInit = (method: string, body: unknown): RequestInit => ({
@@ -74,4 +78,25 @@ export async function createEntry(entry: NewEntry): Promise<Entry> {
   const body = { ...entry, date: entry.date || undefined };
   const res = await apiFetch("/api/v1/expense/entries", jsonInit("POST", body));
   return res.ok ? ((await res.json()) as Entry) : fail(res);
+}
+
+export async function updateEntry(id: string, entry: NewEntry): Promise<Entry> {
+  const body = { ...entry, date: entry.date || undefined };
+  const res = await apiFetch(`/api/v1/expense/entries/${id}`, jsonInit("PUT", body));
+  return res.ok ? ((await res.json()) as Entry) : fail(res);
+}
+
+export async function deleteEntry(id: string): Promise<void> {
+  const res = await apiFetch(`/api/v1/expense/entries/${id}`, { method: "DELETE" });
+  if (!res.ok) await fail(res);
+}
+
+export async function renameCategory(id: string, name: string): Promise<Category> {
+  const res = await apiFetch(`/api/v1/categories/${id}`, jsonInit("PATCH", { name }));
+  return res.ok ? ((await res.json()) as Category) : fail(res);
+}
+
+export async function setCategoryArchived(id: string, archived: boolean): Promise<Category> {
+  const res = await apiFetch(`/api/v1/categories/${id}/${archived ? "archive" : "unarchive"}`, { method: "POST" });
+  return res.ok ? ((await res.json()) as Category) : fail(res);
 }

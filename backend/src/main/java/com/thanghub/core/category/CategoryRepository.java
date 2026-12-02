@@ -10,4 +10,7 @@ interface CategoryRepository extends JpaRepository<Category, UUID> {
 
     @Query("select count(c) > 0 from Category c where lower(c.name) = lower(:name)")
     boolean existsByNameIgnoreCase(String name);
+
+    @Query("select count(c) > 0 from Category c where lower(c.name) = lower(:name) and c.id <> :id")
+    boolean existsOtherByNameIgnoreCase(String name, UUID id);
 }

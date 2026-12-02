@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class ExpenseService {
@@ -40,7 +41,33 @@ class ExpenseService {
         return LocalDate.now(clock.withZone(LOCAL_ZONE));
     }
 
+    private record Parsed(String kind, BigDecimal amount, LocalDate date, UUID categoryId, String note) {}
+
     ExpenseEntry create(Draft draft) {
+        Parsed p = parse(draft, null);
+        return entries.save(new ExpenseEntry(
+                UuidV7.next(), p.kind(), p.amount(), p.date(), p.categoryId(), p.note(), Instant.now(clock)));
+    }
+
+    @Transactional
+    ExpenseEntry update(UUID id, Draft draft) {
+        ExpenseEntry entry = require(id);
+        Parsed p = parse(draft, entry.getCategoryId());
+        entry.update(p.kind(), p.amount(), p.date(), p.categoryId(), p.note());
+        return entries.save(entry);
+    }
+
+    @Transactional
+    void delete(UUID id) {
+        entries.delete(require(id));
+    }
+
+    private ExpenseEntry require(UUID id) {
+        return entries.findById(id).orElseThrow(() -> ApiProblem.notFound("Khoản không còn tồn tại"));
+    }
+
+    /** Checks every field; {@code currentCategoryId} is the entry's own category when editing, which may stay. */
+    private Parsed parse(Draft draft, UUID currentCategoryId) {
         String kind = draft.kind() == null ? "" : draft.kind().trim();
         if (!KINDS.contains(kind)) {
             throw ApiProblem.badRequest("kind", "Loại phải là \"expense\" (chi) hoặc \"income\" (thu)");
@@ -48,12 +75,14 @@ class ExpenseService {
         BigDecimal amount = parseAmount(draft.amount());
         LocalDate date = parseDate(draft.date());
         Category category = parseCategory(draft.categoryId());
+        if (category.isArchived() && !category.getId().equals(currentCategoryId)) {
+            throw ApiProblem.badRequest("categoryId", "Danh mục đã lưu trữ, hãy chọn danh mục khác");
+        }
         String note = draft.note() == null || draft.note().isBlank() ? null : draft.note().trim();
         if (note != null && note.length() > MAX_NOTE) {
             throw ApiProblem.badRequest("note", "Ghi chú tối đa " + MAX_NOTE + " ký tự");
         }
-        return entries.save(new ExpenseEntry(
-                UuidV7.next(), kind, amount, date, category.getId(), note, Instant.now(clock)));
+        return new Parsed(kind, amount, date, category.getId(), note);
     }
 
     List<ExpenseEntry> listMonth(String month) {

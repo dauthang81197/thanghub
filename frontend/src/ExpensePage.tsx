@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import CategoryManager from "./CategoryManager";
 import {
   type Category,
   type CategoryTotal,
@@ -8,9 +9,12 @@ import {
   type Kind,
   createCategory,
   createEntry,
+  deleteEntry,
   getSummary,
   listCategories,
   listEntries,
+  type NewEntry,
+  updateEntry,
 } from "./expenseApi";
 
 const vnd = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -37,6 +41,7 @@ export default function ExpensePage() {
   // undefined lets the server choose the current month (Vietnam time).
   const [month, setMonth] = useState<string | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const latest = useRef(0);
 
@@ -62,11 +67,33 @@ export default function ExpensePage() {
     <section>
       <h2>Chi tiêu</h2>
       {loadError && <p role="alert">Không tải được dữ liệu, hãy thử lại.</p>}
+      {notice && <p role="alert">{notice}</p>}
       {summary && (
-        <Dashboard summary={summary} entries={entries} onMonth={(delta) => setMonth(shiftMonth(summary.month, delta))} />
+        <Dashboard
+          summary={summary}
+          entries={entries}
+          categories={categories}
+          onMonth={(delta) => setMonth(shiftMonth(summary.month, delta))}
+          onChanged={async () => {
+            setNotice(null);
+            await reload();
+          }}
+          onGone={async () => {
+            setNotice("Khoản này không còn nữa; danh sách đã được nạp lại.");
+            await reload();
+          }}
+        />
       )}
       <CategoryForm onCreated={reload} />
-      <EntryForm categories={categories} onCreated={reload} />
+      <CategoryManager categories={categories} onChanged={reload} />
+      <EntryForm
+        categories={categories}
+        label="Ghi khoản"
+        onSubmit={async (entry) => {
+          await createEntry(entry);
+          await reload();
+        }}
+      />
     </section>
   );
 }
@@ -74,11 +101,17 @@ export default function ExpensePage() {
 function Dashboard({
   summary,
   entries,
+  categories,
   onMonth,
+  onChanged,
+  onGone,
 }: {
   summary: Summary;
   entries: Entry[];
+  categories: Category[];
   onMonth: (delta: number) => void;
+  onChanged: () => Promise<void>;
+  onGone: () => Promise<void>;
 }) {
   const [year, mm] = summary.month.split("-");
   return (
@@ -104,7 +137,7 @@ function Dashboard({
       </dl>
       <CategoryTotals title="Chi theo danh mục" items={summary.expenseByCategory} />
       <CategoryTotals title="Thu theo danh mục" items={summary.incomeByCategory} />
-      <EntryList entries={entries} />
+      <EntryList entries={entries} categories={categories} onChanged={onChanged} onGone={onGone} />
     </div>
   );
 }
@@ -161,29 +194,44 @@ const FIELD_LABEL: Record<string, string> = {
   note: "Ghi chú",
 };
 
-function EntryForm({ categories, onCreated }: { categories: Category[]; onCreated: () => Promise<void> }) {
-  const [kind, setKind] = useState<Kind>("expense");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [note, setNote] = useState("");
+function EntryForm({
+  categories,
+  initial,
+  label,
+  onSubmit,
+  onCancel,
+}: {
+  categories: Category[];
+  initial?: Entry;
+  label: string;
+  onSubmit: (entry: NewEntry) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [kind, setKind] = useState<Kind>(initial?.kind ?? "expense");
+  const [amount, setAmount] = useState(initial?.amount ?? "");
+  const [date, setDate] = useState(initial?.date ?? "");
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
+  // An archived category cannot be picked for new entries, but an entry already in one may keep it.
+  const choices = categories.filter((c) => !c.archived || c.id === initial?.categoryId);
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     try {
-      await createEntry({ kind, amount, date, categoryId, note });
-      setAmount("");
-      setNote("");
+      await onSubmit({ kind, amount, date, categoryId, note });
+      if (!initial) {
+        setAmount("");
+        setNote("");
+      }
       setError(null);
-      await onCreated();
     } catch (e) {
       setError(errorOf(e));
     }
   }
 
   return (
-    <form onSubmit={submit} aria-label="Ghi khoản">
+    <form onSubmit={submit} aria-label={label}>
       <label>
         Loại
         <select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
@@ -203,7 +251,7 @@ function EntryForm({ categories, onCreated }: { categories: Category[]; onCreate
         Danh mục
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
           <option value="">Chọn danh mục</option>
-          {categories.map((c) => (
+          {choices.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -214,7 +262,12 @@ function EntryForm({ categories, onCreated }: { categories: Category[]; onCreate
         Ghi chú
         <input value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      <button type="submit">Ghi khoản</button>
+      <button type="submit">{initial ? "Lưu" : label}</button>
+      {onCancel && (
+        <button type="button" onClick={onCancel}>
+          Hủy
+        </button>
+      )}
       {error && (
         <p role="alert">
           {error.field ? `${FIELD_LABEL[error.field] ?? error.field}: ` : ""}
@@ -225,17 +278,105 @@ function EntryForm({ categories, onCreated }: { categories: Category[]; onCreate
   );
 }
 
-function EntryList({ entries }: { entries: Entry[] }) {
+function EntryList({
+  entries,
+  categories,
+  onChanged,
+  onGone,
+}: {
+  entries: Entry[];
+  categories: Category[];
+  onChanged: () => Promise<void>;
+  onGone: () => Promise<void>;
+}) {
   if (entries.length === 0) return <p>Chưa có khoản nào trong tháng này.</p>;
   return (
     <ul aria-label="Các khoản trong tháng">
       {entries.map((e) => (
-        <li key={e.id}>
-          <span>{e.date}</span> <strong>{KIND_LABEL[e.kind]}</strong> <span>{vnd.format(Number(e.amount))} ₫</span>{" "}
-          <span>{e.categoryName}</span>
-          {e.note && <em> {e.note}</em>}
-        </li>
+        <EntryRow key={e.id} entry={e} categories={categories} onChanged={onChanged} onGone={onGone} />
       ))}
     </ul>
+  );
+}
+
+function EntryRow({
+  entry: e,
+  categories,
+  onChanged,
+  onGone,
+}: {
+  entry: Entry;
+  categories: Category[];
+  onChanged: () => Promise<void>;
+  onGone: () => Promise<void>;
+}) {
+  const [mode, setMode] = useState<"view" | "edit" | "confirm-delete">("view");
+  const [error, setError] = useState<string | null>(null);
+
+  const isGone = (err: unknown) => err instanceof FieldError && err.status === 404;
+
+  async function remove() {
+    try {
+      await deleteEntry(e.id);
+      await onChanged();
+    } catch (err) {
+      if (isGone(err)) await onGone();
+      else setError(errorOf(err).message);
+    }
+  }
+
+  if (mode === "edit") {
+    return (
+      <li>
+        <EntryForm
+          categories={categories}
+          initial={e}
+          label="Sửa khoản"
+          onCancel={() => setMode("view")}
+          onSubmit={async (entry) => {
+            try {
+              await updateEntry(e.id, entry);
+            } catch (err) {
+              if (isGone(err)) {
+                await onGone();
+                return;
+              }
+              throw err;
+            }
+            setMode("view");
+            await onChanged();
+          }}
+        />
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <span>{e.date}</span> <strong>{KIND_LABEL[e.kind]}</strong> <span>{vnd.format(Number(e.amount))} ₫</span>{" "}
+      <span>{e.categoryName}</span>
+      {e.note && <em> {e.note}</em>}{" "}
+      {mode === "confirm-delete" ? (
+        <>
+          <span>Xóa khoản này?</span>
+          <button type="button" onClick={remove}>
+            Xác nhận xóa
+          </button>
+          <button type="button" onClick={() => setMode("view")}>
+            Hủy xóa
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" onClick={() => setMode("edit")}>
+            Sửa
+          </button>
+          <button type="button" onClick={() => setMode("confirm-delete")}>
+            Xóa
+          </button>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </li>
   );
 }

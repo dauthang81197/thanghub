@@ -51,6 +51,14 @@ public class ExpenseEntry {
         this.createdAt = createdAt;
     }
 
+    void update(String kind, BigDecimal amount, LocalDate occurredOn, UUID categoryId, String note) {
+        this.kind = kind;
+        this.amount = amount;
+        this.occurredOn = occurredOn;
+        this.categoryId = categoryId;
+        this.note = note;
+    }
+
     UUID getId() { return id; }
     String getKind() { return kind; }
     BigDecimal getAmount() { return amount; }

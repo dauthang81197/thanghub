@@ -17,6 +17,9 @@ public class Category {
     @Column(nullable = false, length = 100)
     private String name;
 
+    @Column(nullable = false)
+    private boolean archived;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -30,4 +33,8 @@ public class Category {
 
     public UUID getId() { return id; }
     public String getName() { return name; }
+    public boolean isArchived() { return archived; }
+
+    void rename(String name) { this.name = name; }
+    void setArchived(boolean archived) { this.archived = archived; }
 }

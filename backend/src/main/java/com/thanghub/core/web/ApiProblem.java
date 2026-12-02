@@ -16,6 +16,11 @@ public final class ApiProblem {
         return of(HttpStatus.CONFLICT, field, detail);
     }
 
+    public static ErrorResponseException notFound(String detail) {
+        return new ErrorResponseException(HttpStatus.NOT_FOUND,
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, detail), null);
+    }
+
     private static ErrorResponseException of(HttpStatus status, String field, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setProperty("field", field);
