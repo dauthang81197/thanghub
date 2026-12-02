@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-tha
 after: []
 refined: true
 risk: medium
+status: done
 ---
 
 # Quản lý chi tiêu
@@ -58,3 +59,5 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - Decision: 2026-12-02 cảnh báo và mục tiêu chuyển sang epic mới `epic-canh-bao-muc-tieu-chi-tieu` (E06), đã có prd-epic; epic này không làm.
 - Decision: 2026-12-02 danh mục tự tạo từ đầu, không seed sẵn.
 - Decision: 2026-12-02 bỏ qua offer UX/kiến trúc riêng cho epic (mức hobby); người build chọn bố cục đơn giản, dashboard rõ ràng.
+- Decision: 2026-12-02 đóng epic với 4 story 2.1–2.4 đã làm, theo retro accepted-with-open-items ([retrospective](epic-quan-ly-chi-tieu-retrospective.md)); chủ dự án yêu cầu đóng. Done when đạt theo test (tổng theo danh mục, sửa và xóa làm tổng đổi đúng, đếm được ngày ghi theo `created_at`). Cảnh báo và mục tiêu đã làm ở `epic-canh-bao-muc-tieu-chi-tieu` (đã đóng).
+- Decision: 2026-12-02 việc còn mở của retro ở lại trong retro, không là story của epic này: A1 xem giao diện thật bằng mắt (chưa làm, đến nay mới có test tự động), A3 hòa giải EXPERIENCE.md với code, A5 tách `ExpensePage.tsx`; riêng A3 và A5 đã được ghi lại ở retro epic 6 (B3, B5).
