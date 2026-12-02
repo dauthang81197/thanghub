@@ -47,9 +47,27 @@ export async function createCategory(name: string): Promise<Category> {
   return res.ok ? ((await res.json()) as Category) : fail(res);
 }
 
-export async function listEntries(): Promise<Entry[]> {
-  const res = await apiFetch("/api/v1/expense/entries");
+const monthQuery = (month?: string) => (month ? `?month=${encodeURIComponent(month)}` : "");
+
+/** Entries of a month ("YYYY-MM"); without one the server picks the current month. */
+export async function listEntries(month?: string): Promise<Entry[]> {
+  const res = await apiFetch(`/api/v1/expense/entries${monthQuery(month)}`);
   return res.ok ? ((await res.json()) as Entry[]) : fail(res);
+}
+
+export type CategoryTotal = { categoryId: string; name: string; total: string };
+export type Summary = {
+  month: string;
+  totalIncome: string;
+  totalExpense: string;
+  balance: string;
+  expenseByCategory: CategoryTotal[];
+  incomeByCategory: CategoryTotal[];
+};
+
+export async function getSummary(month?: string): Promise<Summary> {
+  const res = await apiFetch(`/api/v1/expense/summary${monthQuery(month)}`);
+  return res.ok ? ((await res.json()) as Summary) : fail(res);
 }
 
 export async function createEntry(entry: NewEntry): Promise<Entry> {

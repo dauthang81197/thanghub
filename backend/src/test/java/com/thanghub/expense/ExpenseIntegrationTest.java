@@ -250,4 +250,113 @@ class ExpenseIntegrationTest {
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
         assertThat(tables).contains("core_category", "expense_entry");
     }
+
+    // ---- story 2.2: month summary ----
+
+    @Test
+    void summaryHasIncomeExpenseAndBalance_S2AC1() throws Exception {
+        String salary = category("Lương");
+        String food = category("Ăn uống");
+        entry("income", "6000000", "2026-12-03", salary, null).andExpect(status().isCreated());
+        entry("income", "4000000", "2026-12-10", salary, null).andExpect(status().isCreated());
+        entry("expense", "3000000", "2026-12-04", food, null).andExpect(status().isCreated());
+        entry("expense", "2000000", "2026-12-05", food, null).andExpect(status().isCreated());
+
+        getJson("/api/v1/expense/summary?month=2026-12")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value("2026-12"))
+                .andExpect(jsonPath("$.totalIncome").value("10000000.00"))
+                .andExpect(jsonPath("$.totalExpense").value("5000000.00"))
+                .andExpect(jsonPath("$.balance").value("5000000.00"));
+
+        entry("expense", "9000000", "2026-12-06", food, null).andExpect(status().isCreated());
+        getJson("/api/v1/expense/summary?month=2026-12")
+                .andExpect(jsonPath("$.balance").value("-4000000.00"));
+    }
+
+    @Test
+    void summaryGroupsByCategorySplitByKindLargestFirst_S2AC2() throws Exception {
+        String food = category("Ăn uống");
+        String travel = category("Đi lại");
+        String salary = category("Lương");
+        entry("expense", "30000", "2026-12-02", food, null).andExpect(status().isCreated());
+        entry("expense", "70000", "2026-12-03", food, null).andExpect(status().isCreated());
+        entry("expense", "50000", "2026-12-04", travel, null).andExpect(status().isCreated());
+        entry("income", "10000000", "2026-12-05", salary, null).andExpect(status().isCreated());
+
+        getJson("/api/v1/expense/summary?month=2026-12")
+                .andExpect(jsonPath("$.expenseByCategory.length()").value(2))
+                .andExpect(jsonPath("$.expenseByCategory[0].name").value("Ăn uống"))
+                .andExpect(jsonPath("$.expenseByCategory[0].total").value("100000.00"))
+                .andExpect(jsonPath("$.expenseByCategory[1].name").value("Đi lại"))
+                .andExpect(jsonPath("$.expenseByCategory[1].total").value("50000.00"))
+                .andExpect(jsonPath("$.incomeByCategory.length()").value(1))
+                .andExpect(jsonPath("$.incomeByCategory[0].name").value("Lương"))
+                .andExpect(jsonPath("$.incomeByCategory[0].total").value("10000000.00"));
+    }
+
+    @Test
+    void summaryDefaultsToTheCurrentMonthInVietnam_S2AC3() throws Exception {
+        String month = java.time.YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")).toString();
+        getJson("/api/v1/expense/summary").andExpect(jsonPath("$.month").value(month));
+    }
+
+    @Test
+    void summaryFollowsTheChosenMonthAndItsBoundaries_S2AC4() throws Exception {
+        String cat = category("Ăn uống");
+        entry("expense", "100", "2026-11-30", cat, null).andExpect(status().isCreated());
+        entry("expense", "200", "2026-12-01", cat, null).andExpect(status().isCreated());
+        entry("expense", "400", "2026-12-31", cat, null).andExpect(status().isCreated());
+        entry("expense", "800", "2027-01-01", cat, null).andExpect(status().isCreated());
+
+        getJson("/api/v1/expense/summary?month=2026-11").andExpect(jsonPath("$.totalExpense").value("100.00"));
+        getJson("/api/v1/expense/summary?month=2026-12").andExpect(jsonPath("$.totalExpense").value("600.00"));
+        getJson("/api/v1/expense/summary?month=2027-01").andExpect(jsonPath("$.totalExpense").value("800.00"));
+        getJson("/api/v1/expense/summary?month=12-2026").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("month"));
+    }
+
+    @Test
+    void emptyMonthSummaryIsZeroNotAnError_S2AC6() throws Exception {
+        getJson("/api/v1/expense/summary?month=2020-01")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalIncome").value("0.00"))
+                .andExpect(jsonPath("$.totalExpense").value("0.00"))
+                .andExpect(jsonPath("$.balance").value("0.00"))
+                .andExpect(jsonPath("$.expenseByCategory.length()").value(0))
+                .andExpect(jsonPath("$.incomeByCategory.length()").value(0));
+    }
+
+    @Test
+    void summaryAddsMoneyExactly_S2AC7() throws Exception {
+        String cat = category("Lặt vặt");
+        for (String amount : List.of("0.10", "0.20", "0.30")) {
+            entry("expense", amount, "2026-12-02", cat, null).andExpect(status().isCreated());
+        }
+        getJson("/api/v1/expense/summary?month=2026-12")
+                .andExpect(jsonPath("$.totalExpense").value("0.60"));
+    }
+
+    @Test
+    void aMonthWithTwoThousandEntriesLoadsUnderThreeSeconds_S2AC9() throws Exception {
+        String cat = category("Ăn uống");
+        jdbc.batchUpdate("""
+                insert into expense_entry (id, kind, amount, currency, occurred_on, category_id, created_at)
+                values (?, 'expense', 1000, 'VND', date '2026-12-15', ?::uuid, now())""",
+                java.util.stream.IntStream.range(0, 2000)
+                        .mapToObj(i -> new Object[] {com.thanghub.core.common.UuidV7.next(), cat}).toList());
+
+        long start = System.nanoTime();
+        getJson("/api/v1/expense/summary?month=2026-12")
+                .andExpect(jsonPath("$.totalExpense").value("2000000.00"));
+        getJson("/api/v1/expense/entries?month=2026-12").andExpect(jsonPath("$.length()").value(2000));
+        assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(3000);
+    }
+
+    @Test
+    void summaryNeedsAToken_S2AC10() throws Exception {
+        mvc.perform(get("/api/v1/expense/summary"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
 }

@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -56,13 +57,45 @@ class ExpenseService {
     }
 
     List<ExpenseEntry> listMonth(String month) {
-        YearMonth ym;
+        YearMonth ym = parseMonth(month);
+        return entries.findByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    record CategoryTotal(UUID categoryId, BigDecimal total) {}
+
+    record Summary(YearMonth month, BigDecimal totalIncome, BigDecimal totalExpense,
+            List<CategoryTotal> expenseByCategory, List<CategoryTotal> incomeByCategory) {
+        BigDecimal balance() {
+            return totalIncome.subtract(totalExpense);
+        }
+    }
+
+    Summary summarize(String month) {
+        YearMonth ym = parseMonth(month);
+        List<ExpenseEntryRepository.Total> rows = entries.totals(ym.atDay(1), ym.atEndOfMonth());
+        List<CategoryTotal> expense = byKind(rows, "expense");
+        List<CategoryTotal> income = byKind(rows, "income");
+        return new Summary(ym, sum(income), sum(expense), expense, income);
+    }
+
+    private static List<CategoryTotal> byKind(List<ExpenseEntryRepository.Total> rows, String kind) {
+        return rows.stream()
+                .filter(r -> r.getKind().equals(kind))
+                .map(r -> new CategoryTotal(r.getCategoryId(), r.getTotal()))
+                .sorted(Comparator.comparing(CategoryTotal::total).reversed())
+                .toList();
+    }
+
+    private static BigDecimal sum(List<CategoryTotal> totals) {
+        return totals.stream().map(CategoryTotal::total).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+    }
+
+    private YearMonth parseMonth(String month) {
         try {
-            ym = month == null || month.isBlank() ? YearMonth.from(today()) : YearMonth.parse(month.trim());
+            return month == null || month.isBlank() ? YearMonth.from(today()) : YearMonth.parse(month.trim());
         } catch (DateTimeParseException e) {
             throw ApiProblem.badRequest("month", "Tháng phải có dạng YYYY-MM");
         }
-        return entries.findByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(ym.atDay(1), ym.atEndOfMonth());
     }
 
     private static BigDecimal parseAmount(String raw) {

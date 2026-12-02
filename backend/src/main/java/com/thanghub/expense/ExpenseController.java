@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/expense/entries")
+@RequestMapping("/api/v1/expense")
 class ExpenseController {
     /** Every field is text so a wrong one is reported by name instead of as a generic parse error. */
     record CreateEntry(String kind, String amount, String date, String categoryId, String note) {}
@@ -26,6 +26,11 @@ class ExpenseController {
     /** Amount stays text ("0.10") so JavaScript never rounds it. */
     record EntryView(UUID id, String kind, String amount, String currency, LocalDate date, UUID categoryId,
             String categoryName, String note, Instant createdAt) {}
+
+    record CategoryTotalView(UUID categoryId, String name, String total) {}
+
+    record SummaryView(String month, String totalIncome, String totalExpense, String balance,
+            List<CategoryTotalView> expenseByCategory, List<CategoryTotalView> incomeByCategory) {}
 
     private final ExpenseService service;
     private final CategoryService categories;
@@ -35,7 +40,7 @@ class ExpenseController {
         this.categories = categories;
     }
 
-    @PostMapping
+    @PostMapping("/entries")
     @ResponseStatus(HttpStatus.CREATED)
     EntryView create(@RequestBody CreateEntry body) {
         ExpenseEntry entry = service.create(
@@ -43,13 +48,35 @@ class ExpenseController {
         return view(entry, categories.find(entry.getCategoryId()).map(Category::getName).orElse(""));
     }
 
-    @GetMapping
+    @GetMapping("/entries")
     List<EntryView> list(@RequestParam(required = false) String month) {
-        Map<UUID, String> names = categories.list().stream()
-                .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
+        Map<UUID, String> names = categoryNames();
         return service.listMonth(month).stream()
                 .map(e -> view(e, names.getOrDefault(e.getCategoryId(), "")))
                 .toList();
+    }
+
+    @GetMapping("/summary")
+    SummaryView summary(@RequestParam(required = false) String month) {
+        Map<UUID, String> names = categoryNames();
+        ExpenseService.Summary s = service.summarize(month);
+        return new SummaryView(s.month().toString(), money(s.totalIncome()), money(s.totalExpense()),
+                money(s.balance()), totals(s.expenseByCategory(), names), totals(s.incomeByCategory(), names));
+    }
+
+    private Map<UUID, String> categoryNames() {
+        return categories.list().stream()
+                .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
+    }
+
+    private static List<CategoryTotalView> totals(List<ExpenseService.CategoryTotal> totals, Map<UUID, String> names) {
+        return totals.stream()
+                .map(t -> new CategoryTotalView(t.categoryId(), names.getOrDefault(t.categoryId(), ""), money(t.total())))
+                .toList();
+    }
+
+    private static String money(java.math.BigDecimal value) {
+        return value.setScale(2).toPlainString();
     }
 
     private static EntryView view(ExpenseEntry e, String categoryName) {

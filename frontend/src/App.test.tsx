@@ -6,6 +6,14 @@ import App from "./App";
 function mockFetch(handler: (url: string, init?: RequestInit) => Response) {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => handler(url, init)));
 }
+const emptySummary = {
+  month: "2026-12",
+  totalIncome: "0.00",
+  totalExpense: "0.00",
+  balance: "0.00",
+  expenseByCategory: [],
+  incomeByCategory: [],
+};
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -16,7 +24,7 @@ describe("App", () => {
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
-      return json([]);
+      return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);
     expect(await screen.findByText("Xin chào, Owner")).toBeInTheDocument();
@@ -35,7 +43,7 @@ describe("App", () => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/auth/logout")) return new Response(null, { status: 204 });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "" });
-      return json([]);
+      return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
@@ -48,7 +56,7 @@ describe("App", () => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/auth/logout")) return new Response(null, { status: 500 });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "" });
-      return json([]);
+      return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
