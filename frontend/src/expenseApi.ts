@@ -119,7 +119,17 @@ export type BudgetAlert = {
   spent: string;
   percent: number;
 };
-export type Budgets = { month: string; total: BudgetUsage | null; categories: BudgetUsage[]; alerts: BudgetAlert[] };
+export type Forecast = { amount: string; overBudget: string | null };
+export type Budgets = {
+  month: string;
+  total: BudgetUsage | null;
+  categories: BudgetUsage[];
+  alerts: BudgetAlert[];
+  /** Month-end spending at the pace so far; null early in the month or for other months. */
+  forecast?: Forecast | null;
+  /** Days since something was last recorded, once it is 2 or more; null otherwise. */
+  reminder?: { days: number } | null;
+};
 
 export async function getBudgets(month?: string): Promise<Budgets> {
   const res = await apiFetch(`/api/v1/expense/budgets${monthQuery(month)}`);

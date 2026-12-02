@@ -110,6 +110,9 @@ p { margin: 0 0 8px; }
 .alerts { display: grid; gap: 8px; margin: 0 0 16px; }
 .alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--warn); background: var(--warn-tint); color: var(--warn); border-radius: var(--r-md); padding: 10px 14px; font-size: 14px; }
 .alert.over { border-color: var(--expense); background: var(--expense-tint); color: var(--expense); }
+.alert.remind { border-color: var(--border); background: var(--primary-tint); color: var(--ink); }
+.forecast { margin: 8px 0 12px; font-size: 14px; }
+.forecast .over { color: var(--expense); font-weight: 500; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--expense); margin-left: auto; }
 .tabbar .dot { margin-left: 6px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -291,7 +291,7 @@ function Dashboard({
           ›
         </button>
       </nav>
-      {budgets && <BudgetAlerts budgets={budgets} onChanged={onChanged} />}
+      {budgets && <BudgetAlerts budgets={budgets} onChanged={onChanged} onAdd={onAdd} />}
       <dl className="stats" aria-label="Tổng của tháng">
         <div className="card stat">
           <dt>Tổng thu</dt>

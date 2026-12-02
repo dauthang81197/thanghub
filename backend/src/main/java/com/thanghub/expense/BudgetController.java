@@ -29,7 +29,12 @@ class BudgetController {
     record AlertView(String scope, String level, UUID categoryId, String name, String amount, String spent,
             int percent) {}
 
-    record BudgetsView(String month, UsageView total, List<UsageView> categories, List<AlertView> alerts) {}
+    record ForecastView(String amount, String overBudget) {}
+
+    record ReminderView(int days) {}
+
+    record BudgetsView(String month, UsageView total, List<UsageView> categories, List<AlertView> alerts,
+            ForecastView forecast, ReminderView reminder) {}
 
     private final BudgetService service;
 
@@ -42,7 +47,11 @@ class BudgetController {
         BudgetService.View v = service.view(month);
         return new BudgetsView(v.month().toString(), v.total() == null ? null : usage(v.total()),
                 v.categories().stream().map(BudgetController::usage).toList(),
-                v.alerts().stream().map(BudgetController::alert).toList());
+                v.alerts().stream().map(BudgetController::alert).toList(),
+                v.forecast() == null ? null
+                        : new ForecastView(money(v.forecast().amount()),
+                                v.forecast().overBudget() == null ? null : money(v.forecast().overBudget())),
+                v.reminder() == null ? null : new ReminderView(v.reminder().days()));
     }
 
     @PutMapping("/budgets/total")

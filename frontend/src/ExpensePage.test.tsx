@@ -668,4 +668,58 @@ describe("budgets and alerts", () => {
     expect(screen.queryByRole("button", { name: /ngân sách/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Không tải được dữ liệu, hãy thử lại.")).not.toBeInTheDocument();
   });
+
+  it("shows the month-end forecast and, with a month budget, how far over it will go", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("3000000.00", "Ăn uống")] });
+    const inner = (fetch as unknown as typeof backend).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const res = await inner(url, init);
+        if (!url.includes("/budgets") || init?.method) return res;
+        const body = await res.json();
+        return new Response(
+          JSON.stringify({ ...body, forecast: { amount: "9300000.00", overBudget: body.total ? "300000.00" : null } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }),
+    );
+    const { unmount } = render(<ExpensePage />);
+    const first = await screen.findByText(/Dự báo chi cuối tháng/);
+    expect(first.closest("p")).toHaveTextContent("9.300.000 ₫");
+    expect(screen.queryByText(/Dự báo vượt ngân sách/)).not.toBeInTheDocument();
+    unmount();
+
+    backend.budget.total = "9000000.00";
+    render(<ExpensePage />);
+    expect(await screen.findByText(/Dự báo vượt ngân sách 300\.000 ₫/)).toBeInTheDocument();
+  });
+
+  it("reminds after days without recording, opens the add dialog from it, and not otherwise", async () => {
+    const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("5000.00", "Ăn uống")] });
+    const inner = (fetch as unknown as typeof backend).getMockImplementation()!;
+    let days: number | null = 2;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const res = await inner(url, init);
+        if (!url.includes("/budgets") || init?.method) return res;
+        return new Response(JSON.stringify({ ...(await res.json()), reminder: days ? { days } : null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+    render(<ExpensePage />);
+    expect(await screen.findByText("Bạn chưa ghi khoản nào trong 2 ngày.")).toBeInTheDocument();
+    days = null; // the server stops reminding once something is recorded
+    const banner = screen.getByText("Bạn chưa ghi khoản nào trong 2 ngày.").closest(".alert") as HTMLElement;
+    await userEvent.click(within(banner).getByRole("button", { name: "Thêm khoản" }));
+    const form = await screen.findByRole("form", { name: "Ghi khoản" });
+    await userEvent.type(within(form).getByLabelText("Số tiền"), "1000");
+    await userEvent.selectOptions(within(form).getByLabelText("Danh mục"), "Ăn uống");
+    await userEvent.click(within(form).getByRole("button", { name: "Ghi khoản" }));
+    await waitFor(() => expect(screen.queryByText(/Bạn chưa ghi khoản nào/)).not.toBeInTheDocument());
+  });
 });
+

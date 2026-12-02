@@ -37,7 +37,17 @@ class BudgetService {
     record Alert(String scope, String level, UUID categoryId, String name, BigDecimal amount, BigDecimal spent,
             int percent) {}
 
-    record View(YearMonth month, Usage total, List<Usage> categories, List<Alert> alerts) {}
+    /** Month-end spending at the pace so far; {@code overBudget} is how far past the month budget, or null. */
+    record Forecast(BigDecimal amount, BigDecimal overBudget) {}
+
+    /** No entry recorded for {@code days} days (Vietnam time). */
+    record Reminder(int days) {}
+
+    static final int FORECAST_FROM_DAY = 5;
+    static final int REMIND_AFTER_DAYS = 2;
+
+    record View(YearMonth month, Usage total, List<Usage> categories, List<Alert> alerts, Forecast forecast,
+            Reminder reminder) {}
 
     private final BudgetRepository budgets;
     private final AlertDismissalRepository dismissals;
@@ -85,7 +95,31 @@ class BudgetService {
             addAlert(alerts, ym, TOTAL, total);
             perCategory.forEach(u -> addAlert(alerts, ym, u.categoryId().toString(), u));
         }
-        return new View(ym, total, perCategory, alerts);
+        boolean current = ym.equals(YearMonth.from(expenses.today()));
+        return new View(ym, total, perCategory, alerts,
+                current ? forecast(ym, summary.totalExpense(), total) : null, current ? reminder() : null);
+    }
+
+    /** spent / day * days in month, multiplied first so nothing is lost before the single rounding to a dong. */
+    private Forecast forecast(YearMonth ym, BigDecimal spent, Usage total) {
+        int day = expenses.today().getDayOfMonth();
+        if (day < FORECAST_FROM_DAY) {
+            return null;
+        }
+        BigDecimal amount = spent.multiply(BigDecimal.valueOf(ym.lengthOfMonth()))
+                .divide(BigDecimal.valueOf(day), 0, RoundingMode.HALF_UP);
+        BigDecimal over = total != null && amount.compareTo(total.amount()) > 0 ? amount.subtract(total.amount()) : null;
+        return new Forecast(amount, over);
+    }
+
+    private Reminder reminder() {
+        Instant last = expenses.lastRecordedAt();
+        if (last == null) {
+            return null;
+        }
+        long days = java.time.temporal.ChronoUnit.DAYS.between(
+                last.atZone(ExpenseService.LOCAL_ZONE).toLocalDate(), expenses.today());
+        return days >= REMIND_AFTER_DAYS ? new Reminder((int) days) : null;
     }
 
     private void addAlert(List<Alert> alerts, YearMonth ym, String scope, Usage u) {

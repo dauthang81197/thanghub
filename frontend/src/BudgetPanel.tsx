@@ -16,9 +16,18 @@ const money = (amount: string) => `${vnd.format(Number(amount))} ₫`;
 const plain = (amount: string) => amount.replace(/\.00$/, "");
 
 /** Warnings that a budget is about to be, or has been, used up. Words carry the meaning, colour only helps. */
-export function BudgetAlerts({ budgets, onChanged }: { budgets: Budgets; onChanged: () => Promise<void> }) {
+export function BudgetAlerts({
+  budgets,
+  onChanged,
+  onAdd,
+}: {
+  budgets: Budgets;
+  onChanged: () => Promise<void>;
+  onAdd: () => void;
+}) {
   const [error, setError] = useState(false);
-  if (budgets.alerts.length === 0 && !error) return null;
+  const reminder = budgets.reminder ?? null;
+  if (budgets.alerts.length === 0 && !error && !reminder) return null;
 
   async function hide(alert: BudgetAlert) {
     try {
@@ -48,6 +57,14 @@ export function BudgetAlerts({ budgets, onChanged }: { budgets: Budgets; onChang
         );
       })}
       {error && <p className="err">Không ẩn được cảnh báo, hãy thử lại.</p>}
+      {reminder && (
+        <div className="alert remind">
+          <span>Bạn chưa ghi khoản nào trong {reminder.days} ngày.</span>
+          <button type="button" className="btn" onClick={onAdd}>
+            Thêm khoản
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -89,6 +106,7 @@ export function BudgetCard({
   const [open, setOpen] = useState(false);
   const [year, mm] = budgets.month.split("-");
   const has = budgets.total !== null || budgets.categories.length > 0;
+  const forecast = budgets.forecast ?? null;
 
   return (
     <div className="card budgets">
@@ -98,6 +116,14 @@ export function BudgetCard({
           {has ? "Sửa ngân sách" : "Đặt ngân sách"}
         </button>
       </div>
+      {forecast && (
+        <p className="forecast">
+          Dự báo chi cuối tháng: <strong className="money">{money(forecast.amount)}</strong>
+          {forecast.overBudget && (
+            <span className="over"> · Dự báo vượt ngân sách {money(forecast.overBudget)}</span>
+          )}
+        </p>
+      )}
       {has ? (
         <ul aria-label="Mức dùng ngân sách" className="cats">
           {budgets.total && <Usage usage={budgets.total} label="Cả tháng" />}

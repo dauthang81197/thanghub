@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -117,8 +117,12 @@ describe("budget alert dot", () => {
       return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);
-    const links = await screen.findAllByRole("link", { name: /Chi tiêu/ });
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(link).toHaveTextContent("1 cảnh báo ngân sách");
+    await screen.findAllByRole("link", { name: /Chi tiêu/ });
+    // The budgets load after the navigation first shows, so wait for the dot.
+    await waitFor(() => {
+      const links = screen.getAllByRole("link", { name: /Chi tiêu/ });
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) expect(link).toHaveTextContent("1 cảnh báo ngân sách");
+    });
   });
 });

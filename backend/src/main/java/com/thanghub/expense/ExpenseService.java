@@ -37,6 +37,10 @@ class ExpenseService {
         this.clock = clock;
     }
 
+    java.time.Instant lastRecordedAt() {
+        return entries.lastCreatedAt();
+    }
+
     LocalDate today() {
         return LocalDate.now(clock.withZone(LOCAL_ZONE));
     }

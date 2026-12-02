@@ -120,6 +120,18 @@ export const DOCUMENTATION: Section[] = [
         ],
         story: "6.1",
       },
+      {
+        title: "Dự báo chi cuối tháng",
+        summary: "Từ ngày thứ 5 của tháng, thẻ Ngân sách hiện dự báo chi cuối tháng theo nhịp chi đến nay (chi đến nay chia số ngày đã qua, nhân số ngày của tháng). Nếu đã đặt ngân sách cả tháng và dự báo vượt thì có thêm dòng \"Dự báo vượt ngân sách\" kèm số tiền.",
+        howTo: ["Chỉ có cho tháng hiện tại; chưa đặt ngân sách thì chỉ hiện dự báo."],
+        story: "6.2",
+      },
+      {
+        title: "Nhắc ghi chi tiêu",
+        summary: "Đã từng ghi khoản nhưng 2 ngày liền (giờ Việt Nam) chưa ghi thêm thì đầu tab Tổng quan có băng nhắc kèm nút \"Thêm khoản\". Ghi một khoản là băng biến mất.",
+        howTo: ["Tính theo lúc bạn ghi, không phải ngày của khoản; không nhắc khi chưa từng ghi khoản nào."],
+        story: "6.2",
+      },
     ],
   },
   {
@@ -140,7 +152,6 @@ export const DOCUMENTATION: Section[] = [
     status: "soon",
     intro: "Phần còn lại của epic E06, đã lên kế hoạch, chưa làm.",
     features: [
-      { title: "Dự báo cuối tháng và nhắc ghi chi tiêu", summary: "Dự báo chi cuối tháng; nhắc khi hơn 2 ngày chưa ghi.", story: "6.2" },
       { title: "Mục tiêu tiết kiệm và thu nhập", summary: "Tạo mục tiêu, tự ghi số đã dành, theo dõi tiến độ.", story: "6.3" },
       { title: "Chi bất thường", summary: "Báo khi một danh mục chi cao hơn hẳn 3 tháng trước.", story: "6.4" },
     ],

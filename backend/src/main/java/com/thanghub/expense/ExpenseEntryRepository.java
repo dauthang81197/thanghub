@@ -24,4 +24,8 @@ interface ExpenseEntryRepository extends JpaRepository<ExpenseEntry, UUID> {
             from ExpenseEntry e where e.occurredOn between :from and :to
             group by e.kind, e.categoryId""")
     List<Total> totals(LocalDate from, LocalDate to);
+
+    /** When the most recent entry was recorded, or null if none ever was. */
+    @Query("select max(e.createdAt) from ExpenseEntry e")
+    java.time.Instant lastCreatedAt();
 }
