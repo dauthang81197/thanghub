@@ -3,7 +3,7 @@ title: 'Chủ dự án đăng nhập Google và thấy trang chủ trên máy lo
 type: feature
 ticket: '1'
 created: '2026-12-02'
-status: built
+status: done
 baseline_revision: '420dfac46b8bd6cb7dfe6c0acf611cdba8449c6e'
 route: full
 route_source: auto

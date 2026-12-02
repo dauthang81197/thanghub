@@ -50,5 +50,10 @@ Chủ dự án mở trang ThangHub qua HTTPS, đăng nhập Google và thấy tr
 
 ## Notes
 
-- Open question: server Linux/VPS nào, RAM bao nhiêu, domain? Chặn story 2.
+- Decision: 2026-12-02 server và domain đã có: app chạy tại https://sheetpiano.online trên k3s (câu hỏi cũ về server, domain được trả lời; không còn chặn story 2).
 - Decision: 2026-12-02 chia 2 story theo hành trình, không tách setup riêng.
+- Decision: 2026-12-02 story 1.1 đóng sang done: chủ dự án xác nhận đã đăng nhập Google thật được vào https://sheetpiano.online.
+- Evidence: 2026-12-02 pipeline `.github/workflows/ci-cd.yml` đã có từ story 1.1 và chạy xanh ở mỗi push lên main (test, build image, deploy; khoảng 4 phút, dưới mức 30 phút của R2); `GET /actuator/health` trả UP và `GET /api/v1/me` không token trả 401 trên URL HTTPS. Vì vậy phần R2 của story 1.2 đã đạt trên thực tế.
+- Decision: 2026-12-02 phần R3 của story 1.2 (backup hằng ngày **ra ngoài node** và thử khôi phục một lần) hoãn, chủ dự án nói "trước mắt nợ", làm sau. Hiện có CronJob `pg_dump` hằng ngày lưu trên đĩa của node (`/var/backups/thanghub`, giữ 14 ngày), chưa ra ngoài node và chưa có bằng chứng đã thử khôi phục. Story 1.2 giữ mở, chưa refine; epic chưa đóng.
+- Open question: backup đẩy ra nơi nào (kho tương thích S3, máy khác qua SSH/rsync, Google Drive)? Chủ dự án chọn khi quay lại story 1.2; Winston tư vấn nếu cần.
+- Source conflict: arch-spine AD-6 ghi đẩy image lên GHCR và deploy bằng kubeconfig trong GitHub Secrets; thực tế pipeline dùng Docker Hub và deploy qua SSH (`kubectl` chạy trên server). Cần chủ dự án quyết: sửa arch-spine cho khớp thực tế (qua Winston) hoặc đổi pipeline.
