@@ -721,5 +721,34 @@ describe("budgets and alerts", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Ghi khoản" }));
     await waitFor(() => expect(screen.queryByText(/Bạn chưa ghi khoản nào/)).not.toBeInTheDocument());
   });
+
+  it("shows an unusual-spending alert in words and lets it be hidden", async () => {
+    const backend = fakeBackend({ categoryNames: ["Đi lại"], seed: [spend("1200000.00", "Đi lại")] });
+    const inner = (fetch as unknown as typeof backend).getMockImplementation()!;
+    let hidden = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes("/alerts/dismiss")) {
+          hidden = JSON.parse(String(init?.body)).level === "unusual";
+          return new Response(null, { status: 204 });
+        }
+        const res = await inner(url, init);
+        if (!url.includes("/budgets") || init?.method) return res;
+        const alerts = hidden
+          ? []
+          : [{ scope: "c1", level: "unusual", categoryId: "c1", name: "Đi lại", amount: "500000.00", spent: "1200000.00", percent: 240 }];
+        return new Response(JSON.stringify({ ...(await res.json()), alerts }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+    render(<ExpensePage />);
+    const alert = await screen.findByRole("status", { name: "Cảnh báo ngân sách" });
+    expect(alert).toHaveTextContent("Đi lại cao bất thường: 1.200.000 ₫, thường khoảng 500.000 ₫");
+    await userEvent.click(screen.getByRole("button", { name: "Ẩn cảnh báo Đi lại cao bất thường" }));
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Cảnh báo ngân sách" })).not.toBeInTheDocument());
+  });
 });
 

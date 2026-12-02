@@ -112,7 +112,7 @@ export type BudgetUsage = {
 };
 export type BudgetAlert = {
   scope: string;
-  level: "near" | "over";
+  level: "near" | "over" | "unusual";
   categoryId: string | null;
   name: string;
   amount: string;
@@ -155,7 +155,7 @@ export async function clearBudget(month: string, categoryId: string | null): Pro
   await noContent(await apiFetch(budgetUrl(scope, month), { method: "DELETE" }));
 }
 
-export async function dismissAlert(month: string, scope: string, level: "near" | "over"): Promise<void> {
+export async function dismissAlert(month: string, scope: string, level: BudgetAlert["level"]): Promise<void> {
   await noContent(await apiFetch("/api/v1/expense/alerts/dismiss", jsonInit("POST", { month, scope, level })));
 }
 

@@ -29,6 +29,8 @@ class BudgetService {
     static final String TOTAL = "total";
     static final String NEAR = "near";
     static final String OVER = "over";
+    static final String UNUSUAL = "unusual";
+    static final int UNUSUAL_MONTHS = 3;
 
     /** What a budget has used so far. {@code categoryId} is null for the whole month. */
     record Usage(UUID categoryId, String name, boolean archived, BigDecimal amount, BigDecimal spent,
@@ -100,6 +102,7 @@ class BudgetService {
         if (ym.equals(YearMonth.from(expenses.today()))) {
             addAlert(alerts, ym, TOTAL, total);
             perCategory.forEach(u -> addAlert(alerts, ym, u.categoryId().toString(), u));
+            addUnusual(alerts, ym, spentBy, byId);
         }
         boolean current = ym.equals(YearMonth.from(expenses.today()));
         return new View(ym, total, perCategory, alerts,
@@ -160,6 +163,27 @@ class BudgetService {
         long days = java.time.temporal.ChronoUnit.DAYS.between(
                 last.atZone(ExpenseService.LOCAL_ZONE).toLocalDate(), expenses.today());
         return days >= REMIND_AFTER_DAYS ? new Reminder((int) days) : null;
+    }
+
+    /**
+     * A category whose spending this month is over 1.5 times its monthly average of the 3 months before, when all
+     * 3 had spending. 1.5 x (sum / 3) is sum / 2, so the test is 2 x spent > sum, exact with no rounding.
+     */
+    private void addUnusual(List<Alert> alerts, YearMonth ym, Map<UUID, BigDecimal> spentBy, Map<UUID, Category> byId) {
+        for (ExpenseEntryRepository.History h : expenses.history(ym, UNUSUAL_MONTHS)) {
+            BigDecimal spent = spentBy.get(h.getCategoryId());
+            if (spent == null || spent.multiply(BigDecimal.valueOf(2)).compareTo(h.getTotal()) <= 0) {
+                continue;
+            }
+            String scope = h.getCategoryId().toString();
+            if (dismissals.existsByMonthAndScopeAndLevel(ym.toString(), scope, UNUSUAL)) {
+                continue;
+            }
+            Category c = byId.get(h.getCategoryId());
+            int percent = spent.multiply(BigDecimal.valueOf(100)).divide(h.getAverage(), 0, RoundingMode.DOWN).intValue();
+            alerts.add(new Alert(scope, UNUSUAL, h.getCategoryId(), c == null ? "" : c.getName(), h.getAverage(),
+                    spent, percent));
+        }
     }
 
     private void addAlert(List<Alert> alerts, YearMonth ym, String scope, Usage u) {
@@ -232,8 +256,8 @@ class BudgetService {
     @Transactional
     void dismiss(String month, String scope, String level) {
         YearMonth ym = expenses.parseMonth(month);
-        if (!NEAR.equals(level) && !OVER.equals(level)) {
-            throw ApiProblem.badRequest("level", "Mức phải là \"near\" hoặc \"over\"");
+        if (!NEAR.equals(level) && !OVER.equals(level) && !UNUSUAL.equals(level)) {
+            throw ApiProblem.badRequest("level", "Mức phải là \"near\", \"over\" hoặc \"unusual\"");
         }
         if (scope == null || !(TOTAL.equals(scope) || isUuid(scope))) {
             throw ApiProblem.badRequest("scope", "Phạm vi phải là \"total\" hoặc mã danh mục");

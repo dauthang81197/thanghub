@@ -45,6 +45,18 @@ export function BudgetAlerts({
   return (
     <div className="alerts" role="status" aria-label="Cảnh báo ngân sách">
       {budgets.alerts.map((a) => {
+        if (a.level === "unusual") {
+          return (
+            <div key={`${a.scope}-${a.level}`} className="alert unusual">
+              <span>
+                <strong>{a.name} cao bất thường</strong>: {money(a.spent)}, thường khoảng {money(a.amount)}
+              </span>
+              <button type="button" className="btn ghost" aria-label={`Ẩn cảnh báo ${a.name} cao bất thường`} onClick={() => void hide(a)}>
+                Ẩn
+              </button>
+            </div>
+          );
+        }
         const what = a.scope === "total" ? "ngân sách cả tháng" : `ngân sách ${a.name}`;
         const over = Number(a.spent) - Number(a.amount);
         return (

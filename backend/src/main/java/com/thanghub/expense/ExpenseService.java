@@ -37,6 +37,11 @@ class ExpenseService {
         this.clock = clock;
     }
 
+    /** Categories that spent in each of the {@code months} months before {@code ym}. */
+    List<ExpenseEntryRepository.History> history(YearMonth ym, int months) {
+        return entries.history(ym.minusMonths(months).atDay(1), ym.atDay(1), months);
+    }
+
     java.time.Instant lastRecordedAt() {
         return entries.lastCreatedAt();
     }

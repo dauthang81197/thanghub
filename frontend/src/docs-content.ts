@@ -132,6 +132,15 @@ export const DOCUMENTATION: Section[] = [
         howTo: ["Tính theo lúc bạn ghi, không phải ngày của khoản; không nhắc khi chưa từng ghi khoản nào."],
         story: "6.2",
       },
+      {
+        title: "Cảnh báo chi bất thường",
+        summary: "Khi chi của một danh mục trong tháng này vượt 1,5 lần mức trung bình tháng của 3 tháng liền trước, băng cảnh báo hiện \"<danh mục> cao bất thường: số đã chi, thường khoảng mức trung bình\".",
+        howTo: [
+          "Chỉ tính khi cả 3 tháng liền trước đều có chi cho danh mục đó; thiếu một tháng thì không báo. Đúng 1,5 lần thì chưa báo.",
+          "Chỉ có cho tháng hiện tại. Bấm \"Ẩn\" để tắt đến hết tháng.",
+        ],
+        story: "6.4",
+      },
     ],
   },
   {
@@ -171,15 +180,6 @@ export const DOCUMENTATION: Section[] = [
         summary: "Giao diện sáng hoặc tối theo cài đặt máy; trên điện thoại thanh bên thành thanh tab dưới và nút thêm khoản nổi.",
         story: "2.4",
       },
-    ],
-  },
-  {
-    id: "canh-bao-muc-tieu",
-    title: "Cảnh báo chi bất thường",
-    status: "soon",
-    intro: "Phần cuối của epic E06, đã lên kế hoạch, chưa làm.",
-    features: [
-      { title: "Chi bất thường", summary: "Báo khi một danh mục chi cao hơn hẳn 3 tháng trước.", story: "6.4" },
     ],
   },
   {

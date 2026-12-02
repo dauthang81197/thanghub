@@ -28,4 +28,27 @@ interface ExpenseEntryRepository extends JpaRepository<ExpenseEntry, UUID> {
     /** When the most recent entry was recorded, or null if none ever was. */
     @Query("select max(e.createdAt) from ExpenseEntry e")
     java.time.Instant lastCreatedAt();
+
+    /** Spending of a category over the months in a range, summed in the database in numeric. */
+    interface History {
+        UUID getCategoryId();
+
+        BigDecimal getTotal();
+
+        BigDecimal getAverage();
+    }
+
+    /**
+     * For each category that spent in every one of {@code months} calendar months of [from, to): the sum over
+     * those months and the monthly average rounded to two places. Categories missing a month are left out.
+     */
+    @Query(value = """
+            select category_id as categoryId, sum(month_total) as total, round(sum(month_total) / :months, 2) as average
+            from (select category_id, date_trunc('month', occurred_on) as month, sum(amount) as month_total
+                  from expense_entry
+                  where kind = 'expense' and occurred_on >= :from and occurred_on < :to
+                  group by category_id, date_trunc('month', occurred_on)) per_month
+            group by category_id
+            having count(*) = :months""", nativeQuery = true)
+    List<History> history(LocalDate from, LocalDate to, int months);
 }
