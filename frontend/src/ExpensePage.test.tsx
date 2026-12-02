@@ -120,14 +120,24 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
 
 afterEach(() => vi.unstubAllGlobals());
 
+const openAdd = () => userEvent.click(screen.getByRole("button", { name: "Thêm khoản" }));
+const goTab = (name: "Tổng quan" | "Danh mục") => userEvent.click(screen.getByRole("button", { name }));
+async function createCategoryViaTab(name: string) {
+  await goTab("Danh mục");
+  await userEvent.type(await screen.findByLabelText("Tên danh mục"), name);
+  await userEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
+  await screen.findByRole("button", { name: `Đổi tên ${name}` });
+  await goTab("Tổng quan");
+}
+
 describe("ExpensePage", () => {
   it("creates a category, records an expense and lists it", async () => {
     fakeBackend();
     render(<ExpensePage />);
     expect(await screen.findByText("Chưa có khoản nào trong tháng này.")).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText("Tên danh mục"), "Ăn uống");
-    await userEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
+    await createCategoryViaTab("Ăn uống");
+    await openAdd();
     expect(await screen.findByRole("option", { name: "Ăn uống" })).toBeInTheDocument();
 
     const form = screen.getByRole("form", { name: "Ghi khoản" });
@@ -141,17 +151,19 @@ describe("ExpensePage", () => {
     expect(within(list).getByText(/50\.000/)).toBeInTheDocument();
     expect(within(list).getByText("Ăn uống")).toBeInTheDocument();
     expect(within(list).getByText("phở")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Đã ghi khoản chi 50.000 ₫.");
   });
 
   it("shows income with its own label", async () => {
     fakeBackend();
     render(<ExpensePage />);
-    await userEvent.type(await screen.findByLabelText("Tên danh mục"), "Lương");
-    await userEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
-    await screen.findByRole("option", { name: "Lương" });
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    await createCategoryViaTab("Lương");
+    await openAdd();
 
     const form = screen.getByRole("form", { name: "Ghi khoản" });
-    await userEvent.selectOptions(within(form).getByLabelText("Loại"), "income");
+    await userEvent.click(within(form).getByRole("button", { name: "Thu" }));
     await userEvent.type(within(form).getByLabelText("Số tiền"), "1000000");
     await userEvent.selectOptions(within(form).getByLabelText("Danh mục"), "Lương");
     await userEvent.click(within(form).getByRole("button", { name: "Ghi khoản" }));
@@ -163,21 +175,29 @@ describe("ExpensePage", () => {
   it("names the wrong field when the server rejects an entry", async () => {
     fakeBackend({ rejectEntryWith: { field: "amount", detail: "Số tiền phải lớn hơn 0" } });
     render(<ExpensePage />);
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    await openAdd();
     const form = await screen.findByRole("form", { name: "Ghi khoản" });
     await userEvent.type(within(form).getByLabelText("Số tiền"), "0");
     await userEvent.click(within(form).getByRole("button", { name: "Ghi khoản" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Số tiền: Số tiền phải lớn hơn 0");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Số tiền phải lớn hơn 0");
+    expect(within(form).getByLabelText("Số tiền")).toHaveAttribute("aria-invalid", "true");
+    expect(within(form).getByLabelText("Số tiền")).toHaveValue("0"); // what was typed is kept
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Các khoản trong tháng" })).not.toBeInTheDocument();
   });
 
   it("explains a duplicate category name", async () => {
     fakeBackend();
     render(<ExpensePage />);
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    await goTab("Danh mục");
     const input = await screen.findByLabelText("Tên danh mục");
     await userEvent.type(input, "Ăn uống");
     await userEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
-    await screen.findByRole("option", { name: "Ăn uống" });
+    await screen.findByRole("button", { name: "Đổi tên Ăn uống" });
 
     await userEvent.type(screen.getByLabelText("Tên danh mục"), "ăn uống");
     await userEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
@@ -214,10 +234,10 @@ describe("ExpensePage", () => {
 
     const spent = screen.getByRole("list", { name: "Chi theo danh mục" });
     const rows = within(spent).getAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("Ăn uống 100.000 ₫");
-    expect(rows[1]).toHaveTextContent("Đi lại 50.000 ₫");
-    expect(within(screen.getByRole("list", { name: "Thu theo danh mục" })).getByText(/Lương/)).toHaveTextContent(
-      "Lương 10.000.000 ₫",
+    expect(rows[0]).toHaveTextContent("Ăn uống 100.000 ₫ 67%");
+    expect(rows[1]).toHaveTextContent("Đi lại 50.000 ₫ 33%");
+    expect(within(screen.getByRole("list", { name: "Thu theo danh mục" })).getByText(/Lương/).closest("li")).toHaveTextContent(
+      "Lương 10.000.000 ₫ 100%",
     );
     expect(screen.getByRole("heading", { name: "Tháng 12/2026" })).toBeInTheDocument();
   });
@@ -241,7 +261,7 @@ describe("ExpensePage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Tháng trước" }));
     expect(await screen.findByRole("heading", { name: "Tháng 11/2026" })).toBeInTheDocument();
     expect(screen.getByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi40.000 ₫");
-    expect(within(screen.getByRole("list", { name: "Các khoản trong tháng" })).getByText("2026-11-30")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Các khoản trong tháng" })).getByText("30/11/2026")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Tháng sau" }));
     await userEvent.click(screen.getByRole("button", { name: "Tháng sau" }));
@@ -287,6 +307,7 @@ describe("ExpensePage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Sửa" }));
     const form = screen.getByRole("form", { name: "Sửa khoản" });
+    expect(screen.getByRole("dialog", { name: "Sửa khoản" })).toBeInTheDocument();
     const amount = within(form).getByLabelText("Số tiền");
     await userEvent.clear(amount);
     await userEvent.type(amount, "80000");
@@ -295,8 +316,9 @@ describe("ExpensePage", () => {
 
     expect(await screen.findByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi80.000 ₫");
     const spent = screen.getByRole("list", { name: "Chi theo danh mục" });
-    expect(within(spent).getByText(/Đi lại/)).toHaveTextContent("Đi lại 80.000 ₫");
+    expect(within(spent).getByText(/Đi lại/).closest("li")).toHaveTextContent("Đi lại 80.000 ₫");
     expect(screen.queryByRole("form", { name: "Sửa khoản" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Đã lưu thay đổi.");
   });
 
   it("deletes an entry only after confirmation, and cancel keeps it", async () => {
@@ -332,12 +354,15 @@ describe("ExpensePage", () => {
     render(<ExpensePage />);
     await screen.findByLabelText("Tổng của tháng");
 
+    await goTab("Danh mục");
     await userEvent.click(screen.getByRole("button", { name: "Đổi tên Ăn uống" }));
     const input = screen.getByLabelText("Tên mới của Ăn uống");
     await userEvent.clear(input);
     await userEvent.type(input, "Ăn ngoài");
     await userEvent.click(screen.getByRole("button", { name: "Lưu tên" }));
 
+    await screen.findByRole("button", { name: "Đổi tên Ăn ngoài" });
+    await goTab("Tổng quan");
     const list = await screen.findByRole("list", { name: "Các khoản trong tháng" });
     expect(await within(list).findByText("Ăn ngoài")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Chi theo danh mục" })).getByText(/Ăn ngoài/)).toBeInTheDocument();
@@ -348,6 +373,7 @@ describe("ExpensePage", () => {
     render(<ExpensePage />);
     await screen.findByLabelText("Tổng của tháng");
 
+    await goTab("Danh mục");
     await userEvent.click(screen.getByRole("button", { name: "Đổi tên Ăn uống" }));
     const input = screen.getByLabelText("Tên mới của Ăn uống");
     await userEvent.clear(input);
@@ -361,29 +387,115 @@ describe("ExpensePage", () => {
     fakeBackend({ seed: SEED, categoryNames: NAMES });
     render(<ExpensePage />);
     await screen.findByLabelText("Tổng của tháng");
-    const picker = () => within(screen.getByRole("form", { name: "Ghi khoản" })).getByLabelText("Danh mục");
-    expect(within(picker()).getByRole("option", { name: "Ăn uống" })).toBeInTheDocument();
+    // The picker lives in the add dialog; look at it, then close it again.
+    async function pickerHas(name: string) {
+      await goTab("Tổng quan");
+      await openAdd();
+      const picker = within(screen.getByRole("form", { name: "Ghi khoản" })).getByLabelText("Danh mục");
+      const has = within(picker).queryByRole("option", { name }) !== null;
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      return has;
+    }
+    expect(await pickerHas("Ăn uống")).toBe(true);
 
+    await goTab("Danh mục");
     await userEvent.click(screen.getByRole("button", { name: "Lưu trữ Ăn uống" }));
     expect(await screen.findByText("(đã lưu trữ)")).toBeInTheDocument();
-    expect(within(picker()).queryByRole("option", { name: "Ăn uống" })).not.toBeInTheDocument();
+    expect(await pickerHas("Ăn uống")).toBe(false);
     expect(screen.getByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi50.000 ₫");
     expect(within(screen.getByRole("list", { name: "Các khoản trong tháng" })).getByText("Ăn uống")).toBeInTheDocument();
 
+    await goTab("Danh mục");
     await userEvent.click(screen.getByRole("button", { name: "Bỏ lưu trữ Ăn uống" }));
-    await waitFor(() => expect(within(picker()).getByRole("option", { name: "Ăn uống" })).toBeInTheDocument());
+    await waitFor(async () => expect(await pickerHas("Ăn uống")).toBe(true));
   });
 
   it("lets an entry in an archived category keep it while editing", async () => {
     fakeBackend({ seed: SEED, categoryNames: NAMES });
     render(<ExpensePage />);
     await screen.findByLabelText("Tổng của tháng");
+    await goTab("Danh mục");
     await userEvent.click(screen.getByRole("button", { name: "Lưu trữ Ăn uống" }));
     await screen.findByText("(đã lưu trữ)");
+    await goTab("Tổng quan");
 
     await userEvent.click(screen.getByRole("button", { name: "Sửa" }));
     const form = screen.getByRole("form", { name: "Sửa khoản" });
     expect(within(form).getByRole("option", { name: "Ăn uống" })).toBeInTheDocument();
     expect(within(form).queryByRole("option", { name: "Đi lại" })).toBeInTheDocument();
+  });
+
+  it("closes the add dialog with Escape and gives focus back to the button", async () => {
+    fakeBackend();
+    render(<ExpensePage />);
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    const add = screen.getByRole("button", { name: "Thêm khoản" });
+    await userEvent.click(add);
+    expect(screen.getByRole("dialog", { name: "Thêm khoản" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Số tiền")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(add).toHaveFocus();
+  });
+
+  it("opens the add dialog with the n key, but not while typing", async () => {
+    fakeBackend();
+    render(<ExpensePage />);
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    await userEvent.keyboard("n");
+    expect(screen.getByRole("dialog", { name: "Thêm khoản" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Ghi chú"), "nnn");
+    expect(screen.getByLabelText("Ghi chú")).toHaveValue("nnn");
+  });
+
+  it("keeps the dialog open for another entry with 'Lưu và thêm tiếp'", async () => {
+    fakeBackend({ categoryNames: NAMES });
+    render(<ExpensePage />);
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    await openAdd();
+    const form = screen.getByRole("form", { name: "Ghi khoản" });
+    await userEvent.type(within(form).getByLabelText("Số tiền"), "20000");
+    await userEvent.selectOptions(within(form).getByLabelText("Danh mục"), "Đi lại");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu và thêm tiếp" }));
+
+    expect(await screen.findByRole("list", { name: "Các khoản trong tháng" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(within(form).getByLabelText("Số tiền")).toHaveValue("");
+  });
+
+  it("points to the category tab when there is no category yet", async () => {
+    fakeBackend();
+    render(<ExpensePage />);
+    await screen.findByText("Chưa có khoản nào trong tháng này.");
+    await openAdd();
+    await userEvent.click(screen.getByRole("button", { name: "Tạo danh mục đầu tiên" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Tên danh mục")).toBeInTheDocument();
+  });
+
+  it("shows an error banner on a failed load and recovers on retry", async () => {
+    let failing = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (failing) return new Response("{}", { status: 500, headers: { "Content-Type": "application/json" } });
+        const body = url.endsWith("/summary") ? summaryOf("2026-12", []) : [];
+        return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+      }),
+    );
+    render(<ExpensePage />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không tải được dữ liệu");
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByLabelText("Tổng của tháng")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows a placeholder, not zero totals, while the first load is pending", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    const { container } = render(<ExpensePage />);
+    expect(container.querySelector(".skeleton")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tổng của tháng")).not.toBeInTheDocument();
   });
 });

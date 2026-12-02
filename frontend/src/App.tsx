@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import ExpensePage from "./ExpensePage";
+import ExpensePage, { type ExpenseTab } from "./ExpensePage";
 import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
 
 type View = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
+type Section = ExpenseTab | "account";
 
 export default function App() {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [logoutFailed, setLogoutFailed] = useState(false);
+  const [section, setSection] = useState<Section>("overview");
 
   useEffect(() => {
     let alive = true;
@@ -18,39 +20,138 @@ export default function App() {
     };
   }, []);
 
-  if (view.kind === "loading") return <main><p>Đang tải…</p></main>;
-
-  if (view.kind === "signed-out") {
-    const failed = new URLSearchParams(window.location.search).has("error");
+  if (view.kind === "loading") {
     return (
-      <main>
-        <h1>ThangHub</h1>
-        {failed && <p role="alert">Đăng nhập không thành công, hãy thử lại.</p>}
-        <a href={GOOGLE_LOGIN_URL}>Đăng nhập bằng Google</a>
+      <main className="center" aria-busy="true">
+        <p className="muted">Đang tải…</p>
       </main>
     );
   }
 
+  if (view.kind === "signed-out") {
+    const failed = new URLSearchParams(window.location.search).has("error");
+    return (
+      <main className="center">
+        <div className="card login">
+          <div className="logo">
+            <i aria-hidden="true" />
+            ThangHub
+          </div>
+          <h1>Đăng nhập</h1>
+          {failed && (
+            <p role="alert" className="banner">
+              Đăng nhập không thành công, hãy thử lại.
+            </p>
+          )}
+          <a className="btn primary" href={GOOGLE_LOGIN_URL}>
+            Đăng nhập bằng Google
+          </a>
+        </div>
+      </main>
+    );
+  }
+
+  const me = view.me;
+  async function signOut() {
+    try {
+      await logout();
+      setLogoutFailed(false);
+      setView({ kind: "signed-out" });
+    } catch {
+      setLogoutFailed(true);
+    }
+  }
+
+  const tab: ExpenseTab = section === "categories" ? "categories" : "overview";
+
   return (
-    <main>
-      <h1>ThangHub</h1>
-      <p>Xin chào, {view.me.name || view.me.email}</p>
-      <p>{view.me.email}</p>
-      <button
-        onClick={async () => {
-          try {
-            await logout();
-            setLogoutFailed(false);
-            setView({ kind: "signed-out" });
-          } catch {
-            setLogoutFailed(true);
-          }
-        }}
-      >
-        Đăng xuất
-      </button>
-      <ExpensePage />
-      {logoutFailed && <p role="alert">Đăng xuất không thành công, hãy thử lại.</p>}
-    </main>
+    <div className="app">
+      <aside className="sidebar">
+        <div className="logo">
+          <i aria-hidden="true" />
+          ThangHub
+        </div>
+        <nav className="nav" aria-label="Điều hướng chính">
+          <a
+            href="#chi-tieu"
+            aria-current={section !== "account" ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              setSection("overview");
+            }}
+          >
+            Chi tiêu
+          </a>
+          {["Task", "Sách", "Lịch"].map((name) => (
+            <span key={name} className="soon" aria-disabled="true">
+              {name} <span className="tag">Sắp có</span>
+            </span>
+          ))}
+        </nav>
+        <div className="grow" />
+        <div className="account">
+          <strong>Xin chào, {me.name || me.email}</strong>
+          <span>{me.email}</span>
+          <button type="button" className="btn ghost" onClick={signOut}>
+            Đăng xuất
+          </button>
+        </div>
+      </aside>
+
+      <main className="main">
+        {logoutFailed && (
+          <p role="alert" className="banner">
+            Đăng xuất không thành công, hãy thử lại.
+          </p>
+        )}
+        {section === "account" ? (
+          <section>
+            <h1>Tài khoản</h1>
+            <div className="card">
+              <p>{me.name || me.email}</p>
+              <p className="muted">{me.email}</p>
+              <button type="button" className="btn" onClick={signOut}>
+                Đăng xuất
+              </button>
+            </div>
+          </section>
+        ) : (
+          <ExpensePage tab={tab} onTab={setSection} />
+        )}
+      </main>
+
+      <nav className="tabbar" aria-label="Điều hướng">
+        <a
+          href="#chi-tieu"
+          aria-current={section === "overview" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("overview");
+          }}
+        >
+          Chi tiêu
+        </a>
+        <a
+          href="#danh-muc"
+          aria-current={section === "categories" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("categories");
+          }}
+        >
+          Danh mục
+        </a>
+        <a
+          href="#tai-khoan"
+          aria-current={section === "account" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("account");
+          }}
+        >
+          Tài khoản
+        </a>
+      </nav>
+    </div>
   );
 }
