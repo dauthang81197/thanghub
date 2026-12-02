@@ -5,6 +5,7 @@ type View = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; 
 
 export default function App() {
   const [view, setView] = useState<View>({ kind: "loading" });
+  const [logoutFailed, setLogoutFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -36,12 +37,18 @@ export default function App() {
       <p>{view.me.email}</p>
       <button
         onClick={async () => {
-          await logout();
-          setView({ kind: "signed-out" });
+          try {
+            await logout();
+            setLogoutFailed(false);
+            setView({ kind: "signed-out" });
+          } catch {
+            setLogoutFailed(true);
+          }
         }}
       >
         Đăng xuất
       </button>
+      {logoutFailed && <p role="alert">Đăng xuất không thành công, hãy thử lại.</p>}
     </main>
   );
 }

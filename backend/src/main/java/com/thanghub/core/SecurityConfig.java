@@ -23,6 +23,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -44,6 +46,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())
+                        .bearerTokenResolver(bearerTokenResolver())
                         .authenticationEntryPoint((req, res, ex) ->
                                 ProblemDetails.write(res, HttpStatus.UNAUTHORIZED, "Cần đăng nhập"))
                         .accessDeniedHandler((req, res, ex) ->
@@ -52,6 +55,16 @@ public class SecurityConfig {
                         .authenticationEntryPoint((req, res, ex) ->
                                 ProblemDetails.write(res, HttpStatus.UNAUTHORIZED, "Cần đăng nhập")));
         return http.build();
+    }
+
+    /** Refresh and logout use the cookie; a stale Authorization header must not make them fail. */
+    private static BearerTokenResolver bearerTokenResolver() {
+        DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
+        return req -> {
+            String uri = req.getRequestURI();
+            return "/api/v1/auth/refresh".equals(uri) || "/api/v1/auth/logout".equals(uri)
+                    ? null : delegate.resolve(req);
+        };
     }
 
     /** Google login flow and health only; everything else is closed. */

@@ -106,3 +106,25 @@ Phiên: access token JWT sống 15 phút trong bộ nhớ trình duyệt; refres
 
 **Manual checks (if no CLI):**
 - Chủ dự án tạo OAuth client theo README, `docker compose up`, đăng nhập bằng Google thật, rồi thử một tài khoản Google thứ hai để thấy 403.
+
+## Code Review
+
+### 2026-12-02
+Code review: 1 decision-needed, 11 patch, 0 defer, 24 rejected (lenses: blind-hunter, edge-case-hunter, verification-gap, intent-alignment).
+
+- [x] [Review][Decision] README dev flow broken: db port not published, `.env.example` missing DB_URL/FRONTEND_URL/COOKIE_SECURE — `docker compose up db` exposes no port so `mvn spring-boot:run` cannot reach PostgreSQL. Options: (a) publish `127.0.0.1:5432` in main compose; (b) add `deploy/docker-compose.dev.yml` override; (c) only fix README wording. Recommended: (b) — keeps the main compose closed.
+- [x] [Review][Patch] Refresh does not re-check the user against ALLOWED_EMAIL; removed account keeps minting tokens up to 30 days [backend/src/main/java/com/thanghub/core/auth/AuthController.java:refresh]
+- [x] [Review][Patch] Google login wiring and web chain untested (denyAll, /actuator/health permit, failure redirect, handler invoked directly) [backend/src/test/java/com/thanghub/core/auth/AuthIntegrationTest.java; SecurityConfig.java:web]
+- [x] [Review][Patch] COOKIE_SECURE defaults to false; default to true (compose already sets false) [backend/src/main/resources/application.yml]
+- [x] [Review][Patch] Logout UI flips to signed-out even if the request fails; session stays active server-side [frontend/src/App.tsx, frontend/src/api.ts]
+- [x] [Review][Patch] Stale Authorization header makes permitAll /auth/refresh and /auth/logout return 401 [backend/src/main/java/com/thanghub/core/SecurityConfig.java:api]
+- [x] [Review][Patch] MVC errors are not RFC 9457; enable spring.mvc.problemdetails [backend/src/main/resources/application.yml]
+- [x] [Review][Patch] toLowerCase() without Locale.ROOT [backend/src/main/java/com/thanghub/core/auth/OidcLoginSuccessHandler.java]
+- [x] [Review][Patch] Frontend logout test does not assert POST /api/v1/auth/logout [frontend/src/App.test.tsx]
+- [x] [Review][Patch] Cookie Path/Max-Age/Secure and logout cookie clearing untested [AuthIntegrationTest.java]
+- [x] [Review][Patch] Expired refresh token/session untested [AuthIntegrationTest.java]
+- [x] [Review][Patch] ?error=login_failed banner untested [frontend/src/App.test.tsx]
+
+#### Rejected
+- false: CSRF on refresh/logout (SameSite=Lax blocks cross-site cookie); missing iss/aud (self-issued, HS256 pinned); empty JWT_SECRET fails late (fails at startup); unusual pnpm/TS/vite versions (lockfile resolves them); README arch-spine link (file exists).
+- low, not worth fixing: refresh rotation, ProblemDetails string JSON (constant inputs), unescaped frontendUrl (operator config), first-login race, session purge, security headers, Dockerfile/nginx/vite polish, 5xx treated as signed-out, name length, ArchUnit vacuous until modules exist, nginx stale IP, startup 502, /error denyAll.

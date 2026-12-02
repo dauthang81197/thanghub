@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -58,8 +59,8 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
             return;
         }
 
-        CoreUser user = users.findByEmail(oidc.getEmail().toLowerCase()).orElseGet(
-                () -> new CoreUser(UuidV7.next(), oidc.getEmail().toLowerCase(), oidc.getFullName()));
+        CoreUser user = users.findByEmail(oidc.getEmail().toLowerCase(Locale.ROOT)).orElseGet(
+                () -> new CoreUser(UuidV7.next(), oidc.getEmail().toLowerCase(Locale.ROOT), oidc.getFullName()));
         user.setName(oidc.getFullName());
         users.save(user);
 

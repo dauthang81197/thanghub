@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,7 +81,8 @@ class AuthIntegrationTest {
     void allowedEmailGetsSessionAndSeesMe_AC1() throws Exception {
         MockHttpServletResponse response = googleLogin("owner@example.com", true);
         assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:5173");
-        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).contains("HttpOnly").contains("SameSite=Lax");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).contains("HttpOnly").contains("SameSite=Lax")
+                .contains("Path=/api/v1/auth").contains("Max-Age=").contains("Secure");
 
         String token = accessTokenFor(refreshCookieValue(response));
         mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -119,7 +122,11 @@ class AuthIntegrationTest {
         String token = accessTokenFor(cookie);
 
         mvc.perform(post("/api/v1/auth/logout").cookie(new Cookie("refresh_token", cookie)))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE,
+                        org.hamcrest.Matchers.allOf(
+                                org.hamcrest.Matchers.containsString("Max-Age=0"),
+                                org.hamcrest.Matchers.containsString("Path=/api/v1/auth"))));
 
         mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isUnauthorized());
@@ -152,6 +159,63 @@ class AuthIntegrationTest {
     }
 
     @Autowired SessionService sessions;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void expiredSessionCannotRefreshAndItsAccessTokenStopsWorking() throws Exception {
+        String cookie = refreshCookieValue(googleLogin("owner@example.com", true));
+        String token = accessTokenFor(cookie);
+
+        jdbc.update("update core_refresh_token set expires_at = now() - interval '1 minute'");
+
+        mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("refresh_token", cookie)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sessionOfAnAccountThatIsNoLongerAllowedCannotRefresh() throws Exception {
+        CoreUser former = users.save(new CoreUser(
+                com.thanghub.core.common.UuidV7.next(), "former@example.com", "Former"));
+        String raw = sessions.start(former.getId()).rawToken();
+        mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("refresh_token", raw)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void staleAuthorizationHeaderDoesNotBreakRefreshOrLogout() throws Exception {
+        String cookie = refreshCookieValue(googleLogin("owner@example.com", true));
+        mvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("refresh_token", cookie))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer stale.token.value"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/auth/logout").cookie(new Cookie("refresh_token", cookie))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer stale.token.value"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void healthIsOpenAndOtherNonApiPathsAreClosed() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mvc.perform(get("/foo")).andExpect(result ->
+                assertThat(result.getResponse().getStatus()).isGreaterThanOrEqualTo(300));
+        mvc.perform(get("/actuator/env")).andExpect(result ->
+                assertThat(result.getResponse().getStatus()).isGreaterThanOrEqualTo(300));
+    }
+
+    @Test
+    void failedGoogleLoginRedirectsHomeWithError() throws Exception {
+        mvc.perform(get("/login/oauth2/code/google").param("error", "access_denied"))
+                .andExpect(redirectedUrl("/?error=login_failed"));
+    }
+
+    @Test
+    void unknownApiPathFailsAsProblemDetails() throws Exception {
+        String token = accessTokenFor(refreshCookieValue(googleLogin("owner@example.com", true)));
+        mvc.perform(get("/api/v1/nope").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
 
     /** Finds the session id behind a raw refresh token. */
     class SessionServiceProbe {

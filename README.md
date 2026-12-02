@@ -30,8 +30,8 @@ Mở <http://localhost:8081>, bấm *Đăng nhập bằng Google*. Chỉ tài kh
 ## 3. Chạy dev
 
 ```bash
-docker compose -f deploy/docker-compose.yml --env-file .env up db      # chỉ PostgreSQL (thêm ports nếu cần)
-cd backend && mvn spring-boot:run    # cần biến môi trường như trong .env.example, DB_URL trỏ tới PostgreSQL
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml --env-file .env up db   # chỉ PostgreSQL, mở cổng 5432 trên localhost
+cd backend && mvn spring-boot:run    # cần biến môi trường như trong .env.example (đặt thêm COOKIE_SECURE=false khi chạy http)
 cd frontend && pnpm install && pnpm dev   # http://localhost:5173, proxy API sang :8080
 ```
 

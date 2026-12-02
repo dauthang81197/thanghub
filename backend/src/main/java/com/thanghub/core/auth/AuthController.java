@@ -35,11 +35,18 @@ public class AuthController {
     public ResponseEntity<?> refresh(
             @CookieValue(name = OidcLoginSuccessHandler.REFRESH_COOKIE, required = false) String raw) {
         return sessions.findActive(raw)
+                .filter(s -> users.findById(s.getUserId()).map(u -> isAllowed(u.getEmail())).orElse(false))
                 .<ResponseEntity<?>>map(s -> ResponseEntity.ok(
                         Map.of("accessToken", jwt.accessToken(s.getUserId(), s.getId()),
                                 "expiresIn", props.jwt().accessTtl().toSeconds())))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Phiên không hợp lệ hoặc đã hết hạn")));
+    }
+
+    /** The owner may change ALLOWED_EMAIL; sessions of anyone else stop refreshing. */
+    private boolean isAllowed(String email) {
+        String allowed = props.allowedEmail();
+        return allowed != null && !allowed.isBlank() && allowed.trim().equalsIgnoreCase(email);
     }
 
     @PostMapping("/auth/logout")

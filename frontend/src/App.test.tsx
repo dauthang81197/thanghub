@@ -37,5 +37,26 @@ describe("App", () => {
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
     expect(await screen.findByRole("link", { name: "Đăng nhập bằng Google" })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith("/api/v1/auth/logout", expect.objectContaining({ method: "POST" }));
+  });
+
+  it("stays signed in and shows an error when logout fails", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/auth/logout")) return new Response(null, { status: 500 });
+      return json({ email: "owner@example.com", name: "" });
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Đăng xuất không thành công");
+    expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeInTheDocument();
+  });
+
+  it("explains a failed Google login", async () => {
+    window.history.pushState({}, "", "/?error=login_failed");
+    mockFetch(() => json({}, 401));
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Đăng nhập không thành công");
+    window.history.pushState({}, "", "/");
   });
 });

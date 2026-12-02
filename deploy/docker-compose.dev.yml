@@ -1,0 +1,6 @@
+# Dev override: publish PostgreSQL on localhost so `mvn spring-boot:run` can reach it.
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml --env-file .env up db
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

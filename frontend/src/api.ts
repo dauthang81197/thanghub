@@ -16,7 +16,8 @@ export async function loadSession(): Promise<SessionResult> {
 }
 
 export async function logout(): Promise<void> {
-  await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin" });
+  const res = await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin" });
+  if (!res.ok) throw new Error(`logout failed: ${res.status}`);
 }
 
 /** Google login is a full-page redirect handled by the backend. */
