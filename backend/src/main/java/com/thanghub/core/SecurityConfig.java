@@ -1,0 +1,88 @@
+package com.thanghub.core;
+
+import com.thanghub.core.auth.JwtService;
+import com.thanghub.core.auth.OidcLoginSuccessHandler;
+import com.thanghub.core.auth.SessionService;
+import com.thanghub.core.web.ProblemDetails;
+import java.time.Clock;
+import java.util.UUID;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    /** The JSON API: bearer JWT only, no HTTP session. */
+    @Bean
+    @Order(1)
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        http.securityMatcher("/api/**")
+                .csrf(AbstractHttpConfigurer::disable) // refresh cookie is SameSite=Lax; other calls use bearer
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint((req, res, ex) ->
+                                ProblemDetails.write(res, HttpStatus.UNAUTHORIZED, "Cần đăng nhập"))
+                        .accessDeniedHandler((req, res, ex) ->
+                                ProblemDetails.write(res, HttpStatus.FORBIDDEN, "Không có quyền")))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((req, res, ex) ->
+                                ProblemDetails.write(res, HttpStatus.UNAUTHORIZED, "Cần đăng nhập")));
+        return http.build();
+    }
+
+    /** Google login flow and health only; everything else is closed. */
+    @Bean
+    @Order(2)
+    SecurityFilterChain web(HttpSecurity http, OidcLoginSuccessHandler success) throws Exception {
+        http.authorizeHttpRequests(a -> a
+                        .requestMatchers("/oauth2/**", "/login/**", "/actuator/health", "/actuator/health/**").permitAll()
+                        .anyRequest().denyAll())
+                .oauth2Login(o -> o
+                        .successHandler(success)
+                        .failureHandler((req, res, ex) -> res.sendRedirect("/?error=login_failed")));
+        return http.build();
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(AppProperties props, SessionService sessions) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(JwtService.secretKey(props.jwt().secret()))
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+        OAuth2TokenValidator<Jwt> sessionActive = jwt -> {
+            try {
+                if (sessions.isActive(UUID.fromString(jwt.getClaimAsString("sid")))) {
+                    return OAuth2TokenValidatorResult.success();
+                }
+            } catch (RuntimeException ignored) {
+                // malformed or missing sid falls through to failure
+            }
+            return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Session ended", null));
+        };
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), sessionActive));
+        return decoder;
+    }
+}

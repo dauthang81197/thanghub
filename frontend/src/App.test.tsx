@@ -1,0 +1,41 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+function mockFetch(handler: (url: string, init?: RequestInit) => Response) {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => handler(url, init)));
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("App", () => {
+  it("shows the home page with the user's email once signed in", async () => {
+    mockFetch((url) =>
+      url.endsWith("/auth/refresh") ? json({ accessToken: "t" }) : json({ email: "owner@example.com", name: "Owner" }),
+    );
+    render(<App />);
+    expect(await screen.findByText("Xin chào, Owner")).toBeInTheDocument();
+    expect(screen.getByText("owner@example.com")).toBeInTheDocument();
+  });
+
+  it("offers Google sign-in when there is no session", async () => {
+    mockFetch(() => json({}, 401));
+    render(<App />);
+    const link = await screen.findByRole("link", { name: "Đăng nhập bằng Google" });
+    expect(link).toHaveAttribute("href", "/oauth2/authorization/google");
+  });
+
+  it("returns to the sign-in page after logging out", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/auth/logout")) return new Response(null, { status: 204 });
+      return json({ email: "owner@example.com", name: "" });
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
+    expect(await screen.findByRole("link", { name: "Đăng nhập bằng Google" })).toBeInTheDocument();
+  });
+});

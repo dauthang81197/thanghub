@@ -3,14 +3,14 @@ title: 'Chủ dự án đăng nhập Google và thấy trang chủ trên máy lo
 type: feature
 ticket: '1'
 created: '2026-12-02'
-status: draft
-baseline_revision: ''
+status: built
+baseline_revision: '420dfac46b8bd6cb7dfe6c0acf611cdba8449c6e'
 route: full
 route_source: auto
 risk: medium
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick-inline]
 review_loop_iteration: 0
 context:
   - _bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-thanghub.md
@@ -57,16 +57,16 @@ Repo trống (greenfield), không có gì để tái sử dụng. Cấu trúc th
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/pom.xml` + `Application.java` -- khung Spring Boot -- nền móng
-- [ ] `backend/.../core/common/UuidV7.java` -- sinh UUID v7 -- quy ước ID
-- [ ] `db/migration/V1__core_user.sql` -- bảng `core_user` (id, email, name, created_at), `core_refresh_token` -- lưu phiên
-- [ ] `core/auth/*` -- OIDC login, kiểm `ALLOWED_EMAIL` và `email_verified`, phát JWT (HS256, secret từ env) + refresh cookie HttpOnly -- AD-2
-- [ ] `core/web/ProblemDetailsConfig.java`, `SecurityConfig.java` -- 401/403 Problem Details; `/api/v1/**` cần xác thực -- INV-2
-- [ ] `core/auth/MeController.java` -- `GET /api/v1/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/refresh`
+- [x] `backend/pom.xml` + `Application.java` -- khung Spring Boot -- nền móng
+- [x] `backend/.../core/common/UuidV7.java` -- sinh UUID v7 -- quy ước ID
+- [x] `db/migration/V1__core_user.sql` -- bảng `core_user` (id, email, name, created_at), `core_refresh_token` -- lưu phiên
+- [x] `core/auth/*` -- OIDC login, kiểm `ALLOWED_EMAIL` và `email_verified`, phát JWT (HS256, secret từ env) + refresh cookie HttpOnly -- AD-2
+- [x] `core/web/ProblemDetailsConfig.java`, `SecurityConfig.java` -- 401/403 Problem Details; `/api/v1/**` cần xác thực -- INV-2
+- [x] `core/auth/MeController.java` -- `GET /api/v1/me`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/refresh`
 - [ ] Test: `AuthIntegrationTest` (Testcontainers PG16; OIDC giả bằng cấu hình/mock), `ArchitectureTest` (ArchUnit), `UuidV7Test`
-- [ ] `frontend/*` -- trang đăng nhập (nút Google), trang chủ hiện email, xử lý 401/403 -- UI tối giản
-- [ ] `deploy/docker-compose.yml`, `deploy/*Dockerfile`, `.env.example`, `README.md` -- chạy local và hướng dẫn tạo OAuth client
-- [ ] `.gitignore` -- loại `.env`, `target/`, `node_modules/`
+- [x] `frontend/*` -- trang đăng nhập (nút Google), trang chủ hiện email, xử lý 401/403 -- UI tối giản
+- [x] `deploy/docker-compose.yml`, `deploy/*Dockerfile`, `.env.example`, `README.md` -- chạy local và hướng dẫn tạo OAuth client
+- [x] `.gitignore` -- loại `.env`, `target/`, `node_modules/`
 
 **Acceptance Criteria:**
 - Given compose chạy và `ALLOWED_EMAIL` đúng, when đăng nhập Google, then thấy trang chủ với email, và làm mới vẫn đăng nhập (AC1)
@@ -77,9 +77,20 @@ Repo trống (greenfield), không có gì để tái sử dụng. Cấu trúc th
 
 ## Implementation Notes
 
+Triển khai trực tiếp (không dùng subagent). Chạy thật: `mvn verify` 15 test xanh (PostgreSQL 16 qua Testcontainers); `pnpm build` và `pnpm test` xanh; docker compose dựng đủ stack, kiểm tra qua nginx: health UP, `/api/v1/me` 401 problem+json, `/oauth2/authorization/google` chuyển sang Google với redirect_uri đúng README. Quét secret sạch. JWT mang claim `sid` và bị từ chối khi phiên đã thu hồi, nên đăng xuất vô hiệu hóa cả access token cũ (đáp ứng AC3). Kiểm tra bằng tài khoản Google thật là việc của chủ dự án (hitl).
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Review `quick` do người build tự rà trong phiên (không có subagent độc lập).
+
+| Verdict | Route | Evidence |
+|---|---|---|
+| low | defer | Refresh token không xoay vòng sau mỗi lần dùng; token bị lộ sống tới 30 ngày. Chấp nhận cho một người dùng, xem lại khi mở nhiều người |
+| low | defer | Cookie `Secure` mặc định false cho local; story 1.2 phải bật `COOKIE_SECURE=true` trên HTTPS |
+| false | reject | CSRF tắt ở chain `/api`: refresh/logout dùng cookie SameSite=Lax nên POST chéo site không mang cookie; các API khác dùng bearer |
+| false | reject | Mỗi request tra DB để kiểm tra phiên: một người dùng, tải thấp, đổi lại việc đăng xuất có hiệu lực ngay |
 
 ## Design Notes
 

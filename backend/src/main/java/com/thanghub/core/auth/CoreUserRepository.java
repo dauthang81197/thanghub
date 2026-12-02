@@ -1,0 +1,9 @@
+package com.thanghub.core.auth;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CoreUserRepository extends JpaRepository<CoreUser, UUID> {
+    Optional<CoreUser> findByEmail(String email);
+}

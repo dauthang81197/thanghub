@@ -1,0 +1,47 @@
+# ThangHub
+
+Ứng dụng quản lý cá nhân: chi tiêu, task, sách, lịch nhắc. Spring Boot 3.5 (Java 21) + React 19 + PostgreSQL 16.
+
+```
+backend/   Spring Boot, modular monolith (module `core` + các module nghiệp vụ)
+frontend/  React + Vite + TypeScript
+deploy/    docker-compose chạy local
+```
+
+## 1. Tạo Google OAuth client (làm một lần)
+
+1. Vào [Google Cloud Console](https://console.cloud.google.com/), tạo hoặc chọn một project.
+2. **APIs & Services → OAuth consent screen**: chọn *External*, điền tên app, thêm email của bạn vào *Test users*.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, loại *Web application*.
+4. **Authorized redirect URIs**, thêm:
+   - `http://localhost:8081/login/oauth2/code/google` (chạy bằng docker compose)
+   - `http://localhost:5173/login/oauth2/code/google` (chạy dev với Vite)
+5. Lưu lại *Client ID* và *Client secret*.
+
+## 2. Chạy bằng Docker Compose
+
+```bash
+cp .env.example .env        # rồi điền các giá trị
+docker compose -f deploy/docker-compose.yml --env-file .env up --build
+```
+
+Mở <http://localhost:8081>, bấm *Đăng nhập bằng Google*. Chỉ tài khoản trong `ALLOWED_EMAIL` vào được; tài khoản khác nhận 403.
+
+## 3. Chạy dev
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file .env up db      # chỉ PostgreSQL (thêm ports nếu cần)
+cd backend && mvn spring-boot:run    # cần biến môi trường như trong .env.example, DB_URL trỏ tới PostgreSQL
+cd frontend && pnpm install && pnpm dev   # http://localhost:5173, proxy API sang :8080
+```
+
+## 4. Test
+
+```bash
+cd backend && mvn verify        # cần Docker (Testcontainers chạy PostgreSQL 16 thật)
+cd frontend && pnpm test && pnpm build
+```
+
+## Quy ước
+
+Xem [arch-spine](_bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-thanghub.md): module chỉ phụ thuộc `core` (ArchUnit kiểm trong CI), schema đổi qua Flyway, lỗi API theo RFC 9457, không secret trong repo.
