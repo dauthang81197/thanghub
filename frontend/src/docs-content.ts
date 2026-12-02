@@ -135,6 +135,33 @@ export const DOCUMENTATION: Section[] = [
     ],
   },
   {
+    id: "muc-tieu",
+    title: "Mục tiêu",
+    status: "done",
+    intro: "Mục tiêu tiết kiệm do bạn tự ghi số đã dành, và mục tiêu thu nhập theo tháng. Tiền đã dành là ghi chép riêng, không tính vào tổng thu chi của tháng.",
+    features: [
+      {
+        title: "Mục tiêu tiết kiệm",
+        summary: "Tạo mục tiêu (tên, số tiền cần đạt, hạn tùy chọn), thêm số tiền đã dành và xem tiến độ: đã dành / mục tiêu, phần trăm, còn thiếu bao nhiêu. Đạt hoặc vượt thì hiện \"Hoàn thành\"; phần trăm là số thật nên có thể trên 100%.",
+        howTo: [
+          "Tab \"Mục tiêu\" rồi \"Tạo mục tiêu\".",
+          "\"Thêm tiền đã dành\" để ghi một khoản; sửa hoặc xóa từng khoản ngay dưới mục tiêu.",
+          "\"Sửa mục tiêu\" đổi tên, số tiền, hạn. \"Xóa mục tiêu\" cần xác nhận, xóa luôn các khoản đã dành và không khôi phục được.",
+        ],
+        story: "6.3",
+      },
+      {
+        title: "Mục tiêu thu nhập tháng",
+        summary: "Đặt mức thu mong muốn; dashboard hiện \"Thu X / Y (phần trăm)\" và còn thiếu bao nhiêu.",
+        howTo: [
+          "Trên tab Tổng quan, thẻ \"Mục tiêu thu nhập\": \"Đặt mục tiêu thu\".",
+          "Mức áp dụng từ tháng đang xem trở đi; để trống rồi lưu là bỏ mục tiêu.",
+        ],
+        story: "6.3",
+      },
+    ],
+  },
+  {
     id: "giao-dien",
     title: "Giao diện",
     status: "done",
@@ -148,11 +175,10 @@ export const DOCUMENTATION: Section[] = [
   },
   {
     id: "canh-bao-muc-tieu",
-    title: "Dự báo, mục tiêu và chi bất thường",
+    title: "Cảnh báo chi bất thường",
     status: "soon",
-    intro: "Phần còn lại của epic E06, đã lên kế hoạch, chưa làm.",
+    intro: "Phần cuối của epic E06, đã lên kế hoạch, chưa làm.",
     features: [
-      { title: "Mục tiêu tiết kiệm và thu nhập", summary: "Tạo mục tiêu, tự ghi số đã dành, theo dõi tiến độ.", story: "6.3" },
       { title: "Chi bất thường", summary: "Báo khi một danh mục chi cao hơn hẳn 3 tháng trước.", story: "6.4" },
     ],
   },

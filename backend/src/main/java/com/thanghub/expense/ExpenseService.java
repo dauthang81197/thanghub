@@ -132,24 +132,28 @@ class ExpenseService {
     }
 
     static BigDecimal parseAmount(String raw) {
+        return parseAmount(raw, "amount");
+    }
+
+    static BigDecimal parseAmount(String raw, String field) {
         if (raw == null || raw.isBlank()) {
-            throw ApiProblem.badRequest("amount", "Cần nhập số tiền");
+            throw ApiProblem.badRequest(field, "Cần nhập số tiền");
         }
         BigDecimal amount;
         try {
             amount = new BigDecimal(raw.trim());
         } catch (NumberFormatException e) {
-            throw ApiProblem.badRequest("amount", "Số tiền không phải là số");
+            throw ApiProblem.badRequest(field, "Số tiền không phải là số");
         }
         if (amount.signum() <= 0) {
-            throw ApiProblem.badRequest("amount", "Số tiền phải lớn hơn 0");
+            throw ApiProblem.badRequest(field, "Số tiền phải lớn hơn 0");
         }
         BigDecimal stripped = amount.stripTrailingZeros();
         if (stripped.scale() > 2) {
-            throw ApiProblem.badRequest("amount", "Số tiền tối đa 2 chữ số thập phân");
+            throw ApiProblem.badRequest(field, "Số tiền tối đa 2 chữ số thập phân");
         }
         if (stripped.precision() - stripped.scale() > MAX_INTEGER_DIGITS) {
-            throw ApiProblem.badRequest("amount", "Số tiền quá lớn");
+            throw ApiProblem.badRequest(field, "Số tiền quá lớn");
         }
         return amount.setScale(2);
     }

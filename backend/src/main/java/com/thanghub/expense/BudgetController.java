@@ -33,8 +33,10 @@ class BudgetController {
 
     record ReminderView(int days) {}
 
+    record IncomeView(String amount, String earned, String remaining, int percent) {}
+
     record BudgetsView(String month, UsageView total, List<UsageView> categories, List<AlertView> alerts,
-            ForecastView forecast, ReminderView reminder) {}
+            ForecastView forecast, ReminderView reminder, IncomeView income) {}
 
     private final BudgetService service;
 
@@ -51,7 +53,10 @@ class BudgetController {
                 v.forecast() == null ? null
                         : new ForecastView(money(v.forecast().amount()),
                                 v.forecast().overBudget() == null ? null : money(v.forecast().overBudget())),
-                v.reminder() == null ? null : new ReminderView(v.reminder().days()));
+                v.reminder() == null ? null : new ReminderView(v.reminder().days()),
+                v.income() == null ? null
+                        : new IncomeView(money(v.income().amount()), money(v.income().earned()),
+                                money(v.income().remaining()), v.income().percent()));
     }
 
     @PutMapping("/budgets/total")
@@ -77,6 +82,18 @@ class BudgetController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void clearCategory(@PathVariable UUID categoryId, @RequestParam(required = false) String month) {
         service.clear(month, categoryId);
+    }
+
+    @PutMapping("/budgets/income")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setIncome(@RequestParam(required = false) String month, @RequestBody SetBudget body) {
+        service.setIncome(month, body.amount());
+    }
+
+    @DeleteMapping("/budgets/income")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void clearIncome(@RequestParam(required = false) String month) {
+        service.clearIncome(month);
     }
 
     @PostMapping("/alerts/dismiss")

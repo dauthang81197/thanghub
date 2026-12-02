@@ -80,7 +80,7 @@ export default function App() {
     }
   }
 
-  const tab: ExpenseTab = section === "categories" ? "categories" : "overview";
+  const tab: ExpenseTab = section === "categories" || section === "goals" ? section : "overview";
 
   return (
     <div className="app">
@@ -92,7 +92,7 @@ export default function App() {
         <nav className="nav" aria-label="Điều hướng chính">
           <a
             href="#chi-tieu"
-            aria-current={section === "overview" || section === "categories" ? "page" : undefined}
+            aria-current={section === "overview" || section === "categories" || section === "goals" ? "page" : undefined}
             onClick={(e) => {
               e.preventDefault();
               setSection("overview");
@@ -192,6 +192,16 @@ export default function App() {
           }}
         >
           Danh mục
+        </a>
+        <a
+          href="#muc-tieu"
+          aria-current={section === "goals" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("goals");
+          }}
+        >
+          Mục tiêu
         </a>
         <a
           href="#tai-khoan"

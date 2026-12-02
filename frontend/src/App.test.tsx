@@ -87,7 +87,7 @@ describe("documentation page", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { name: "Tài liệu" })).toBeInTheDocument();
     expect(screen.getByText("Ghi một khoản thu hoặc chi")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Dự báo, mục tiêu và chi bất thường/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Cảnh báo chi bất thường/ })).toBeInTheDocument();
   });
 
   it("is reached from the sidebar and Back returns to the app", async () => {

@@ -129,6 +129,8 @@ export type Budgets = {
   forecast?: Forecast | null;
   /** Days since something was last recorded, once it is 2 or more; null otherwise. */
   reminder?: { days: number } | null;
+  /** Wanted income for the month and how much has come in. */
+  income?: IncomeGoal | null;
 };
 
 export async function getBudgets(month?: string): Promise<Budgets> {
@@ -155,4 +157,65 @@ export async function clearBudget(month: string, categoryId: string | null): Pro
 
 export async function dismissAlert(month: string, scope: string, level: "near" | "over"): Promise<void> {
   await noContent(await apiFetch("/api/v1/expense/alerts/dismiss", jsonInit("POST", { month, scope, level })));
+}
+
+export type IncomeGoal = { amount: string; earned: string; remaining: string; percent: number };
+
+export async function setIncomeGoal(month: string, amount: string): Promise<void> {
+  await noContent(await apiFetch(budgetUrl("income", month), jsonInit("PUT", { amount })));
+}
+
+export async function clearIncomeGoal(month: string): Promise<void> {
+  await noContent(await apiFetch(budgetUrl("income", month), { method: "DELETE" }));
+}
+
+export type Deposit = { id: string; amount: string; createdAt: string };
+export type Goal = {
+  id: string;
+  name: string;
+  target: string;
+  deadline: string | null;
+  saved: string;
+  remaining: string;
+  percent: number;
+  completed: boolean;
+  deposits: Deposit[];
+};
+export type GoalDraft = { name: string; target: string; deadline: string };
+
+const goalsUrl = "/api/v1/expense/goals";
+const goalBody = (g: GoalDraft) => ({ name: g.name, target: g.target, deadline: g.deadline || undefined });
+
+export async function listGoals(): Promise<Goal[]> {
+  const res = await apiFetch(goalsUrl);
+  return res.ok ? ((await res.json()) as Goal[]) : fail(res);
+}
+
+export async function createGoal(draft: GoalDraft): Promise<Goal> {
+  const res = await apiFetch(goalsUrl, jsonInit("POST", goalBody(draft)));
+  return res.ok ? ((await res.json()) as Goal) : fail(res);
+}
+
+export async function updateGoal(id: string, draft: GoalDraft): Promise<Goal> {
+  const res = await apiFetch(`${goalsUrl}/${id}`, jsonInit("PUT", goalBody(draft)));
+  return res.ok ? ((await res.json()) as Goal) : fail(res);
+}
+
+export async function deleteGoal(id: string): Promise<void> {
+  await noContent(await apiFetch(`${goalsUrl}/${id}`, { method: "DELETE" }));
+}
+
+export async function addDeposit(goalId: string, amount: string): Promise<Goal> {
+  const res = await apiFetch(`${goalsUrl}/${goalId}/deposits`, jsonInit("POST", { amount }));
+  return res.ok ? ((await res.json()) as Goal) : fail(res);
+}
+
+export async function updateDeposit(goalId: string, depositId: string, amount: string): Promise<Goal> {
+  const res = await apiFetch(`${goalsUrl}/${goalId}/deposits/${depositId}`, jsonInit("PUT", { amount }));
+  return res.ok ? ((await res.json()) as Goal) : fail(res);
+}
+
+export async function deleteDeposit(goalId: string, depositId: string): Promise<Goal> {
+  const res = await apiFetch(`${goalsUrl}/${goalId}/deposits/${depositId}`, { method: "DELETE" });
+  return res.ok ? ((await res.json()) as Goal) : fail(res);
 }

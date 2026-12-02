@@ -1,7 +1,8 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { BudgetAlerts, BudgetCard } from "./BudgetPanel";
+import { BudgetAlerts, BudgetCard, IncomeGoalCard } from "./BudgetPanel";
 import CategoryManager from "./CategoryManager";
 import Dialog from "./Dialog";
+import GoalsPanel from "./GoalsPanel";
 import {
   type Budgets,
   type Category,
@@ -21,7 +22,7 @@ import {
   updateEntry,
 } from "./expenseApi";
 
-export type ExpenseTab = "overview" | "categories";
+export type ExpenseTab = "overview" | "categories" | "goals";
 
 const vnd = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const KIND_LABEL: Record<Kind, string> = { expense: "Chi", income: "Thu" };
@@ -163,6 +164,9 @@ export default function ExpensePage({
         <button type="button" aria-current={tab === "categories" ? "page" : undefined} onClick={() => setTab("categories")}>
           Danh mục
         </button>
+        <button type="button" aria-current={tab === "goals" ? "page" : undefined} onClick={() => setTab("goals")}>
+          Mục tiêu
+        </button>
       </div>
 
       {loadError && (
@@ -202,6 +206,8 @@ export default function ExpensePage({
         ) : (
           !loadError && <Skeleton />
         )
+      ) : tab === "goals" ? (
+        <GoalsPanel />
       ) : (
         <div className="categories">
           <CategoryForm onCreated={reload} />
@@ -307,6 +313,7 @@ function Dashboard({
         </div>
       </dl>
       {budgets && <BudgetCard budgets={budgets} categories={categories} onChanged={onChanged} />}
+      {budgets && <IncomeGoalCard budgets={budgets} onChanged={onChanged} />}
       {(summary.expenseByCategory.length > 0 || summary.incomeByCategory.length > 0) && (
         <div className="cols">
           <CategoryTotals title="Chi theo danh mục" kind="expense" items={summary.expenseByCategory} />

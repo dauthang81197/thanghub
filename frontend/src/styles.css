@@ -227,3 +227,16 @@ kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); borde
   .skel { animation: none; }
   .dashboard, .entry .acts { transition: none; }
 }
+
+/* Goals */
+.goals > * + * { margin-top: 16px; }
+.head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.goal .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.goal h3 .badge { margin-left: 8px; }
+.deposits { list-style: none; margin: 12px 0 0; padding: 0; }
+.deposits li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.deposits .actions { display: flex; gap: 4px; }
+.goal .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.income-goal .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tabs { flex-wrap: wrap; }

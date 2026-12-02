@@ -46,19 +46,25 @@ class BudgetService {
     static final int FORECAST_FROM_DAY = 5;
     static final int REMIND_AFTER_DAYS = 2;
 
+    /** Wanted income for the month and how much has come in; {@code percent} is the real figure. */
+    record IncomeGoal(BigDecimal amount, BigDecimal earned, BigDecimal remaining, int percent) {}
+
     record View(YearMonth month, Usage total, List<Usage> categories, List<Alert> alerts, Forecast forecast,
-            Reminder reminder) {}
+            Reminder reminder, IncomeGoal income) {}
 
     private final BudgetRepository budgets;
     private final AlertDismissalRepository dismissals;
+    private final IncomeTargetRepository incomeTargets;
     private final ExpenseService expenses;
     private final CategoryService categories;
     private final Clock clock;
 
-    BudgetService(BudgetRepository budgets, AlertDismissalRepository dismissals, ExpenseService expenses,
+    BudgetService(BudgetRepository budgets, AlertDismissalRepository dismissals, IncomeTargetRepository incomeTargets,
+            ExpenseService expenses,
             CategoryService categories, Clock clock) {
         this.budgets = budgets;
         this.dismissals = dismissals;
+        this.incomeTargets = incomeTargets;
         this.expenses = expenses;
         this.categories = categories;
         this.clock = clock;
@@ -97,7 +103,8 @@ class BudgetService {
         }
         boolean current = ym.equals(YearMonth.from(expenses.today()));
         return new View(ym, total, perCategory, alerts,
-                current ? forecast(ym, summary.totalExpense(), total) : null, current ? reminder() : null);
+                current ? forecast(ym, summary.totalExpense(), total) : null, current ? reminder() : null,
+                income(ym, summary.totalIncome()));
     }
 
     /** spent / day * days in month, multiplied first so nothing is lost before the single rounding to a dong. */
@@ -110,6 +117,39 @@ class BudgetService {
                 .divide(BigDecimal.valueOf(day), 0, RoundingMode.HALF_UP);
         BigDecimal over = total != null && amount.compareTo(total.amount()) > 0 ? amount.subtract(total.amount()) : null;
         return new Forecast(amount, over);
+    }
+
+    private IncomeGoal income(YearMonth ym, BigDecimal earned) {
+        LocalDate first = ym.atDay(1);
+        BigDecimal amount = incomeTargets.findAll().stream()
+                .filter(t -> !t.getEffectiveFrom().isAfter(first))
+                .max(Comparator.comparing(IncomeTarget::getEffectiveFrom))
+                .map(IncomeTarget::getAmount).orElse(null);
+        if (amount == null) {
+            return null;
+        }
+        int percent = earned.multiply(BigDecimal.valueOf(100)).divide(amount, 0, RoundingMode.DOWN).intValue();
+        return new IncomeGoal(amount, earned, amount.subtract(earned).max(BigDecimal.ZERO.setScale(2)), percent);
+    }
+
+    @Transactional
+    void setIncome(String month, String amount) {
+        writeIncome(month, ExpenseService.parseAmount(amount));
+    }
+
+    @Transactional
+    void clearIncome(String month) {
+        writeIncome(month, null);
+    }
+
+    private void writeIncome(String month, BigDecimal amount) {
+        LocalDate first = expenses.parseMonth(month).atDay(1);
+        Optional<IncomeTarget> existing = incomeTargets.findByEffectiveFrom(first);
+        if (existing.isPresent()) {
+            existing.get().setAmount(amount);
+        } else {
+            incomeTargets.save(new IncomeTarget(UuidV7.next(), first, amount, Instant.now(clock)));
+        }
     }
 
     private Reminder reminder() {

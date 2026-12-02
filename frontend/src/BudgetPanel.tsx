@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import AmountDialog from "./AmountDialog";
 import Dialog from "./Dialog";
 import {
   type BudgetAlert,
@@ -7,8 +8,10 @@ import {
   type Category,
   FieldError,
   clearBudget,
+  clearIncomeGoal,
   dismissAlert,
   setBudget,
+  setIncomeGoal,
 } from "./expenseApi";
 
 const vnd = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -236,5 +239,49 @@ function BudgetForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Wanted income for the month and how much has come in. Income is green, never mixed up with spending. */
+export function IncomeGoalCard({ budgets, onChanged }: { budgets: Budgets; onChanged: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const goal = budgets.income ?? null;
+  return (
+    <div className="card income-goal">
+      <div className="row">
+        <h3>Mục tiêu thu nhập</h3>
+        <button type="button" className="btn" onClick={() => setOpen(true)}>
+          {goal ? "Sửa mục tiêu thu" : "Đặt mục tiêu thu"}
+        </button>
+      </div>
+      {goal ? (
+        <>
+          <p className="money">
+            Thu <span className="income">{money(goal.earned)}</span> / {money(goal.amount)} ({goal.percent}%)
+            {Number(goal.remaining) > 0 ? ` · còn thiếu ${money(goal.remaining)}` : " · Đạt mục tiêu"}
+          </p>
+          <div className="track" aria-hidden="true">
+            <div className="fill income" style={{ width: `${Math.min(goal.percent, 100)}%` }} />
+          </div>
+        </>
+      ) : (
+        <p className="muted">Chưa đặt mục tiêu thu. Đặt mức thu mong muốn cho tháng để xem tiến độ.</p>
+      )}
+      {open && (
+        <AmountDialog
+          title="Mục tiêu thu nhập"
+          label="Mức thu mong muốn"
+          initial={goal ? plain(goal.amount) : ""}
+          hint="Áp dụng từ tháng này trở đi. Để trống là bỏ mục tiêu."
+          submitLabel="Lưu"
+          onClose={() => setOpen(false)}
+          onSubmit={async (amount) => {
+            if (amount === "") await clearIncomeGoal(budgets.month);
+            else await setIncomeGoal(budgets.month, amount);
+            await onChanged();
+          }}
+        />
+      )}
+    </div>
   );
 }
