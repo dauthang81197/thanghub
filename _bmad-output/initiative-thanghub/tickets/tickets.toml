@@ -1,0 +1,38 @@
+[[epic]]
+id = 1
+slug = "epic-nen-tang-sso-cicd"
+title = "Nền tảng, đăng nhập Google và tự deploy"
+description = "Chủ dự án đăng nhập bằng Google và thấy trang chủ chạy trên k3s, được deploy tự động từ main."
+covers = ["R1"]
+
+[[epic]]
+id = 2
+slug = "epic-quan-ly-chi-tieu"
+title = "Quản lý chi tiêu"
+description = "Chủ dự án ghi thu/chi theo danh mục và xem tổng theo tháng."
+covers = ["R2"]
+after = [{ epic = 1, needs = "đăng nhập và nền tảng deploy" }]
+
+[[epic]]
+id = 3
+slug = "epic-sach-can-doc"
+title = "Thư viện sách cần đọc"
+description = "Chủ dự án thêm sách, đổi trạng thái đọc và ghi chú."
+covers = ["R4"]
+after = [{ epic = 1, needs = "đăng nhập và nền tảng deploy" }]
+
+[[epic]]
+id = 4
+slug = "epic-lich-nhac-viec"
+title = "Lịch và nhắc việc"
+description = "Chủ dự án tạo sự kiện lặp và thấy nhắc đúng giờ trong app."
+covers = ["R5"]
+after = [{ epic = 1, needs = "đăng nhập và nền tảng deploy" }]
+
+[[epic]]
+id = 5
+slug = "epic-task-kieu-notion"
+title = "Task kiểu Notion"
+description = "Chủ dự án soạn trang, tạo database task và xem dạng bảng hoặc board."
+covers = ["R3"]
+after = [{ epic = 1, needs = "đăng nhập và nền tảng deploy" }, { epic = 4, needs = "ReminderService dùng chung ở core (AD-5)" }]

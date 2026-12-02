@@ -1,0 +1,23 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án đăng nhập Google và thấy trang chủ trên máy local"
+description = "Dựng khung monorepo chạy bằng docker compose; chủ dự án đăng nhập Google, email lạ bị từ chối, API cần xác thực. Người cần tạo OAuth client trong Google Cloud."
+verify = "docker compose up, đăng nhập bằng Google của chủ dự án thấy trang chủ; Google khác nhận 403; gọi API không token nhận 401."
+covers = ["R1"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Merge vào main tự deploy lên k3s và có backup"
+description = "Pipeline GitHub Actions build image, deploy lên k3s qua HTTPS; PostgreSQL có backup hằng ngày và khôi phục thử được. Người cần chuẩn bị server Linux, domain và secret."
+verify = "Merge một thay đổi nhỏ vào main, thấy nó trên URL HTTPS dưới 30 phút; có file backup và khôi phục thử thành công."
+covers = ["R2", "R3"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true

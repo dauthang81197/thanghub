@@ -1,0 +1,7 @@
+.env
+target/
+node_modules/
+dist/
+.idea/
+.DS_Store
+.bmad-help-setup-modules.toml
