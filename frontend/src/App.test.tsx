@@ -13,9 +13,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
   it("shows the home page with the user's email once signed in", async () => {
-    mockFetch((url) =>
-      url.endsWith("/auth/refresh") ? json({ accessToken: "t" }) : json({ email: "owner@example.com", name: "Owner" }),
-    );
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json([]);
+    });
     render(<App />);
     expect(await screen.findByText("Xin chào, Owner")).toBeInTheDocument();
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
@@ -32,7 +34,8 @@ describe("App", () => {
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/auth/logout")) return new Response(null, { status: 204 });
-      return json({ email: "owner@example.com", name: "" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "" });
+      return json([]);
     });
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));
@@ -44,7 +47,8 @@ describe("App", () => {
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/auth/logout")) return new Response(null, { status: 500 });
-      return json({ email: "owner@example.com", name: "" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "" });
+      return json([]);
     });
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Đăng xuất" }));

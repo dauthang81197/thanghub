@@ -1,0 +1,115 @@
+package com.thanghub.expense;
+
+import com.thanghub.core.category.Category;
+import com.thanghub.core.category.CategoryService;
+import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.web.ApiProblem;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+@Service
+class ExpenseService {
+    static final ZoneId LOCAL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final Set<String> KINDS = Set.of("expense", "income");
+    private static final int MAX_INTEGER_DIGITS = 12; // numeric(14,2)
+    private static final int MAX_NOTE = 500;
+
+    record Draft(String kind, String amount, String date, String categoryId, String note) {}
+
+    private final ExpenseEntryRepository entries;
+    private final CategoryService categories;
+    private final Clock clock;
+
+    ExpenseService(ExpenseEntryRepository entries, CategoryService categories, Clock clock) {
+        this.entries = entries;
+        this.categories = categories;
+        this.clock = clock;
+    }
+
+    LocalDate today() {
+        return LocalDate.now(clock.withZone(LOCAL_ZONE));
+    }
+
+    ExpenseEntry create(Draft draft) {
+        String kind = draft.kind() == null ? "" : draft.kind().trim();
+        if (!KINDS.contains(kind)) {
+            throw ApiProblem.badRequest("kind", "Loại phải là \"expense\" (chi) hoặc \"income\" (thu)");
+        }
+        BigDecimal amount = parseAmount(draft.amount());
+        LocalDate date = parseDate(draft.date());
+        Category category = parseCategory(draft.categoryId());
+        String note = draft.note() == null || draft.note().isBlank() ? null : draft.note().trim();
+        if (note != null && note.length() > MAX_NOTE) {
+            throw ApiProblem.badRequest("note", "Ghi chú tối đa " + MAX_NOTE + " ký tự");
+        }
+        return entries.save(new ExpenseEntry(
+                UuidV7.next(), kind, amount, date, category.getId(), note, Instant.now(clock)));
+    }
+
+    List<ExpenseEntry> listMonth(String month) {
+        YearMonth ym;
+        try {
+            ym = month == null || month.isBlank() ? YearMonth.from(today()) : YearMonth.parse(month.trim());
+        } catch (DateTimeParseException e) {
+            throw ApiProblem.badRequest("month", "Tháng phải có dạng YYYY-MM");
+        }
+        return entries.findByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(ym.atDay(1), ym.atEndOfMonth());
+    }
+
+    private static BigDecimal parseAmount(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw ApiProblem.badRequest("amount", "Cần nhập số tiền");
+        }
+        BigDecimal amount;
+        try {
+            amount = new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            throw ApiProblem.badRequest("amount", "Số tiền không phải là số");
+        }
+        if (amount.signum() <= 0) {
+            throw ApiProblem.badRequest("amount", "Số tiền phải lớn hơn 0");
+        }
+        BigDecimal stripped = amount.stripTrailingZeros();
+        if (stripped.scale() > 2) {
+            throw ApiProblem.badRequest("amount", "Số tiền tối đa 2 chữ số thập phân");
+        }
+        if (stripped.precision() - stripped.scale() > MAX_INTEGER_DIGITS) {
+            throw ApiProblem.badRequest("amount", "Số tiền quá lớn");
+        }
+        return amount.setScale(2);
+    }
+
+    private LocalDate parseDate(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return today();
+        }
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException e) {
+            throw ApiProblem.badRequest("date", "Ngày phải có dạng YYYY-MM-DD");
+        }
+    }
+
+    private Category parseCategory(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw ApiProblem.badRequest("categoryId", "Cần chọn danh mục");
+        }
+        UUID id;
+        try {
+            id = UUID.fromString(raw.trim());
+        } catch (IllegalArgumentException e) {
+            throw ApiProblem.badRequest("categoryId", "Danh mục không hợp lệ");
+        }
+        return categories.find(id)
+                .orElseThrow(() -> ApiProblem.badRequest("categoryId", "Danh mục không tồn tại"));
+    }
+}

@@ -1,0 +1,51 @@
+package com.thanghub.core.category;
+
+import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.web.ApiProblem;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+
+/** The public face of categories: other modules look categories up here, never in the table. */
+@Service
+public class CategoryService {
+    static final int MAX_NAME = 100;
+
+    private final CategoryRepository categories;
+    private final Clock clock;
+
+    CategoryService(CategoryRepository categories, Clock clock) {
+        this.categories = categories;
+        this.clock = clock;
+    }
+
+    public List<Category> list() {
+        return categories.findAllByOrderByNameAsc();
+    }
+
+    public Optional<Category> find(UUID id) {
+        return categories.findById(id);
+    }
+
+    public Category create(String rawName) {
+        String name = rawName == null ? "" : rawName.trim();
+        if (name.isEmpty()) {
+            throw ApiProblem.badRequest("name", "Tên danh mục không được để trống");
+        }
+        if (name.length() > MAX_NAME) {
+            throw ApiProblem.badRequest("name", "Tên danh mục tối đa " + MAX_NAME + " ký tự");
+        }
+        if (categories.existsByNameIgnoreCase(name)) {
+            throw ApiProblem.conflict("name", "Đã có danh mục tên \"" + name + "\"");
+        }
+        try {
+            return categories.saveAndFlush(new Category(UuidV7.next(), name, Instant.now(clock)));
+        } catch (DataIntegrityViolationException e) { // two requests with the same name at once
+            throw ApiProblem.conflict("name", "Đã có danh mục tên \"" + name + "\"");
+        }
+    }
+}

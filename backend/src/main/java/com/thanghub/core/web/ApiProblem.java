@@ -1,0 +1,24 @@
+package com.thanghub.core.web;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponseException;
+
+/** RFC 9457 errors for controllers, naming the input field that is wrong. */
+public final class ApiProblem {
+    private ApiProblem() {}
+
+    public static ErrorResponseException badRequest(String field, String detail) {
+        return of(HttpStatus.BAD_REQUEST, field, detail);
+    }
+
+    public static ErrorResponseException conflict(String field, String detail) {
+        return of(HttpStatus.CONFLICT, field, detail);
+    }
+
+    private static ErrorResponseException of(HttpStatus status, String field, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty("field", field);
+        return new ErrorResponseException(status, problem, null);
+    }
+}

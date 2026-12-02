@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ExpensePage from "./ExpensePage";
 import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
 
 type View = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
@@ -48,6 +49,7 @@ export default function App() {
       >
         Đăng xuất
       </button>
+      <ExpensePage />
       {logoutFailed && <p role="alert">Đăng xuất không thành công, hãy thử lại.</p>}
     </main>
   );
