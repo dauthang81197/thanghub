@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThangHub · Chi tiêu · Tổng quan (mockup)</title>
+<style>
+/* Governs: DESIGN.md (all tokens), EXPERIENCE.md#information-architecture, #component-patterns,
+   #state-patterns, #key-flows (ghi khoản, xem tháng). Spine wins on conflict. */
+:root{
+  --canvas:#F7F8FA;--surface:#FFFFFF;--border:#E3E6EB;--ink:#111827;--ink-muted:#5B6472;
+  --primary:#1D4ED8;--primary-fg:#FFFFFF;--primary-tint:#EAF0FF;
+  --income:#047857;--income-tint:#E8F6EF;--expense:#B91C1C;--expense-tint:#FDECEC;--ring:#1D4ED8;
+  --r-md:8px;--r-lg:12px;--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+[data-theme=dark]{
+  --canvas:#0B0F17;--surface:#131A27;--border:#263044;--ink:#E8ECF3;--ink-muted:#98A2B3;
+  --primary:#7DA7FF;--primary-fg:#0B1220;--primary-tint:#1B2740;
+  --income:#34D399;--income-tint:#10291F;--expense:#F87171;--expense-tint:#33181A;--ring:#7DA7FF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#E9EBEF;font-family:var(--font);color:var(--ink)}
+[data-theme=dark] body,body[data-theme=dark]{background:#05070B}
+/* ---------- prototype toolbar (not part of the product) ---------- */
+.toolbar{position:sticky;top:0;z-index:50;display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:#111827;color:#E8ECF3;font-size:13px}
+.toolbar b{font-weight:600;margin-right:4px}
+.toolbar .seg{display:inline-flex;border:1px solid #374151;border-radius:8px;overflow:hidden}
+.toolbar button{all:unset;cursor:pointer;padding:6px 12px;color:#C9D1DD}
+.toolbar button[aria-pressed=true]{background:#2B3A5C;color:#fff}
+.toolbar button:focus-visible{outline:2px solid #7DA7FF;outline-offset:-2px}
+.stage{display:flex;justify-content:center;padding:24px 16px 48px}
+.device{width:100%;max-width:1180px;background:var(--canvas);color:var(--ink);border-radius:14px;overflow:hidden;border:1px solid var(--border);position:relative;min-height:760px;transition:max-width .2s}
+.device.phone{max-width:390px}
+/* ---------- app ---------- */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:760px}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;font-weight:650;font-size:16px}
+.logo i{width:24px;height:24px;border-radius:7px;background:var(--primary);display:inline-block}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-md);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;min-height:36px}
+.nav a[aria-current=page]{background:var(--primary-tint);color:var(--primary)}
+.nav a.soon{color:var(--ink-muted);cursor:default}
+.nav .tag{margin-left:auto;font-size:11px;border:1px solid var(--border);border-radius:99px;padding:1px 7px}
+.sidebar .grow{flex:1}
+.account{border-top:1px solid var(--border);padding:12px 10px 0;font-size:13px;color:var(--ink-muted)}
+.account strong{display:block;color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.main{padding:28px 32px 48px;max-width:960px;width:100%;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:28px;line-height:1.2;font-weight:650;letter-spacing:-.01em;margin:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tabs a{padding:8px 12px;font-size:14px;font-weight:500;color:var(--ink-muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current=page]{color:var(--primary);border-color:var(--primary)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border-radius:var(--r-md);font:500 14px var(--font);cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.btn.primary:hover{filter:brightness(.92)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-muted);height:32px;padding:0 10px}
+.btn.danger{background:var(--expense);border-color:var(--expense);color:var(--primary-fg)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.monthbar{display:flex;align-items:center;gap:8px}
+.monthbar h2{margin:0;font-size:16px;font-weight:600;min-width:130px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px}
+.stat .cap{font-size:12px;color:var(--ink-muted);margin-bottom:6px}
+.money{font-feature-settings:"tnum";font-variant-numeric:tabular-nums}
+.stat .num{font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.01em}
+.income{color:var(--income)}.expense{color:var(--expense)}.zero{color:var(--ink-muted)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card h3{font-size:16px;font-weight:600;margin:0 0 12px}
+.cat{padding:8px 0}
+.cat .row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.cat .row span:last-child{font-weight:600}
+.cat .pct{color:var(--ink-muted);font-weight:400;font-size:12px;margin-left:6px}
+.track{height:6px;border-radius:99px;background:var(--primary-tint);margin-top:6px;overflow:hidden}
+.fill{height:100%;border-radius:99px}.fill.e{background:var(--expense)}.fill.i{background:var(--income)}
+.list h3{display:flex;justify-content:space-between;align-items:center}
+.entry{display:grid;grid-template-columns:84px 56px 1fr auto auto;gap:12px;align-items:center;padding:12px 8px;border-bottom:1px solid var(--border);font-size:14px}
+.entry:last-child{border-bottom:0}
+.entry .date{color:var(--ink-muted);font-size:13px}
+.entry .note{color:var(--ink-muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.entry .cat-name{font-weight:500}
+.entry .amt{font-weight:600;text-align:right;min-width:110px}
+.entry .acts{display:flex;gap:2px;opacity:0;transition:opacity .1s}
+.entry:hover .acts,.entry:focus-within .acts{opacity:1}
+.badge{display:inline-block;font-size:12px;font-weight:500;border-radius:99px;padding:2px 9px;text-align:center}
+.badge.i{background:var(--income-tint);color:var(--income)}.badge.e{background:var(--expense-tint);color:var(--expense)}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--expense);background:var(--expense-tint);color:var(--expense);border-radius:var(--r-md);padding:10px 14px;font-size:14px;margin-bottom:16px}
+.empty{text-align:center;padding:40px 16px}
+.empty p{margin:0 0 16px;color:var(--ink-muted)}
+.skel{background:linear-gradient(90deg,var(--border),var(--primary-tint),var(--border));background-size:200% 100%;animation:sh 1.2s linear infinite;border-radius:8px}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}.device{transition:none}}
+.fade{opacity:.6}
+/* ---------- dialog ---------- */
+.scrim{position:absolute;inset:0;background:rgba(5,8,14,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.scrim.open{display:flex}
+.dialog{width:480px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.dialog h2{margin:0 0 16px;font-size:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.input{width:100%;height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:15px var(--font)}
+.input.bad{border-color:var(--expense)}
+.err{display:none;color:var(--expense);font-size:13px;margin-top:6px}
+.input.bad+.err{display:block}
+.kind{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.kind button{all:unset;cursor:pointer;text-align:center;padding:8px;font-size:14px;font-weight:500;color:var(--ink-muted)}
+.kind button[aria-pressed=true]{background:var(--primary-tint);color:var(--primary)}
+.kind button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--canvas);padding:10px 16px;border-radius:var(--r-md);font-size:14px;display:none;z-index:30}
+.toast.show{display:block}
+.hide{display:none!important}
+/* ---------- phone layout ---------- */
+.phone .app{grid-template-columns:1fr}
+.phone .sidebar{display:none}
+.phone .main{padding:16px 16px 96px}
+.phone h1{font-size:22px}
+.phone .stats{grid-template-columns:1fr;gap:10px}
+.phone .stat{display:flex;justify-content:space-between;align-items:center}
+.phone .stat .num{font-size:22px}.phone .stat .cap{margin:0;font-size:14px}
+.phone .cols{grid-template-columns:1fr}
+.phone .entry{grid-template-columns:1fr auto;grid-template-areas:"cat amt" "meta menu";gap:4px 12px;padding:12px 4px;min-height:44px}
+.phone .entry .date{grid-area:meta;grid-column:1}
+.phone .entry .badge{display:none}
+.phone .entry .acts{opacity:1;grid-area:menu}
+.phone .entry .cat-name{grid-area:cat}.phone .entry .amt{grid-area:amt;min-width:0}
+.phone .entry .note{display:none}
+.phone .btn,.phone .input{height:44px}.phone .tabs a{padding:12px}
+.tabbar{display:none}
+.phone .tabbar{display:flex;position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);z-index:10}
+.tabbar a{flex:1;text-align:center;padding:12px 0;font-size:12px;color:var(--ink-muted);text-decoration:none;min-height:56px}
+.tabbar a[aria-current=page]{color:var(--primary);font-weight:600}
+.fab{display:none}
+.phone .fab{display:flex;position:absolute;right:16px;bottom:72px;width:56px;height:56px;border-radius:99px;background:var(--primary);color:var(--primary-fg);border:0;font-size:28px;align-items:center;justify-content:center;z-index:11}
+.phone .scrim{align-items:flex-end;padding:0}
+.phone .dialog{width:100%;border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:90%;overflow:auto}
+.phone .addbtn{display:none}
+</style>
+</head>
+<body>
+<div class="toolbar" role="toolbar" aria-label="Điều khiển mockup">
+  <b>Mockup</b>
+  <span class="seg" role="group" aria-label="Trạng thái">
+    <button data-state="full" aria-pressed="true">Có dữ liệu</button>
+    <button data-state="empty" aria-pressed="false">Tháng trống</button>
+    <button data-state="loading" aria-pressed="false">Đang tải</button>
+    <button data-state="error" aria-pressed="false">Lỗi tải</button>
+  </span>
+  <span class="seg" role="group" aria-label="Giao diện">
+    <button data-theme-btn="light" aria-pressed="true">Sáng</button>
+    <button data-theme-btn="dark" aria-pressed="false">Tối</button>
+  </span>
+  <span class="seg" role="group" aria-label="Thiết bị">
+    <button data-view="desktop" aria-pressed="true">Máy tính</button>
+    <button data-view="phone" aria-pressed="false">Điện thoại</button>
+  </span>
+  <span class="seg" role="group" aria-label="Hộp thoại">
+    <button id="openDialog" aria-pressed="false">Mở hộp “Thêm khoản”</button>
+  </span>
+</div>
+
+<div class="stage">
+<div class="device" id="device" data-theme="light">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo"><i></i>ThangHub</div>
+      <nav class="nav" aria-label="Điều hướng chính">
+        <a href="#" aria-current="page">Chi tiêu</a>
+        <a class="soon" aria-disabled="true">Task <span class="tag">Sắp có</span></a>
+        <a class="soon" aria-disabled="true">Sách <span class="tag">Sắp có</span></a>
+        <a class="soon" aria-disabled="true">Lịch <span class="tag">Sắp có</span></a>
+      </nav>
+      <div class="grow"></div>
+      <div class="account"><strong>thang@example.com</strong><a href="#" style="color:var(--primary);font-size:13px">Đăng xuất</a></div>
+    </aside>
+
+    <main class="main">
+      <div class="head">
+        <h1>Chi tiêu</h1>
+        <button class="btn primary addbtn" id="add">+ Thêm khoản</button>
+      </div>
+      <div class="tabs" role="tablist"><a href="#" aria-current="page">Tổng quan</a><a href="#">Danh mục</a></div>
+
+      <div class="banner hide" id="errorBanner" role="alert"><span>Không tải được dữ liệu.</span><button class="btn">Thử lại</button></div>
+
+      <div class="head" style="margin-bottom:16px">
+        <nav class="monthbar" aria-label="Chọn tháng">
+          <button class="btn" aria-label="Tháng trước">‹</button>
+          <h2>Tháng 12/2026</h2>
+          <button class="btn" aria-label="Tháng sau">›</button>
+        </nav>
+      </div>
+
+      <div id="content"></div>
+    </main>
+  </div>
+
+  <nav class="tabbar" aria-label="Điều hướng"><a href="#" aria-current="page">Chi tiêu</a><a href="#">Danh mục</a><a href="#">Tài khoản</a></nav>
+  <button class="fab" id="fab" aria-label="Thêm khoản">+</button>
+
+  <div class="scrim" id="scrim">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <h2 id="dlgTitle">Thêm khoản</h2>
+      <div class="field"><label>Loại</label>
+        <div class="kind" role="group" aria-label="Loại"><button aria-pressed="true">Chi</button><button aria-pressed="false">Thu</button></div></div>
+      <div class="field"><label for="amount">Số tiền</label>
+        <input class="input money" id="amount" inputmode="decimal" placeholder="0" autocomplete="off">
+        <div class="err" role="alert">Số tiền phải lớn hơn 0.</div></div>
+      <div class="field"><label for="cat">Danh mục</label>
+        <select class="input" id="cat"><option>Chọn danh mục</option><option>Ăn uống</option><option>Đi lại</option><option>Nhà cửa</option><option>+ Tạo danh mục mới</option></select></div>
+      <div class="field"><label for="date">Ngày</label><input class="input" id="date" type="date" value="2026-12-02"></div>
+      <div class="field"><label for="note">Ghi chú</label><input class="input" id="note" placeholder="Không bắt buộc"></div>
+      <div class="foot"><button class="btn ghost" id="close">Hủy</button><button class="btn" id="saveMore">Lưu và thêm tiếp</button><button class="btn primary" id="save">Ghi khoản</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status">Đã ghi khoản chi 50.000 ₫.</div>
+</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const device=$('#device'),content=$('#content');
+const fmt=n=>new Intl.NumberFormat('vi-VN').format(n)+' ₫';
+const entries=[
+ ['02/12/2026','e','Ăn uống','phở bò',50000],['02/12/2026','i','Lương','Lương tháng 12',10000000],
+ ['01/12/2026','e','Đi lại','Grab đi làm',85000],['30/12/2026','e','Nhà cửa','Điện nước',620000],['29/12/2026','e','Ăn uống','Cơm trưa với team',180000]];
+const catsE=[['Ăn uống',230000],['Nhà cửa',620000],['Đi lại',85000]].sort((a,b)=>b[1]-a[1]);
+const catsI=[['Lương',10000000]];
+function bars(list,cls){const tot=list.reduce((s,c)=>s+c[1],0);
+ return list.map(c=>{const p=Math.round(c[1]/tot*100);return `<div class="cat"><div class="row"><span>${c[0]}</span><span class="money">${fmt(c[1])}<span class="pct">${p}%</span></span></div><div class="track"><div class="fill ${cls}" style="width:${p}%"></div></div></div>`}).join('')}
+function full(){
+ const te=catsE.reduce((s,c)=>s+c[1],0),ti=catsI.reduce((s,c)=>s+c[1],0),bal=ti-te;
+ return `<div class="stats">
+  <div class="card stat"><div class="cap">Tổng thu</div><div class="num money income">${fmt(ti)}</div></div>
+  <div class="card stat"><div class="cap">Tổng chi</div><div class="num money expense">${fmt(te)}</div></div>
+  <div class="card stat"><div class="cap">Chênh lệch</div><div class="num money ${bal>0?'income':bal<0?'expense':'zero'}">${bal>0?'+':''}${fmt(bal).replace('-','−')}</div></div></div>
+ <div class="cols"><div class="card"><h3>Chi theo danh mục</h3>${bars(catsE,'e')}</div><div class="card"><h3>Thu theo danh mục</h3>${bars(catsI,'i')}</div></div>
+ <div class="card list"><h3>Các khoản trong tháng</h3>${entries.map(e=>`<div class="entry"><span class="date">${e[0]}</span><span class="badge ${e[1]}">${e[1]=='i'?'Thu':'Chi'}</span><span><span class="cat-name">${e[2]}</span><span class="note">${e[3]}</span></span><span class="amt money ${e[1]=='i'?'income':'expense'}">${e[1]=='i'?'+':'−'}${fmt(e[4])}</span><span class="acts"><button class="btn ghost" aria-label="Sửa khoản ${e[2]} ${e[3]}">Sửa</button><button class="btn ghost" aria-label="Xóa khoản ${e[2]} ${e[3]}">Xóa</button></span></div>`).join('')}</div>`}
+function empty(){return `<div class="stats">
+  <div class="card stat"><div class="cap">Tổng thu</div><div class="num money zero">0 ₫</div></div>
+  <div class="card stat"><div class="cap">Tổng chi</div><div class="num money zero">0 ₫</div></div>
+  <div class="card stat"><div class="cap">Chênh lệch</div><div class="num money zero">0 ₫</div></div></div>
+ <div class="card empty"><p>Chưa có khoản nào trong tháng này.</p><button class="btn primary" data-open>+ Thêm khoản</button></div>`}
+function loading(){const s=h=>`<div class="skel" style="height:${h}px"></div>`;return `<div class="stats"><div class="card">${s(52)}</div><div class="card">${s(52)}</div><div class="card">${s(52)}</div></div><div class="card">${s(24)}<div style="height:12px"></div>${s(24)}<div style="height:12px"></div>${s(24)}</div>`}
+function setState(st){$('#errorBanner').classList.toggle('hide',st!=='error');
+ content.className=st==='error'?'fade':'';content.innerHTML=st==='empty'?empty():st==='loading'?loading():full();
+ $$('[data-state]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===st));bind()}
+function bind(){$$('[data-open]').forEach(b=>b.onclick=openDlg)}
+function openDlg(){$('#scrim').classList.add('open');$('#amount').focus()}
+function closeDlg(){$('#scrim').classList.remove('open');$('#amount').classList.remove('bad')}
+function toast(){const t=$('#toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+$$('[data-state]').forEach(b=>b.onclick=()=>setState(b.dataset.state));
+$$('[data-theme-btn]').forEach(b=>b.onclick=()=>{device.dataset.theme=b.dataset.themeBtn;document.body.dataset.theme=b.dataset.themeBtn;
+ $$('[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$$('[data-view]').forEach(b=>b.onclick=()=>{device.classList.toggle('phone',b.dataset.view==='phone');
+ $$('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#add').onclick=$('#fab').onclick=$('#openDialog').onclick=openDlg;$('#close').onclick=closeDlg;
+$('#save').onclick=()=>{const a=$('#amount');if(!a.value||Number(a.value)<=0){a.classList.add('bad');a.focus();return}closeDlg();toast()};
+$('#saveMore').onclick=()=>{const a=$('#amount');if(!a.value||Number(a.value)<=0){a.classList.add('bad');a.focus();return}a.value='';$('#note').value='';a.classList.remove('bad');a.focus();toast()};
+$$('.kind button').forEach(b=>b.onclick=()=>$$('.kind button').forEach(x=>x.setAttribute('aria-pressed',x===b)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg();
+ if(e.key==='n'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();openDlg()}});
+if(matchMedia('(prefers-color-scheme: dark)').matches)$('[data-theme-btn=dark]').click();
+setState('full');
+</script>
+</body>
+</html>

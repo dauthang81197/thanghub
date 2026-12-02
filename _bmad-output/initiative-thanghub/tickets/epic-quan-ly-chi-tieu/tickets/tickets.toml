@@ -33,3 +33,15 @@ after = [1]
 hitl = false
 risk = "low"
 refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Chủ dự án dùng giao diện chi tiêu đã thiết kế gọn, sáng tối, dùng được trên điện thoại"
+description = "Áp hệ thống thiết kế ThangHub vào giao diện hiện có: khung điều hướng, dashboard, hộp thoại ghi và sửa khoản, quản lý danh mục, các trạng thái trống, tải, lỗi."
+verify = "Mở app ở màn rộng và màn điện thoại, sáng và tối: dashboard, ghi, sửa, xóa khoản và quản lý danh mục trông và hoạt động đúng thiết kế; test cũ vẫn xanh."
+covers = ["R1", "R2", "R3", "R4"]
+after = [3]
+hitl = false
+risk = "low"
+refine = true
