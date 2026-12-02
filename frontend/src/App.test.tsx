@@ -72,3 +72,31 @@ describe("App", () => {
     window.history.pushState({}, "", "/");
   });
 });
+
+describe("documentation page", () => {
+  const signedIn = (url: string) => {
+    if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+    if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+    return json(url.endsWith("/summary") ? emptySummary : []);
+  };
+  afterEach(() => window.history.pushState({}, "", "/"));
+
+  it("opens straight on /documentation and lists the features", async () => {
+    window.history.pushState({}, "", "/documentation");
+    mockFetch((url) => signedIn(url));
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Tài liệu" })).toBeInTheDocument();
+    expect(screen.getByText("Ghi một khoản thu hoặc chi")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Cảnh báo và mục tiêu chi tiêu/ })).toBeInTheDocument();
+  });
+
+  it("is reached from the sidebar and Back returns to the app", async () => {
+    mockFetch((url) => signedIn(url));
+    render(<App />);
+    await userEvent.click(await screen.findByRole("link", { name: "Tài liệu" }));
+    expect(await screen.findByRole("heading", { name: "Tài liệu" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/documentation");
+    window.history.back();
+    expect(await screen.findByRole("heading", { name: "Chi tiêu" })).toBeInTheDocument();
+  });
+});

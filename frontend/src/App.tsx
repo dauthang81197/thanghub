@@ -1,14 +1,30 @@
 import { useEffect, useState } from "react";
+import Documentation from "./Documentation";
 import ExpensePage, { type ExpenseTab } from "./ExpensePage";
 import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
 
 type View = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
-type Section = ExpenseTab | "account";
+type Section = ExpenseTab | "account" | "documentation";
+
+const DOCS_PATH = "/documentation";
+const sectionOfPath = (path: string): Section => (path === DOCS_PATH ? "documentation" : "overview");
 
 export default function App() {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [logoutFailed, setLogoutFailed] = useState(false);
-  const [section, setSection] = useState<Section>("overview");
+  const [section, setSectionState] = useState<Section>(() => sectionOfPath(window.location.pathname));
+
+  // Tiny router: /documentation is its own page, everything else is the app; Back/Forward work.
+  function setSection(next: Section) {
+    const path = next === "documentation" ? DOCS_PATH : "/";
+    if (window.location.pathname !== path) window.history.pushState({}, "", path);
+    setSectionState(next);
+  }
+  useEffect(() => {
+    const onPop = () => setSectionState(sectionOfPath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -74,13 +90,23 @@ export default function App() {
         <nav className="nav" aria-label="Điều hướng chính">
           <a
             href="#chi-tieu"
-            aria-current={section !== "account" ? "page" : undefined}
+            aria-current={section === "overview" || section === "categories" ? "page" : undefined}
             onClick={(e) => {
               e.preventDefault();
               setSection("overview");
             }}
           >
             Chi tiêu
+          </a>
+          <a
+            href={DOCS_PATH}
+            aria-current={section === "documentation" ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              setSection("documentation");
+            }}
+          >
+            Tài liệu
           </a>
           {["Task", "Sách", "Lịch"].map((name) => (
             <span key={name} className="soon" aria-disabled="true">
@@ -104,12 +130,24 @@ export default function App() {
             Đăng xuất không thành công, hãy thử lại.
           </p>
         )}
-        {section === "account" ? (
+        {section === "documentation" ? (
+          <Documentation />
+        ) : section === "account" ? (
           <section>
             <h1>Tài khoản</h1>
             <div className="card">
               <p>{me.name || me.email}</p>
               <p className="muted">{me.email}</p>
+              <a
+                className="btn"
+                href={DOCS_PATH}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setSection("documentation");
+                }}
+              >
+                Tài liệu
+              </a>
               <button type="button" className="btn" onClick={signOut}>
                 Đăng xuất
               </button>

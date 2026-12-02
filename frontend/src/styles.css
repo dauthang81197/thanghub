@@ -163,6 +163,20 @@ p { margin: 0 0 8px; }
 .skel.tall { height: 200px; margin-top: 16px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
+/* Documentation */
+.docs > * + * { margin-top: 16px; }
+.docs-toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.docs-toc a, .docs a { color: var(--primary); }
+.docs-section { scroll-margin-top: 16px; }
+.docs-section h2 { margin-bottom: 8px; }
+.docs-features { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.docs-features h3 { margin-bottom: 6px; }
+.docs-features ul { margin: 8px 0 0; padding-left: 20px; color: var(--ink-muted); }
+.docs .story { color: var(--ink-muted); font-weight: 400; font-size: 13px; }
+.badge.done { background: var(--income-tint); color: var(--income); }
+.badge.soon { background: var(--primary-tint); color: var(--ink-muted); }
+kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0 5px; }
+
 /* Phone */
 @media (max-width: 719px) {
   .app { grid-template-columns: 1fr; }

@@ -1,0 +1,131 @@
+/**
+ * Nội dung trang /documentation: danh sách chức năng của ThangHub.
+ *
+ * QUY ƯỚC: khi làm xong một chức năng, thêm hoặc sửa mục tương ứng ở đây (đổi `status`
+ * từ "soon" sang "done", viết cách dùng). Trang /documentation (Documentation.tsx) đọc thẳng từ file này.
+ */
+export type Feature = {
+  title: string;
+  /** Một hai câu: chức năng này cho chủ dự án làm được gì. */
+  summary: string;
+  /** Các bước hoặc lưu ý cách dùng, mỗi phần tử một dòng. */
+  howTo?: string[];
+  /** Story trong cây ticket đã làm ra nó, ví dụ "2.1". */
+  story?: string;
+};
+
+export type Section = {
+  id: string;
+  title: string;
+  /** done = đã dùng được, soon = đã lên kế hoạch, chưa làm. */
+  status: "done" | "soon";
+  intro?: string;
+  features: Feature[];
+};
+
+export const DOCUMENTATION: Section[] = [
+  {
+    id: "dang-nhap",
+    title: "Đăng nhập và tài khoản",
+    status: "done",
+    intro: "ThangHub là app một người dùng: chỉ tài khoản Google của chủ dự án vào được.",
+    features: [
+      {
+        title: "Đăng nhập bằng Google",
+        summary: "Đăng nhập một lần bằng tài khoản Google; phiên tự làm mới nên không phải đăng nhập lại liên tục.",
+        howTo: [
+          "Mở app, bấm \"Đăng nhập bằng Google\".",
+          "Tài khoản không nằm trong danh sách cho phép sẽ bị từ chối (\"Tài khoản này không được phép truy cập\").",
+        ],
+        story: "1.1",
+      },
+      {
+        title: "Đăng xuất",
+        summary: "Kết thúc phiên trên thiết bị đang dùng.",
+        howTo: ["Máy tính: bấm \"Đăng xuất\" cuối thanh bên.", "Điện thoại: tab \"Tài khoản\", rồi \"Đăng xuất\"."],
+        story: "1.1",
+      },
+    ],
+  },
+  {
+    id: "chi-tieu",
+    title: "Quản lý chi tiêu",
+    status: "done",
+    intro: "Ghi thu chi, xem tổng theo tháng và theo danh mục. Tiền tính bằng VND, ngày theo giờ Việt Nam.",
+    features: [
+      {
+        title: "Ghi một khoản thu hoặc chi",
+        summary: "Ghi loại (Chi hoặc Thu), số tiền, danh mục, ngày và ghi chú.",
+        howTo: [
+          "Bấm \"Thêm khoản\" hoặc phím `n` (khi không đang gõ).",
+          "Nhập số tiền, chọn danh mục; để trống ngày là hôm nay.",
+          "\"Ghi khoản\" để lưu và đóng; \"Lưu và thêm tiếp\" để ghi khoản kế mà không đóng hộp.",
+        ],
+        story: "2.1",
+      },
+      {
+        title: "Dashboard theo tháng",
+        summary: "Tổng thu, tổng chi, chênh lệch, tổng theo danh mục (tách thu và chi) và danh sách khoản của tháng.",
+        howTo: [
+          "Mở app là thấy tháng hiện tại; dùng ‹ › (hoặc phím mũi tên khi thanh tháng đang được chọn) để đổi tháng.",
+          "Thanh dưới mỗi danh mục cho biết phần trăm trong tổng cùng loại.",
+        ],
+        story: "2.2",
+      },
+      {
+        title: "Sửa và xóa khoản",
+        summary: "Sửa số tiền, danh mục, ngày, ghi chú của khoản đã ghi; xóa khoản ghi nhầm.",
+        howTo: [
+          "Trên dòng khoản, bấm \"Sửa\" để mở hộp sửa.",
+          "\"Xóa\" cần xác nhận và không khôi phục được; tổng của tháng tự đúng lại.",
+        ],
+        story: "2.3",
+      },
+      {
+        title: "Quản lý danh mục",
+        summary: "Tự tạo danh mục từ đầu (không có sẵn), đổi tên và lưu trữ.",
+        howTo: [
+          "Tab \"Danh mục\": nhập tên rồi \"Tạo danh mục\".",
+          "Đổi tên: khoản cũ và dashboard hiện tên mới.",
+          "Lưu trữ: không còn trong lựa chọn khi ghi khoản mới, nhưng khoản cũ vẫn giữ và vẫn tính tổng. \"Bỏ lưu trữ\" để dùng lại. Danh mục không xóa được.",
+        ],
+        story: "2.3",
+      },
+    ],
+  },
+  {
+    id: "giao-dien",
+    title: "Giao diện",
+    status: "done",
+    features: [
+      {
+        title: "Sáng, tối và điện thoại",
+        summary: "Giao diện sáng hoặc tối theo cài đặt máy; trên điện thoại thanh bên thành thanh tab dưới và nút thêm khoản nổi.",
+        story: "2.4",
+      },
+    ],
+  },
+  {
+    id: "canh-bao-muc-tieu",
+    title: "Cảnh báo và mục tiêu chi tiêu",
+    status: "soon",
+    intro: "Đã lên kế hoạch (epic E06), chưa làm. Cảnh báo chỉ hiện trong app.",
+    features: [
+      { title: "Ngân sách tháng và cảnh báo sắp chạm, vượt", summary: "Đặt ngân sách cho cả tháng và từng danh mục; báo ở 80% và 100%.", story: "6.1" },
+      { title: "Dự báo cuối tháng và nhắc ghi chi tiêu", summary: "Dự báo chi cuối tháng; nhắc khi hơn 2 ngày chưa ghi.", story: "6.2" },
+      { title: "Mục tiêu tiết kiệm và thu nhập", summary: "Tạo mục tiêu, tự ghi số đã dành, theo dõi tiến độ.", story: "6.3" },
+      { title: "Chi bất thường", summary: "Báo khi một danh mục chi cao hơn hẳn 3 tháng trước.", story: "6.4" },
+    ],
+  },
+  {
+    id: "sap-co",
+    title: "Các chuyên mục khác",
+    status: "soon",
+    intro: "Đã có trong kế hoạch, chưa làm.",
+    features: [
+      { title: "Task kiểu Notion", summary: "Trang, khối nội dung, database có view bảng và board." },
+      { title: "Thư viện sách cần đọc", summary: "Danh sách sách, trạng thái muốn đọc, đang đọc, đã đọc và ghi chú." },
+      { title: "Lịch và nhắc việc", summary: "Sự kiện lặp và nhắc đúng giờ trong app." },
+    ],
+  },
+];
