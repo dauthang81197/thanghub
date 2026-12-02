@@ -1,0 +1,122 @@
+name: ci-cd
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Backend tests (Testcontainers needs Docker, present on the runner)
+        run: mvn -B -ntp verify
+        working-directory: backend
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm i -g pnpm@12.6.0
+      - name: Frontend tests and build
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      BACKEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/thanghub-backend:${{ github.sha }}
+      FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/thanghub-frontend:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: ${{ env.BACKEND_IMAGE }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: ${{ env.FRONTEND_IMAGE }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id
+          chmod 600 ~/.ssh/id
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CFG
+          Host target
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/id
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          CFG
+
+      - name: Deploy to k3s
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
+        run: |
+          test -n "$APP_URL" || { echo "Set repository variable APP_URL"; exit 1; }
+          K="ssh target kubectl"
+
+          # Namespace first, then config and secret (secret travels over stdin, never in argv on the server).
+          $K apply -f - < deploy/k8s/00-namespace.yaml
+          kubectl create configmap thanghub-config --from-literal=APP_URL="$APP_URL" \
+            --dry-run=client -o yaml | $K -n thanghub apply -f -
+          kubectl create secret generic thanghub-secrets \
+            --from-literal=DB_PASSWORD="$DB_PASSWORD" \
+            --from-literal=JWT_SECRET="$JWT_SECRET" \
+            --from-literal=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+            --from-literal=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
+            --from-literal=ALLOWED_EMAIL="$ALLOWED_EMAIL" \
+            --dry-run=client -o yaml | $K -n thanghub apply -f -
+
+          # Manifests with the exact image tags of this commit.
+          sed -e "s|BACKEND_IMAGE|$BACKEND_IMAGE|" deploy/k8s/20-backend.yaml | $K apply -f -
+          sed -e "s|FRONTEND_IMAGE|$FRONTEND_IMAGE|" deploy/k8s/30-frontend.yaml | $K apply -f -
+          $K apply -f - < deploy/k8s/10-postgres.yaml
+          $K apply -f - < deploy/k8s/40-backup.yaml
+
+          $K -n thanghub rollout status statefulset/postgres --timeout=180s
+          $K -n thanghub rollout status deployment/backend --timeout=300s
+          $K -n thanghub rollout status deployment/frontend --timeout=120s
+
+      - name: Smoke test
+        run: |
+          ssh target 'curl -fsS http://127.0.0.1:30180/actuator/health && echo && \
+            test "$(curl -s -o /dev/null -w %{http_code} http://127.0.0.1:30180/api/v1/me)" = 401'

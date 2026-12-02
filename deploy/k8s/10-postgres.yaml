@@ -1,0 +1,54 @@
+# PostgreSQL 16 in its own namespace (AD-7). Password comes from Secret `thanghub-secrets`,
+# created by the pipeline from GitHub Secrets; never stored in this repo.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: thanghub
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - { name: POSTGRES_DB, value: thanghub }
+            - { name: POSTGRES_USER, value: thanghub }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: thanghub-secrets, key: DB_PASSWORD } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "thanghub", "-d", "thanghub"] }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 128Mi, cpu: 50m }
+            limits: { memory: 384Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests: { storage: 5Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: thanghub
+spec:
+  clusterIP: None
+  selector: { app: postgres }
+  ports:
+    - port: 5432

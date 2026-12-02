@@ -1,0 +1,41 @@
+# Daily pg_dump kept 14 days on the node disk (INV-3). Copy /var/backups/thanghub off the
+# machine for real disaster recovery. Restore: see deploy/README.md.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: thanghub
+spec:
+  schedule: "0 20 * * *"   # 03:00 Asia/Ho_Chi_Minh
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: postgres:16-alpine
+              env:
+                - { name: PGHOST, value: postgres }
+                - { name: PGUSER, value: thanghub }
+                - { name: PGDATABASE, value: thanghub }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: thanghub-secrets, key: DB_PASSWORD } }
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  f=/backups/thanghub-$(date +%Y%m%d-%H%M%S).sql.gz
+                  pg_dump --clean --if-exists | gzip > "$f"
+                  gzip -t "$f"
+                  find /backups -name 'thanghub-*.sql.gz' -mtime +14 -delete
+                  ls -l "$f"
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - name: backups
+              hostPath: { path: /var/backups/thanghub, type: DirectoryOrCreate }

@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: thanghub
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: frontend }
+  template:
+    metadata:
+      labels: { app: frontend }
+    spec:
+      containers:
+        - name: frontend
+          image: FRONTEND_IMAGE   # replaced by the pipeline with the exact tag
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 16Mi, cpu: 10m }
+            limits: { memory: 64Mi }
+---
+# NodePort, not Ingress: ports 80/443 belong to nginx-proxy-manager on this server.
+# Point a proxy host at http://127.0.0.1:30180 and let it terminate HTTPS.
+# ufw does not open 30180 publicly; only the local proxy reaches it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: thanghub
+spec:
+  type: NodePort
+  selector: { app: frontend }
+  ports:
+    - port: 80
+      nodePort: 30180

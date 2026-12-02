@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: thanghub
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      containers:
+        - name: backend
+          image: BACKEND_IMAGE   # replaced by the pipeline with the exact tag
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/thanghub" }
+            - { name: DB_USER, value: thanghub }
+            - { name: FRONTEND_URL, valueFrom: { configMapKeyRef: { name: thanghub-config, key: APP_URL } } }
+            - { name: COOKIE_SECURE, value: "true" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=70" }
+          envFrom:
+            - secretRef: { name: thanghub-secrets }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: 8080 }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests: { memory: 256Mi, cpu: 100m }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: thanghub
+spec:
+  selector: { app: backend }
+  ports:
+    - port: 8080
