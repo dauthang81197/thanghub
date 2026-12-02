@@ -1,0 +1,35 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án tạo danh mục và ghi một khoản thu/chi rồi thấy nó trong danh sách tháng"
+description = "Dựng module chi tiêu, danh mục dùng chung ở core, ghi khoản thu hoặc chi và xem danh sách các khoản trong tháng."
+verify = "Tạo danh mục, ghi một khoản chi, thấy khoản đó trong danh sách tháng hiện tại; dữ liệu còn sau khi tải lại."
+covers = ["R1", "R3", "R5"]
+after = ["1.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chủ dự án xem dashboard tháng với tổng thu, chi và theo danh mục"
+description = "Một trang dashboard hiện tổng thu, tổng chi, chênh lệch và tổng theo danh mục của tháng, chuyển được sang tháng khác."
+verify = "Ghi vài khoản thu và chi ở hai tháng; dashboard hiện đúng tổng và theo danh mục, đổi tháng thì số đổi theo."
+covers = ["R4"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Chủ dự án sửa, xóa khoản và đổi tên, lưu trữ danh mục"
+description = "Sửa hoặc xóa khoản đã ghi, đổi tên và lưu trữ danh mục mà không mất khoản cũ."
+verify = "Sửa số tiền một khoản thì tổng tháng đổi; xóa khoản thì biến mất; lưu trữ danh mục thì khoản cũ vẫn giữ nó."
+covers = ["R2", "R3"]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
