@@ -12,6 +12,7 @@ companions:
 after: []
 refined: true
 risk: medium
+status: done
 ---
 
 # Cảnh báo và mục tiêu chi tiêu
@@ -70,3 +71,5 @@ Chủ dự án biết trước khi chi vượt thay vì nhìn lại cuối thán
 - Decision: 2026-12-02 làm cả 3 kiểu mục tiêu và cả 4 kiểu cảnh báo trong một epic, dù Sofia/John đề xuất cắt nhỏ; thứ tự story để S4 (chi bất thường) cuối.
 - Decision: 2026-12-02 cảnh báo ẩn được; danh mục lưu trữ giữ mức ngân sách riêng; các số 80%, 100%, ngày 5, 1,5 lần, 3 tháng đã duyệt.
 - Open question: chuyển dư ngân sách sang tháng sau? Chủ dự án quyết, không chặn (E06-OQ-1).
+- Decision: 2026-12-02 đóng epic với 4 story 6.1–6.4 đã làm (retro: accepted-with-open-items, [retrospective](epic-canh-bao-muc-tieu-chi-tieu-retrospective.md)). Mục cuối của Done when và phần đo của R7 ("OKR-1 đọc được từ dữ liệu", "hiệu quả cảnh báo/nhắc") hoãn: tách thành story riêng ở `tickets/backlog` (entry 1, chưa làm). Phần còn lại của R7 (dashboard dưới 3 giây với 2.000 khoản) đã đạt, có test. Chủ dự án quyết khi đóng.
+- Decision: 2026-12-02 các việc còn mở của retro (B1 xem giao diện bằng mắt, B3 hòa giải EXPERIENCE.md và DESIGN.md, B4–B6 dọn code và test, B7 cảnh báo bất thường hiện lại khi chi tăng thêm, B8 bài học quy trình) ở lại trong retro, không là story của epic này. Chuyển dư ngân sách sang tháng sau (E06-OQ-1) vẫn mở, không chặn.

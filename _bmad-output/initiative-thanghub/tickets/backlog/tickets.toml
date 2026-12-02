@@ -1,0 +1,10 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án đọc được OKR-1 và hiệu quả cảnh báo từ dữ liệu có sẵn"
+description = "Số ngày mỗi tuần có ghi khoản (OKR-1, mục tiêu từ 5 ngày/tuần) và xem nhắc ghi chi tiêu, cảnh báo có đi cùng việc ghi đều hơn không, đọc từ expense_entry.created_at mà không thêm bộ đếm nền. Tách ra từ epic cảnh báo và mục tiêu (R7, ý đo) khi đóng epic."
+verify = "Mở một chỗ xem hoặc chạy một truy vấn có sẵn: thấy số ngày có ghi khoản theo tuần và so được tuần có nhắc với tuần không."
+hitl = false
+risk = "low"
+references = ["_bmad-output/initiative-thanghub/tickets/epic-canh-bao-muc-tieu-chi-tieu/epic-canh-bao-muc-tieu-chi-tieu-retrospective.md (F1, B2)", "_bmad-output/initiative-thanghub/prd-thanghub/prd-thanghub.md (OKR-1)"]
+refine = true
