@@ -1,0 +1,67 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án ghi và sửa task ngay trong bảng"
+description = "Chủ dự án tạo, sửa tại chỗ và xóa task trong bảng với các cột như ảnh, dùng được trên máy tính và điện thoại; giá trị cột chọn lưu thành dữ liệu để story sau sửa được."
+verify = "Tạo task đủ cột, sửa Status và Due date ngay trong bảng, tải lại vẫn đúng; xóa thì mất, ngày đã ghi nhận vẫn đếm được."
+covers = ["R1", "R9"]
+after = ["1.1"]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chủ dự án tự sửa giá trị cột và thêm cột riêng"
+description = "Chủ dự án sửa giá trị của mọi cột chọn kể cả Status, thêm cột riêng theo bảy kiểu và ẩn hiện cột; trạng thái được đánh dấu xong là thứ story nhắc hạn và trang Lịch dựa vào."
+verify = "Thêm trạng thái Review và đánh dấu trạng thái xong; xóa trạng thái đang có task dùng thì phải chọn trạng thái thay thế; thêm một cột mỗi kiểu, nhập giá trị, ẩn rồi hiện lại; tải lại vẫn đúng."
+covers = ["R2", "R3"]
+after = [1]
+hitl = false
+risk = "high"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Chủ dự án lọc, sắp xếp, tìm task và kéo thả trên board"
+description = "Chủ dự án thu hẹp và sắp xếp bảng, và đổi trạng thái bằng cách kéo thẻ trên board."
+verify = "Lọc theo Tags và sắp theo Due date, mở lại trang vẫn giữ; kéo một thẻ sang Done thì bảng cũng đổi."
+covers = ["R4", "R5"]
+after = [2]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Chủ dự án được nhắc trước hạn task"
+description = "Mỗi task chọn mức nhắc và chuông nhắc đúng giờ; sửa, hoàn thành hay xóa task thì nhắc theo đúng, kể cả nhắc đang hoãn; gồm sửa lỗi hoãn sau khi hủy và cô lập lỗi từng nhắc ở phần nhắc dùng chung (retro lịch F1, F2, F7)."
+verify = "Task hạn 10:00 nhắc trước 10 phút hiện lúc 09:50 ±1 phút; đánh dấu xong hoặc xóa thì không nhắc lại, kể cả sau khi bấm Hoãn."
+covers = ["R6", "R9"]
+after = [3, "4.2"]
+hitl = false
+risk = "high"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Chủ dự án thấy task trên trang Lịch và lưới tháng"
+description = "Trang Lịch hiện task cạnh sự kiện trong danh sách sắp tới và trong lưới tháng chung."
+verify = "Một sự kiện và hai task (một đã xong) hiện đúng ngày ở danh sách và lưới tháng; task xong gạch ngang; bấm task thì mở task."
+covers = ["R7", "R8"]
+after = [4, "4.2"]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
