@@ -3,7 +3,7 @@ title: 'Chủ dự án tạo sự kiện và thấy nhắc đúng giờ trong ap
 type: feature
 ticket: '1'
 created: '2026-12-03'
-status: built
+status: done
 baseline_revision: 'eaa946cf7b2fa8219765ba9b7dfea1988f6091a7'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Chủ dự án đặt sự kiện lặp, sửa và xóa sự kiện'
 type: feature
 ticket: '2'
 created: '2026-12-03'
-status: built
+status: done
 baseline_revision: 'f71e636fc65378e0fafa63892e728b32b8df9dd7'
 route: full
 route_source: auto
