@@ -8,6 +8,7 @@ companions: [_bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-tha
 after: []
 refined: true
 risk: medium
+status: done
 ---
 
 # Thư viện sách cần đọc
@@ -51,3 +52,5 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - Decision: 2026-12-02 mức hobby, bỏ qua offer UX/kiến trúc riêng và prd-epic: parent R4 cùng PRD E04 đã đủ, chủ dự án chốt ba điểm sản phẩm (thông tin sách tối thiểu, một ô ghi chú, một danh sách lọc theo trạng thái).
 - Decision: 2026-12-02 xóa sách là xóa hẳn có bước xác nhận; tên sách trùng được phép (Assumption chờ chủ dự án phản đối).
 - Parked: ngày bắt đầu/đọc xong, đánh giá sao, link, ảnh bìa, nhiều ghi chú theo ngày, giao diện Kanban; ngoài epic này.
+- Decision: 2026-12-03 đóng epic với story 3.1 đã làm (commit `ee3ca60`), không chạy retro (epic một story, mức hobby); chủ dự án yêu cầu đóng. R1–R5 đều có test chạy qua (135 test backend, 65 test frontend xanh). Hai mục đầu của `Done when` đạt theo test; mục "đếm được ngày có sách mới" mới chứng minh bằng truy vấn trên `created_at` (có test), việc đọc OKR-1 thuộc story backlog OKR-1, không chặn epic này.
+- Decision: 2026-12-03 chưa ai xem giao diện sách trên trình duyệt thật (chỉ có test tự động); chủ dự án nhận việc kiểm tay.

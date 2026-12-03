@@ -3,7 +3,7 @@ title: 'Chủ dự án thêm sách, đổi trạng thái, ghi chú và lọc dan
 type: feature
 ticket: '1'
 created: '2026-12-03'
-status: built
+status: done
 baseline_revision: '95f21310b7119ad89b77031d896790872f7276e3'
 route: full
 route_source: auto
