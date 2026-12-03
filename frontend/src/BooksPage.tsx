@@ -52,10 +52,10 @@ export default function BooksPage() {
   const count = (s: Filter) => (books ?? []).filter((b) => s === "all" || b.status === s).length;
 
   return (
-    <section className="expense books" aria-busy={books === null && !loadError}>
+    <section className="books" aria-busy={books === null && !loadError}>
       <div className="head">
         <h1>Sách</h1>
-        <button type="button" className="btn primary add" onClick={() => setAdding(true)}>
+        <button type="button" className="btn primary add" aria-label="Thêm sách" onClick={() => setAdding(true)}>
           <span aria-hidden="true">+</span>
           <span className="add-label"> Thêm sách</span>
         </button>
@@ -70,7 +70,7 @@ export default function BooksPage() {
         </div>
       )}
 
-      <div className="tabs" role="group" aria-label="Lọc theo trạng thái">
+      <div className="tabs filters" role="group" aria-label="Lọc theo trạng thái">
         {(["all", ...STATUSES] as Filter[]).map((f) => (
           <button key={f} type="button" aria-current={filter === f ? "page" : undefined} onClick={() => setFilter(f)}>
             {f === "all" ? "Tất cả" : STATUS_LABEL[f]} ({count(f)})

@@ -388,6 +388,17 @@ describe("ExpensePage", () => {
     expect(screen.getByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi0 ₫");
   });
 
+  it("puts focus on cancel, so pressing Enter twice does not delete the entry", async () => {
+    const backend = fakeBackend({ seed: SEED.slice(0, 1), categoryNames: NAMES });
+    render(<ExpensePage />);
+    (await screen.findByRole("button", { name: "Xóa" })).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Hủy xóa" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Xóa" })).toHaveFocus();
+    expect(backend.entries).toHaveLength(1);
+  });
+
   it("says so when the entry is already gone", async () => {
     const backend = fakeBackend({ seed: SEED, categoryNames: NAMES });
     render(<ExpensePage />);

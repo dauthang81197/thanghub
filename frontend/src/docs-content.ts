@@ -154,7 +154,7 @@ export const DOCUMENTATION: Section[] = [
         summary: "Tạo mục tiêu (tên, số tiền cần đạt, hạn tùy chọn), thêm số tiền đã dành và xem tiến độ: đã dành / mục tiêu, phần trăm, còn thiếu bao nhiêu. Đạt hoặc vượt thì hiện \"Hoàn thành\"; phần trăm là số thật nên có thể trên 100%.",
         howTo: [
           "Tab \"Mục tiêu\" rồi \"Tạo mục tiêu\".",
-          "\"Thêm tiền đã dành\" để ghi một khoản; sửa hoặc xóa từng khoản ngay dưới mục tiêu.",
+          "\"Thêm tiền đã dành\" để ghi một khoản; sửa hoặc xóa từng khoản ngay dưới mục tiêu (xóa cần xác nhận).",
           "\"Sửa mục tiêu\" đổi tên, số tiền, hạn. \"Xóa mục tiêu\" cần xác nhận, xóa luôn các khoản đã dành và không khôi phục được.",
         ],
         story: "6.3",

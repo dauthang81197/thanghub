@@ -150,6 +150,7 @@ describe("GoalsPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Lưu" }));
     await waitFor(() => expect(list()).toHaveTextContent("8.000 ₫ / 10.000 ₫ · 80%"));
     await userEvent.click(screen.getByRole("button", { name: "Xóa khoản 3.000 ₫" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa khoản 3.000 ₫" }));
     await waitFor(() => expect(list()).toHaveTextContent("5.000 ₫ / 10.000 ₫ · 50%"));
   });
 
@@ -185,6 +186,33 @@ describe("GoalsPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Xóa hẳn" }));
     expect(await screen.findByText("Chưa có mục tiêu nào.")).toBeInTheDocument();
     expect(backend.goals).toHaveLength(0);
+  });
+
+  it("puts focus on cancel, so pressing Enter twice does not delete the goal", async () => {
+    const backend = fakeGoals([g({ deposits: [dep("d1", "1000.00")] })]);
+    render(<GoalsPanel />);
+    (await screen.findByRole("button", { name: "Xóa mục tiêu" })).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Hủy" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Xóa mục tiêu" })).toHaveFocus();
+    expect(backend.goals).toHaveLength(1);
+    expect(backend).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: "DELETE" }));
+  });
+
+  it("deletes a deposit only after confirming", async () => {
+    const backend = fakeGoals([g({ deposits: [dep("d1", "3000.00")] })]);
+    render(<GoalsPanel />);
+    (await screen.findByRole("button", { name: "Xóa khoản 3.000 ₫" })).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByText("Xóa khoản này? Không khôi phục được.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hủy" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Xóa khoản 3.000 ₫" })).toHaveFocus();
+    expect(backend.goals[0].deposits).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Xóa khoản 3.000 ₫" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa khoản 3.000 ₫" }));
+    await waitFor(() => expect(backend.goals[0].deposits).toHaveLength(0));
   });
 
   it("says so and reloads when the goal is already gone", async () => {

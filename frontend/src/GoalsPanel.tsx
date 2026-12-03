@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, Fragment, useCallback, useEffect, useState } from "react";
 import AmountDialog from "./AmountDialog";
 import Dialog from "./Dialog";
 import {
@@ -13,6 +13,7 @@ import {
   updateDeposit,
   updateGoal,
 } from "./expenseApi";
+import useConfirm from "./useConfirm";
 
 const vnd = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const money = (amount: string) => `${vnd.format(Number(amount))} ₫`;
@@ -168,7 +169,7 @@ function GoalCard({
   onDeleteDeposit: (id: string) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
   return (
     <li className="card goal">
       <div className="row">
@@ -188,47 +189,68 @@ function GoalCard({
       {goal.deposits.length > 0 && (
         <ul className="deposits" aria-label={`Các khoản đã dành cho ${goal.name}`}>
           {goal.deposits.map((d) => (
-            <li key={d.id}>
-              <span>
-                {money(d.amount)} <span className="hint">{new Date(d.createdAt).toLocaleDateString("vi-VN")}</span>
-              </span>
-              <span className="actions">
-                <button type="button" className="btn ghost" aria-label={`Sửa khoản ${money(d.amount)}`} onClick={() => onEditDeposit(d)}>
-                  Sửa
-                </button>
-                <button type="button" className="btn ghost" aria-label={`Xóa khoản ${money(d.amount)}`} onClick={() => void onDeleteDeposit(d.id)}>
-                  Xóa
-                </button>
-              </span>
-            </li>
+            <DepositRow key={d.id} deposit={d} onEdit={() => onEditDeposit(d)} onDelete={() => onDeleteDeposit(d.id)} />
           ))}
         </ul>
       )}
       <div className="foot">
-        {confirming ? (
-          <>
+        {confirm.asking ? (
+          <Fragment key="ask">
             <span>Xóa mục tiêu và mọi khoản đã dành? Không khôi phục được.</span>
-            <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn ghost" autoFocus onClick={confirm.cancel}>
               Hủy
             </button>
             <button type="button" className="btn danger" onClick={() => void onDelete()}>
               Xóa hẳn
             </button>
-          </>
+          </Fragment>
         ) : (
-          <>
+          <Fragment key="idle">
             <button type="button" className="btn" onClick={onAdd}>
               Thêm tiền đã dành
             </button>
             <button type="button" className="btn ghost" onClick={onEdit}>
               Sửa mục tiêu
             </button>
-            <button type="button" className="btn ghost" onClick={() => setConfirming(true)}>
+            <button type="button" className="btn ghost" autoFocus={confirm.cancelled} onClick={confirm.ask}>
               Xóa mục tiêu
             </button>
-          </>
+          </Fragment>
         )}
       </div>
+    </li>
+  );
+}
+
+function DepositRow({ deposit: d, onEdit, onDelete }: { deposit: Goal["deposits"][number]; onEdit: () => void; onDelete: () => Promise<void> }) {
+  const confirm = useConfirm();
+  return (
+    <li>
+      <span>
+        {money(d.amount)} <span className="hint">{new Date(d.createdAt).toLocaleDateString("vi-VN")}</span>
+      </span>
+      <span className="actions">
+        {confirm.asking ? (
+          <Fragment key="ask">
+            <span className="muted">Xóa khoản này? Không khôi phục được.</span>
+            <button type="button" className="btn ghost" autoFocus onClick={confirm.cancel}>
+              Hủy
+            </button>
+            <button type="button" className="btn danger" aria-label={`Xác nhận xóa khoản ${money(d.amount)}`} onClick={() => void onDelete()}>
+              Xóa hẳn
+            </button>
+          </Fragment>
+        ) : (
+          <Fragment key="idle">
+            <button type="button" className="btn ghost" aria-label={`Sửa khoản ${money(d.amount)}`} onClick={onEdit}>
+              Sửa
+            </button>
+            <button type="button" className="btn ghost" aria-label={`Xóa khoản ${money(d.amount)}`} autoFocus={confirm.cancelled} onClick={confirm.ask}>
+              Xóa
+            </button>
+          </Fragment>
+        )}
+      </span>
     </li>
   );
 }

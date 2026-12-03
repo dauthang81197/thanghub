@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { BudgetAlerts, BudgetCard, IncomeGoalCard } from "./BudgetPanel";
 import CategoryManager from "./CategoryManager";
 import Dialog from "./Dialog";
@@ -21,6 +21,7 @@ import {
   type NewEntry,
   updateEntry,
 } from "./expenseApi";
+import useConfirm from "./useConfirm";
 
 export type ExpenseTab = "overview" | "categories" | "goals";
 
@@ -148,16 +149,16 @@ export default function ExpensePage({
   }
 
   return (
-    <section className="expense" aria-busy={busy && !summary}>
+    <section className="expense-page" aria-busy={busy && !summary}>
       <div className="head">
         <h1>Chi tiêu</h1>
-        <button type="button" className="btn primary add" onClick={() => setDialog({ mode: "create" })}>
+        <button type="button" className="btn primary add" aria-label="Thêm khoản" onClick={() => setDialog({ mode: "create" })}>
           <span aria-hidden="true">+</span>
           <span className="add-label"> Thêm khoản</span>
         </button>
       </div>
 
-      <div className="tabs">
+      <div className="tabs section-tabs">
         <button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => setTab("overview")}>
           Tổng quan
         </button>
@@ -591,7 +592,7 @@ function EntryRow({
   onChanged: () => Promise<void>;
   onGone: () => Promise<void>;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const confirm = useConfirm();
   const [error, setError] = useState<string | null>(null);
 
   async function remove() {
@@ -618,25 +619,25 @@ function EntryRow({
         {money(e.amount)}
       </span>
       <span className="acts">
-        {confirming ? (
-          <>
+        {confirm.asking ? (
+          <Fragment key="ask">
             <span className="ask">Xóa khoản này? Không khôi phục được.</span>
             <button type="button" className="btn danger" onClick={remove}>
               Xác nhận xóa
             </button>
-            <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn ghost" autoFocus onClick={confirm.cancel}>
               Hủy xóa
             </button>
-          </>
+          </Fragment>
         ) : (
-          <>
+          <Fragment key="idle">
             <button type="button" className="btn ghost" onClick={() => onEdit(e)}>
               Sửa
             </button>
-            <button type="button" className="btn ghost" onClick={() => setConfirming(true)}>
+            <button type="button" className="btn ghost" autoFocus={confirm.cancelled} onClick={confirm.ask}>
               Xóa
             </button>
-          </>
+          </Fragment>
         )}
       </span>
       {error && (
