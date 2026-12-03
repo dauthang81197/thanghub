@@ -58,7 +58,8 @@ export const DOCUMENTATION: Section[] = [
         summary: "Ghi loại (Chi hoặc Thu), số tiền, danh mục, ngày và ghi chú.",
         howTo: [
           "Bấm \"Thêm khoản\" hoặc phím `n` (khi không đang gõ).",
-          "Nhập số tiền, chọn danh mục; để trống ngày là hôm nay.",
+          "Nhập số tiền (dưới ô hiện số đã tách hàng nghìn), chọn danh mục; để trống ngày là hôm nay.",
+          "Đã nhập dở mà bấm ra ngoài hộp hoặc `Esc` thì app hỏi lại trước khi bỏ.",
           "\"Ghi khoản\" để lưu và đóng; \"Lưu và thêm tiếp\" để ghi khoản kế mà không đóng hộp.",
         ],
         story: "2.1",

@@ -1,5 +1,6 @@
 import { type FormEvent, Fragment, useCallback, useEffect, useState } from "react";
 import AmountDialog from "./AmountDialog";
+import AmountPreview from "./AmountPreview";
 import Dialog from "./Dialog";
 import {
   FieldError,
@@ -83,7 +84,7 @@ export default function GoalsPanel() {
         </p>
       )}
       {goals === null ? (
-        !loadError && <div className="skeleton" aria-hidden="true" />
+        !loadError && <div className="card skel" aria-hidden="true" />
       ) : goals.length === 0 ? (
         <div className="card empty">
           <p>Chưa có mục tiêu nào.</p>
@@ -303,6 +304,7 @@ function GoalForm({
       <div className="field">
         <label htmlFor="goal-target">Số tiền cần đạt</label>
         <input id="goal-target" className="input money" inputMode="decimal" autoComplete="off" value={target} aria-invalid={error?.field === "target" ? true : undefined} onChange={(e) => setTarget(e.target.value)} />
+        <AmountPreview value={target} />
         {fieldError("target")}
       </div>
       <div className="field">

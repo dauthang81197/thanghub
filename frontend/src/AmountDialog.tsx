@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import AmountPreview from "./AmountPreview";
 import Dialog from "./Dialog";
 import { FieldError } from "./expenseApi";
 
@@ -54,6 +55,7 @@ export default function AmountDialog({
             aria-invalid={error ? true : undefined}
             onChange={(e) => setValue(e.target.value)}
           />
+          <AmountPreview value={value} />
           {error && (
             <p role="alert" className="err">
               {error}

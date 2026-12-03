@@ -4,6 +4,7 @@
   --canvas: #f7f5fd;
   --surface: #ffffff;
   --border: #e8e3f6;
+  --field-border: #8a82a8;
   --ink: #221c38;
   --ink-muted: #625b7a;
   --primary: #6d3fd1;
@@ -29,6 +30,7 @@
     --canvas: #110e1a;
     --surface: #1b1727;
     --border: #312a45;
+    --field-border: #756b98;
     --ink: #eeeaf8;
     --ink-muted: #a9a1c0;
     --primary: #b79cff;
@@ -167,10 +169,10 @@ p { margin: 0 0 8px; }
 .link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .field { margin-bottom: 14px; }
 .field label, .field .label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
-.input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 15px var(--font); }
+.input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 15px var(--font); }
 .input[aria-invalid="true"] { border-color: var(--expense); }
 .err { color: var(--expense); font-size: 13px; margin: 6px 0 0; }
-.kind { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.kind { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--field-border); border-radius: var(--r-md); overflow: hidden; }
 .kind button { all: unset; cursor: pointer; text-align: center; padding: 8px; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
 .kind button[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary); }
 .kind button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
@@ -180,6 +182,8 @@ p { margin: 0 0 8px; }
 .scrim { position: fixed; inset: 0; background: rgba(5, 8, 14, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 40; }
 .dialog { width: 480px; max-width: 100%; max-height: 100%; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 24px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
 .dialog h2 { margin-bottom: 16px; }
+.dialog .discard { flex-wrap: wrap; margin: 16px 0 0; }
+.discard .form-actions { margin: 0 0 0 auto; }
 .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--canvas); padding: 10px 16px; border-radius: var(--r-md); font-size: 14px; z-index: 50; }
 .skel { background: linear-gradient(90deg, var(--border), var(--primary-tint), var(--border)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; height: 80px; }
@@ -204,7 +208,8 @@ kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); borde
 @media (max-width: 719px) {
   .app { grid-template-columns: 1fr; }
   .sidebar { display: none; }
-  .main { padding: 16px 16px 96px; }
+  /* Room under the last row for the floating add button (72px up + 56px tall). */
+  .main { padding: 16px 16px 144px; }
   h1 { font-size: 22px; }
   .stats { grid-template-columns: 1fr; gap: 10px; }
   .stat { display: flex; justify-content: space-between; align-items: center; }
@@ -212,6 +217,7 @@ kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); borde
   .stat dd { font-size: 22px; }
   .cols { grid-template-columns: 1fr; }
   .btn, .input { height: 44px; }
+  .input { font-size: 16px; } /* below 16px iOS zooms the page on focus */
   .btn.ghost, .btn.danger { height: 44px; }
   .section-tabs { display: none; }
   .filters button { padding: 12px; }

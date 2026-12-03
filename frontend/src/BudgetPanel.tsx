@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import AmountDialog from "./AmountDialog";
+import AmountPreview from "./AmountPreview";
 import Dialog from "./Dialog";
 import {
   type BudgetAlert,
@@ -229,6 +230,7 @@ function BudgetForm({
         aria-invalid={error?.scope === scope ? true : undefined}
         onChange={(e) => setValues({ ...values, [scope]: e.target.value })}
       />
+      <AmountPreview value={values[scope] ?? ""} />
       {error?.scope === scope && (
         <p role="alert" className="err">
           {error.message}

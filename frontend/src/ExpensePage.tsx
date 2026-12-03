@@ -1,7 +1,8 @@
 import { type FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { BudgetAlerts, BudgetCard, IncomeGoalCard } from "./BudgetPanel";
 import CategoryManager from "./CategoryManager";
-import Dialog from "./Dialog";
+import AmountPreview from "./AmountPreview";
+import Dialog, { useDialogSaved } from "./Dialog";
 import GoalsPanel from "./GoalsPanel";
 import {
   type Budgets,
@@ -212,7 +213,12 @@ export default function ExpensePage({
       ) : (
         <div className="categories">
           <CategoryForm onCreated={reload} />
-          <CategoryManager categories={categories} onChanged={reload} />
+          {/* The summary arrives with the categories: without it an empty list means "not loaded". */}
+          {summary ? (
+            <CategoryManager categories={categories} onChanged={reload} />
+          ) : (
+            !loadError && <div className="card skel" aria-hidden="true" />
+          )}
         </div>
       )}
 
@@ -417,6 +423,7 @@ function EntryForm({
   const [note, setNote] = useState(initial?.note ?? "");
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [sending, setSending] = useState(false);
+  const markSaved = useDialogSaved();
   // An archived category cannot be picked for new entries, but an entry already in one may keep it.
   const choices = categories.filter((c) => !c.archived || c.id === initial?.categoryId);
 
@@ -428,6 +435,7 @@ function EntryForm({
       if (keepOpen) {
         setAmount("");
         setNote("");
+        markSaved();
       }
       setError(null);
     } catch (e) {
@@ -476,6 +484,7 @@ function EntryForm({
           aria-invalid={error?.field === "amount" ? true : undefined}
           onChange={(e) => setAmount(e.target.value)}
         />
+        <AmountPreview value={amount} />
         {fieldError("amount")}
       </div>
       <div className="field">
