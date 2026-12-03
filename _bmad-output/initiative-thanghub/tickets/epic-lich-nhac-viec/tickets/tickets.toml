@@ -1,0 +1,23 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án tạo sự kiện và thấy nhắc đúng giờ trong app"
+description = "Chủ dự án tạo sự kiện một lần với giờ và mức nhắc, xem các lần sắp tới, và thấy nhắc hiện trên chuông đúng giờ với Đã xem và Hoãn 10 phút; ReminderService dùng chung dựng ở core."
+verify = "Tạo sự kiện lúc 10:00 nhắc trước 10 phút; đến 09:50 (±1 phút) chuông có chấm và danh sách có nhắc; Hoãn 10 phút thì hiện lại sau 10 phút; Đã xem thì mất chấm."
+covers = ["R1", "R3", "R4", "R5", "R6", "R7"]
+after = ["1.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chủ dự án đặt sự kiện lặp, sửa và xóa sự kiện"
+description = "Chủ dự án đặt sự kiện lặp hằng ngày, tuần, tháng, và sửa hoặc xóa sự kiện thì nhắc chưa đến đổi hoặc bỏ theo."
+verify = "Tạo sự kiện hằng tuần, thấy các lần trong 30 ngày tới; sau khi một nhắc hiện thì nhắc lần kế được lên lịch; sửa giờ thì nhắc chưa đến đổi giờ; xóa thì nhắc biến mất."
+covers = ["R1", "R2", "R3"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
