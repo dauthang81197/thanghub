@@ -1,44 +1,46 @@
 /* ThangHub design tokens — see _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md */
 :root {
   color-scheme: light dark;
-  --canvas: #f7f8fa;
+  --canvas: #f7f5fd;
   --surface: #ffffff;
-  --border: #e3e6eb;
-  --ink: #111827;
-  --ink-muted: #5b6472;
-  --primary: #1d4ed8;
+  --border: #e8e3f6;
+  --ink: #221c38;
+  --ink-muted: #625b7a;
+  --primary: #6d3fd1;
   --primary-fg: #ffffff;
-  --primary-tint: #eaf0ff;
+  --primary-tint: #eee8fd;
   --income: #047857;
   --income-tint: #e8f6ef;
   --expense: #b91c1c;
   --expense-tint: #fdecec;
   --warn: #b45309;
   --warn-tint: #fef3e2;
-  --ring: #1d4ed8;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  --ring: #6d3fd1;
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-full: 99px;
+  --shadow: 0 1px 2px rgba(34, 28, 56, 0.05), 0 6px 20px rgba(34, 28, 56, 0.05);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --sidebar: 232px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #0b0f17;
-    --surface: #131a27;
-    --border: #263044;
-    --ink: #e8ecf3;
-    --ink-muted: #98a2b3;
-    --primary: #7da7ff;
-    --primary-fg: #0b1220;
-    --primary-tint: #1b2740;
+    --canvas: #110e1a;
+    --surface: #1b1727;
+    --border: #312a45;
+    --ink: #eeeaf8;
+    --ink-muted: #a9a1c0;
+    --primary: #b79cff;
+    --primary-fg: #1c1033;
+    --primary-tint: #2a2142;
     --income: #34d399;
     --income-tint: #10291f;
     --expense: #f87171;
     --expense-tint: #33181a;
     --warn: #fbbf24;
     --warn-tint: #33260f;
-    --ring: #7da7ff;
+    --ring: #b79cff;
   }
 }
 
@@ -60,9 +62,9 @@ p { margin: 0 0 8px; }
 .app { display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
 .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
 .logo { display: flex; align-items: center; gap: 10px; padding: 6px 10px 16px; font-weight: 650; font-size: 16px; }
-.logo i { width: 24px; height: 24px; border-radius: 7px; background: var(--primary); display: inline-block; }
+.logo i { width: 24px; height: 24px; border-radius: 9px; background: var(--primary); display: inline-block; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
-.nav a, .nav .soon { display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 36px; border-radius: var(--r-md); font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.nav a, .nav .soon { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 36px; border-radius: var(--r-full); font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
 .nav a[aria-current="page"] { background: var(--primary-tint); color: var(--primary); }
 .nav .soon { color: var(--ink-muted); cursor: default; }
 .tag { margin-left: auto; font-size: 11px; border: 1px solid var(--border); border-radius: 99px; padding: 1px 7px; }
@@ -83,10 +85,10 @@ p { margin: 0 0 8px; }
 .tabs button { all: unset; cursor: pointer; padding: 8px 12px; font-size: 14px; font-weight: 500; color: var(--ink-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button[aria-current="page"] { color: var(--primary); border-color: var(--primary); }
 .tabs button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; box-shadow: var(--shadow); }
 .dashboard { transition: opacity 0.15s; }
 .dashboard.faded { opacity: 0.6; }
-.dashboard > * + * { margin-top: 16px; }
+.dashboard > * + *, .dashboard > .stats { margin-top: 16px; }
 .monthbar { display: flex; align-items: center; gap: 8px; }
 .monthbar h2 { min-width: 140px; text-align: center; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
@@ -100,7 +102,7 @@ p { margin: 0 0 8px; }
 .cats .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .cats .row .money { font-weight: 600; }
 .pct { color: var(--ink-muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
-.track { height: 6px; border-radius: 99px; background: var(--primary-tint); margin-top: 6px; overflow: hidden; }
+.track { height: 8px; border-radius: 99px; background: var(--primary-tint); margin-top: 6px; overflow: hidden; }
 .fill { height: 100%; border-radius: 99px; }
 .fill.expense { background: var(--expense); }
 .fill.income { background: var(--income); }
@@ -150,7 +152,7 @@ p { margin: 0 0 8px; }
 .catrow .inline .input { flex: 1; }
 
 /* Buttons and fields */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: var(--r-md); font: 500 14px var(--font); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); text-decoration: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: var(--r-full); font: 600 14px var(--font); cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); text-decoration: none; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
 .btn.primary:hover { filter: brightness(0.92); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-muted); height: 32px; padding: 0 10px; }
@@ -231,7 +233,7 @@ kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); borde
 }
 
 /* Goals */
-.goals > * + * { margin-top: 16px; }
+.goals > * + *, .goals > .goal-list { margin-top: 16px; }
 .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .goal .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }

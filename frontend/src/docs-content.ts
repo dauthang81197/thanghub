@@ -177,7 +177,7 @@ export const DOCUMENTATION: Section[] = [
     features: [
       {
         title: "Sáng, tối và điện thoại",
-        summary: "Giao diện sáng hoặc tối theo cài đặt máy; trên điện thoại thanh bên thành thanh tab dưới và nút thêm khoản nổi.",
+        summary: "Giao diện tông tím, góc bo tròn, sáng hoặc tối theo cài đặt máy; trên điện thoại thanh bên thành thanh tab dưới và nút thêm khoản nổi.",
         story: "2.4",
       },
     ],
