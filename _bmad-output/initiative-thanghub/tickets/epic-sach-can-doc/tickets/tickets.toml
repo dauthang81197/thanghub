@@ -1,0 +1,11 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án thêm sách, đổi trạng thái, ghi chú và lọc danh sách"
+description = "Chủ dự án thêm sách, đổi trạng thái muốn đọc/đang đọc/đã đọc, ghi chú cho từng sách, và xem một danh sách lọc theo trạng thái và tìm theo tên."
+verify = "Thêm một sách, chuyển nó qua ba trạng thái, ghi chú rồi tải lại trang: sách, trạng thái và ghi chú còn nguyên; lọc theo trạng thái và tìm theo tên cho kết quả đúng."
+covers = ["R1", "R2", "R3", "R4", "R5"]
+after = ["1.1"]
+hitl = false
+risk = "low"
+refine = true
