@@ -1,0 +1,287 @@
+/**
+ * Nội dung trang /documentation: danh sách chức năng của ThangHub.
+ *
+ * QUY ƯỚC: khi làm xong một chức năng, thêm hoặc sửa mục tương ứng ở đây (đổi `status`
+ * từ "soon" sang "done", viết cách dùng). Trang /documentation (DocumentationPage.tsx) đọc thẳng từ file này.
+ */
+export type Feature = {
+  title: string;
+  /** Một hai câu: chức năng này cho chủ dự án làm được gì. */
+  summary: string;
+  /** Các bước hoặc lưu ý cách dùng, mỗi phần tử một dòng. */
+  howTo?: string[];
+  /** Story trong cây ticket đã làm ra nó, ví dụ "2.1". */
+  story?: string;
+};
+
+export type Section = {
+  id: string;
+  title: string;
+  /** done = đã dùng được, soon = đã lên kế hoạch, chưa làm. */
+  status: "done" | "soon";
+  intro?: string;
+  features: Feature[];
+};
+
+export const DOCUMENTATION: Section[] = [
+  {
+    id: "dang-nhap",
+    title: "Đăng nhập và tài khoản",
+    status: "done",
+    intro: "ThangHub là app một người dùng: chỉ tài khoản Google của chủ dự án vào được.",
+    features: [
+      {
+        title: "Đăng nhập bằng Google",
+        summary: "Đăng nhập một lần bằng tài khoản Google; phiên tự làm mới nên không phải đăng nhập lại liên tục.",
+        howTo: [
+          "Mở app, bấm \"Đăng nhập bằng Google\".",
+          "Tài khoản không nằm trong danh sách cho phép sẽ bị từ chối (\"Tài khoản này không được phép truy cập\").",
+        ],
+        story: "1.1",
+      },
+      {
+        title: "Đăng xuất",
+        summary: "Kết thúc phiên trên thiết bị đang dùng.",
+        howTo: ["Máy tính: bấm \"Đăng xuất\" cuối thanh bên.", "Điện thoại: tab \"Tài khoản\", rồi \"Đăng xuất\"."],
+        story: "1.1",
+      },
+    ],
+  },
+  {
+    id: "chi-tieu",
+    title: "Quản lý chi tiêu",
+    status: "done",
+    intro: "Ghi thu chi, xem tổng theo tháng và theo danh mục. Tiền tính bằng VND, ngày theo giờ Việt Nam.",
+    features: [
+      {
+        title: "Ghi một khoản thu hoặc chi",
+        summary: "Ghi loại (Chi hoặc Thu), số tiền, danh mục, ngày và ghi chú.",
+        howTo: [
+          "Bấm \"Thêm khoản\" hoặc phím `n` (khi không đang gõ).",
+          "Nhập số tiền (dưới ô hiện số đã tách hàng nghìn), chọn danh mục; để trống ngày là hôm nay.",
+          "Đã nhập dở mà bấm ra ngoài hộp hoặc `Esc` thì app hỏi lại trước khi bỏ.",
+          "\"Ghi khoản\" để lưu và đóng; \"Lưu và thêm tiếp\" để ghi khoản kế mà không đóng hộp.",
+        ],
+        story: "2.1",
+      },
+      {
+        title: "Dashboard theo tháng",
+        summary: "Tổng thu, tổng chi, chênh lệch, tổng theo danh mục (tách thu và chi) và danh sách khoản của tháng.",
+        howTo: [
+          "Mở app là thấy tháng hiện tại; dùng ‹ › (hoặc phím mũi tên khi thanh tháng đang được chọn) để đổi tháng.",
+          "Thanh dưới mỗi danh mục cho biết phần trăm trong tổng cùng loại.",
+        ],
+        story: "2.2",
+      },
+      {
+        title: "Sửa và xóa khoản",
+        summary: "Sửa số tiền, danh mục, ngày, ghi chú của khoản đã ghi; xóa khoản ghi nhầm.",
+        howTo: [
+          "Trên dòng khoản, bấm \"Sửa\" để mở hộp sửa.",
+          "\"Xóa\" cần xác nhận và không khôi phục được; tổng của tháng tự đúng lại.",
+        ],
+        story: "2.3",
+      },
+      {
+        title: "Quản lý danh mục",
+        summary: "Tự tạo danh mục từ đầu (không có sẵn), đổi tên và lưu trữ.",
+        howTo: [
+          "Tab \"Danh mục\": nhập tên rồi \"Tạo danh mục\".",
+          "Đổi tên: khoản cũ và dashboard hiện tên mới.",
+          "Lưu trữ: không còn trong lựa chọn khi ghi khoản mới, nhưng khoản cũ vẫn giữ và vẫn tính tổng. \"Bỏ lưu trữ\" để dùng lại. Danh mục không xóa được.",
+        ],
+        story: "2.3",
+      },
+    ],
+  },
+  {
+    id: "ngan-sach",
+    title: "Ngân sách và cảnh báo",
+    status: "done",
+    intro: "Đặt mức chi cho cả tháng hoặc từng danh mục, và được báo khi sắp chạm hoặc vượt. Cảnh báo chỉ hiện trong app.",
+    features: [
+      {
+        title: "Đặt ngân sách tháng và theo danh mục",
+        summary: "Một mức cho cả tháng và, nếu muốn, mức riêng cho từng danh mục. Dashboard cho thấy đã chi, còn lại hoặc vượt bao nhiêu, kèm thanh và phần trăm.",
+        howTo: [
+          "Trên tab Tổng quan, thẻ \"Ngân sách\": bấm \"Đặt ngân sách\" (hoặc \"Sửa ngân sách\").",
+          "Điền mức cho cả tháng và/hoặc từng danh mục; để trống ô nào là không đặt (hoặc bỏ mức đã đặt).",
+          "Mức áp dụng từ tháng đang xem trở đi; các tháng trước giữ mức cũ.",
+          "Danh mục đã lưu trữ vẫn giữ mức của nó và hiện cuối danh sách.",
+        ],
+        story: "6.1",
+      },
+      {
+        title: "Cảnh báo sắp chạm và vượt ngân sách",
+        summary: "Khi chi đạt 80% mức thì báo \"Sắp chạm\"; đạt 100% thì báo \"Vượt\" kèm số tiền vượt. Cảnh báo tính lại mỗi lần mở app, nên sửa hoặc xóa khoản làm chi giảm thì cảnh báo tự biến mất.",
+        howTo: [
+          "Băng cảnh báo hiện đầu tab Tổng quan của tháng hiện tại; tháng cũ chỉ có mức dùng, không có cảnh báo.",
+          "Bấm \"Ẩn\" để tắt một cảnh báo: mức dùng vẫn hiện; cảnh báo hiện lại khi lên mức kế (từ sắp chạm lên vượt) hoặc sang tháng mới.",
+          "Mục \"Chi tiêu\" trên thanh điều hướng có chấm đỏ khi còn cảnh báo chưa ẩn.",
+        ],
+        story: "6.1",
+      },
+      {
+        title: "Dự báo chi cuối tháng",
+        summary: "Từ ngày thứ 5 của tháng, thẻ Ngân sách hiện dự báo chi cuối tháng theo nhịp chi đến nay (chi đến nay chia số ngày đã qua, nhân số ngày của tháng). Nếu đã đặt ngân sách cả tháng và dự báo vượt thì có thêm dòng \"Dự báo vượt ngân sách\" kèm số tiền.",
+        howTo: ["Chỉ có cho tháng hiện tại; chưa đặt ngân sách thì chỉ hiện dự báo."],
+        story: "6.2",
+      },
+      {
+        title: "Nhắc ghi chi tiêu",
+        summary: "Đã từng ghi khoản nhưng 2 ngày liền (giờ Việt Nam) chưa ghi thêm thì đầu tab Tổng quan có băng nhắc kèm nút \"Thêm khoản\". Ghi một khoản là băng biến mất.",
+        howTo: ["Tính theo lúc bạn ghi, không phải ngày của khoản; không nhắc khi chưa từng ghi khoản nào."],
+        story: "6.2",
+      },
+      {
+        title: "Cảnh báo chi bất thường",
+        summary: "Khi chi của một danh mục trong tháng này vượt 1,5 lần mức trung bình tháng của 3 tháng liền trước, băng cảnh báo hiện \"<danh mục> cao bất thường: số đã chi, thường khoảng mức trung bình\".",
+        howTo: [
+          "Chỉ tính khi cả 3 tháng liền trước đều có chi cho danh mục đó; thiếu một tháng thì không báo. Đúng 1,5 lần thì chưa báo.",
+          "Chỉ có cho tháng hiện tại. Bấm \"Ẩn\" để tắt đến hết tháng.",
+        ],
+        story: "6.4",
+      },
+    ],
+  },
+  {
+    id: "muc-tieu",
+    title: "Mục tiêu",
+    status: "done",
+    intro: "Mục tiêu tiết kiệm do bạn tự ghi số đã dành, và mục tiêu thu nhập theo tháng. Tiền đã dành là ghi chép riêng, không tính vào tổng thu chi của tháng.",
+    features: [
+      {
+        title: "Mục tiêu tiết kiệm",
+        summary: "Tạo mục tiêu (tên, số tiền cần đạt, hạn tùy chọn), thêm số tiền đã dành và xem tiến độ: đã dành / mục tiêu, phần trăm, còn thiếu bao nhiêu. Đạt hoặc vượt thì hiện \"Hoàn thành\"; phần trăm là số thật nên có thể trên 100%.",
+        howTo: [
+          "Tab \"Mục tiêu\" rồi \"Tạo mục tiêu\".",
+          "\"Thêm tiền đã dành\" để ghi một khoản; sửa hoặc xóa từng khoản ngay dưới mục tiêu (xóa cần xác nhận).",
+          "\"Sửa mục tiêu\" đổi tên, số tiền, hạn. \"Xóa mục tiêu\" cần xác nhận, xóa luôn các khoản đã dành và không khôi phục được.",
+        ],
+        story: "6.3",
+      },
+      {
+        title: "Mục tiêu thu nhập tháng",
+        summary: "Đặt mức thu mong muốn; dashboard hiện \"Thu X / Y (phần trăm)\" và còn thiếu bao nhiêu.",
+        howTo: [
+          "Trên tab Tổng quan, thẻ \"Mục tiêu thu nhập\": \"Đặt mục tiêu thu\".",
+          "Mức áp dụng từ tháng đang xem trở đi; để trống rồi lưu là bỏ mục tiêu.",
+        ],
+        story: "6.3",
+      },
+    ],
+  },
+  {
+    id: "giao-dien",
+    title: "Giao diện",
+    status: "done",
+    features: [
+      {
+        title: "Sáng, tối và điện thoại",
+        summary: "Giao diện tông tím, góc bo tròn, sáng hoặc tối theo cài đặt máy; trên điện thoại thanh bên thành thanh tab dưới và nút thêm khoản nổi.",
+        story: "2.4",
+      },
+    ],
+  },
+  {
+    id: "sach",
+    title: "Sách cần đọc",
+    status: "done",
+    intro: "Danh sách sách muốn đọc, đang đọc và đã đọc, mỗi sách có loại và một ô ghi chú.",
+    features: [
+      {
+        title: "Thêm sách",
+        summary: "Ghi tên sách, tác giả (không bắt buộc) và trạng thái.",
+        howTo: [
+          "Mở mục \"Sách\", bấm \"Thêm sách\".",
+          "Nhập tên; chọn Muốn đọc, Đang đọc hoặc Đã đọc (mặc định là Muốn đọc). Hai sách cùng tên vẫn được lưu.",
+        ],
+        story: "3.1",
+      },
+      {
+        title: "Đổi trạng thái và ghi chú",
+        summary: "Chuyển sách giữa ba trạng thái và giữ một ô ghi chú cho mỗi sách.",
+        howTo: [
+          "Đổi trạng thái ngay trong danh sách, theo bất kỳ chiều nào.",
+          "Bấm \"Ghi chú\" để viết hoặc sửa; xóa trắng thì sách không còn ghi chú.",
+        ],
+        story: "3.1",
+      },
+      {
+        title: "Phân loại",
+        summary: "Gắn cho mỗi sách một loại, ví dụ Piano hoặc Technical, rồi lọc theo loại.",
+        howTo: [
+          "Khi thêm hoặc sửa sách, gõ vào ô \"Loại\" hoặc chọn từ gợi ý; để trống thì sách chưa phân loại. Gõ khác chữ hoa, chữ thường vẫn tính là cùng một loại.",
+          "Chọn ở ô \"Lọc theo loại\", dùng cùng với trạng thái và ô tìm. Loại không còn sách nào thì tự biến mất.",
+          "Chưa đổi tên được một loại cho nhiều sách cùng lúc; sửa từng cuốn. Riêng muốn đổi chữ hoa, chữ thường của loại nhiều cuốn đang dùng thì phải xóa loại ở các cuốn khác trước, sửa một cuốn, rồi gắn lại.",
+        ],
+      },
+      {
+        title: "Lọc, tìm, sửa và xóa",
+        summary: "Lọc theo trạng thái, tìm theo tên, sửa tên và tác giả, xóa sách.",
+        howTo: [
+          "Chọn Tất cả, Muốn đọc, Đang đọc hoặc Đã đọc; gõ vào ô \"Tìm theo tên\" (không phân biệt hoa thường), kết hợp được cả hai.",
+          "Xóa có bước xác nhận và xóa hẳn, không khôi phục được.",
+        ],
+        story: "3.1",
+      },
+    ],
+  },
+  {
+    id: "lich",
+    title: "Lịch và nhắc việc",
+    status: "done",
+    intro: "Đặt sự kiện theo giờ Việt Nam và được nhắc ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
+    features: [
+      {
+        title: "Thêm sự kiện",
+        summary: "Ghi tên, ngày, giờ, mức nhắc và ghi chú; xem các sự kiện trong 30 ngày tới theo từng ngày.",
+        howTo: [
+          "Mở mục \"Lịch\", bấm \"Thêm sự kiện\".",
+          "Chọn nhắc đúng giờ, trước 10 phút, 30 phút, 1 giờ hoặc 1 ngày. Với sự kiện một lần, giờ nhắc đã qua thì vẫn lưu nhưng không nhắc; sự kiện lặp thì nhắc từ lần kế.",
+        ],
+        story: "4.1",
+      },
+      {
+        title: "Sự kiện lặp",
+        summary: "Đặt một lần cho lịch lặp hằng ngày, hằng tuần hoặc hằng tháng; mỗi lần được nhắc riêng.",
+        howTo: [
+          "Khi thêm sự kiện, chọn kiểu ở ô \"Lặp\"; ngày đã chọn là ngày bắt đầu.",
+          "Hằng tháng vào ngày 29, 30 hoặc 31 thì tháng ngắn hơn lấy ngày cuối tháng.",
+          "Chưa chọn được thứ trong tuần hay ngày kết thúc lặp.",
+        ],
+        story: "4.2",
+      },
+      {
+        title: "Sửa và xóa sự kiện",
+        summary: "Sửa hoặc xóa ngay trên danh sách; với sự kiện lặp, thay đổi áp cho cả chuỗi.",
+        howTo: [
+          "Bấm \"Sửa\" ở một dòng, đổi rồi \"Lưu thay đổi\". Bấm \"Xóa\" rồi \"Xác nhận xóa\" để bỏ.",
+          "Xóa, hoặc đổi ngày, giờ, mức nhắc, kiểu lặp, thì nhắc chưa đến và nhắc đang hoãn của sự kiện bị bỏ. Chỉ đổi tên hay ghi chú thì giữ.",
+          "Nhắc đang hiện trên chuông vẫn còn tới khi bạn bấm \"Đã xem\".",
+        ],
+        story: "4.2",
+      },
+      {
+        title: "Chuông nhắc việc",
+        summary: "Đến giờ, nút \"Nhắc việc\" ở đầu trang có chấm và số nhắc chưa xem, thường trong vòng một phút.",
+        howTo: [
+          "Bấm \"Nhắc việc\" để mở danh sách.",
+          "\"Đã xem\" để bỏ nhắc; \"Hoãn 10 phút\" để được nhắc lại.",
+          "Chỉ nhắc khi đang mở app; chưa gửi email hay thông báo của trình duyệt.",
+          "Số liệu nhắc đúng giờ đo lúc máy chủ cho nhắc hiện, không đo lúc bạn nhìn thấy.",
+        ],
+        story: "4.1",
+      },
+    ],
+  },
+  {
+    id: "sap-co",
+    title: "Các chuyên mục khác",
+    status: "soon",
+    intro: "Đã có trong kế hoạch, chưa làm.",
+    features: [
+      { title: "Task kiểu Notion", summary: "Trang, khối nội dung, database có view bảng và board." },
+    ],
+  },
+];

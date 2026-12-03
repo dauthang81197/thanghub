@@ -25,7 +25,7 @@ updated: 2026-12-02
 | Chi tiêu · Danh mục | Tab "Danh mục" trong Chi tiêu | Tạo, đổi tên, lưu trữ, bỏ lưu trữ danh mục |
 | Ghi hoặc sửa khoản | Nút "Thêm khoản" hoặc "Sửa" ở một dòng | Hộp thoại (máy tính) hoặc ngăn kéo dưới (điện thoại) |
 | Tài khoản | Menu cuối thanh bên (máy tính) hoặc mục cuối thanh tab (điện thoại) | Email đang đăng nhập, Đăng xuất |
-| Sách | Mục "Sách" trên thanh điều hướng | Danh sách sách cần đọc |
+| Sách | Mục "Sách" trên thanh điều hướng | Danh sách sách cần đọc; mỗi sách tối đa một loại gõ tự do (gợi ý loại đã dùng), nhãn loại trên dòng, ô "Lọc theo loại" chỉ hiện khi đã có loại, có mục "Chưa phân loại" |
 | Lịch | Mục "Lịch" trên thanh điều hướng | Sự kiện trong 30 ngày tới theo ngày; thêm (một lần hoặc lặp), sửa, xóa có xác nhận trong dòng |
 | Chuông "Nhắc việc" | Đầu mọi trang sau đăng nhập | Nhắc chưa xem, mỗi nhắc có "Đã xem" và "Hoãn 10 phút"; Esc hoặc bấm ra ngoài thì đóng |
 | Task | Mục xám "Sắp có" trên thanh điều hướng | Chỗ giữ cho epic sau; chưa bấm được |

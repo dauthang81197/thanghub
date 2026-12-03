@@ -26,25 +26,31 @@ public class Book {
     @Column(columnDefinition = "text")
     private String note;
 
+    /** Free text the owner types; the list of categories is whatever the books carry. */
+    @Column(length = 50)
+    private String category;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     protected Book() {}
 
-    Book(UUID id, String title, String author, String status, String note, Instant createdAt) {
+    Book(UUID id, String title, String author, String status, String note, String category, Instant createdAt) {
         this.id = id;
         this.title = title;
         this.author = author;
         this.status = status;
         this.note = note;
+        this.category = category;
         this.createdAt = createdAt;
     }
 
-    void update(String title, String author, String status, String note) {
+    void update(String title, String author, String status, String note, String category) {
         this.title = title;
         this.author = author;
         this.status = status;
         this.note = note;
+        this.category = category;
     }
 
     UUID getId() { return id; }
@@ -52,5 +58,6 @@ public class Book {
     String getAuthor() { return author; }
     String getStatus() { return status; }
     String getNote() { return note; }
+    String getCategory() { return category; }
     Instant getCreatedAt() { return createdAt; }
 }

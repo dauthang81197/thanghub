@@ -17,11 +17,12 @@ class BookService {
     private static final int MAX_TITLE = 300;
     private static final int MAX_AUTHOR = 200;
     private static final int MAX_NOTE = 5000;
+    private static final int MAX_CATEGORY = 50;
 
     /** Every field is text so a wrong one is reported by name. */
-    record Draft(String title, String author, String status, String note) {}
+    record Draft(String title, String author, String status, String note, String category) {}
 
-    private record Parsed(String title, String author, String status, String note) {}
+    private record Parsed(String title, String author, String status, String note, String category) {}
 
     private final BookRepository books;
     private final Clock clock;
@@ -33,14 +34,16 @@ class BookService {
 
     Book create(Draft draft) {
         Parsed p = parse(draft);
-        return books.save(new Book(UuidV7.next(), p.title(), p.author(), p.status(), p.note(), Instant.now(clock)));
+        UUID id = UuidV7.next();
+        return books.save(new Book(
+                id, p.title(), p.author(), p.status(), p.note(), spelledAsElsewhere(p.category(), id), Instant.now(clock)));
     }
 
     @Transactional
     Book update(UUID id, Draft draft) {
         Book book = require(id);
         Parsed p = parse(draft);
-        book.update(p.title(), p.author(), p.status(), p.note());
+        book.update(p.title(), p.author(), p.status(), p.note(), spelledAsElsewhere(p.category(), id));
         return books.save(book);
     }
 
@@ -68,6 +71,16 @@ class BookService {
         return books.findById(id).orElseThrow(() -> ApiProblem.notFound("Sách không còn tồn tại"));
     }
 
+    /** Another book's spelling wins, so "piano" and "Piano" never become two categories. */
+    private String spelledAsElsewhere(String category, UUID self) {
+        if (category == null) {
+            return null;
+        }
+        return books.findFirstByCategoryIgnoreCaseAndIdNotOrderByCreatedAtAsc(category, self)
+                .map(Book::getCategory)
+                .orElse(category);
+    }
+
     private static Parsed parse(Draft draft) {
         String title = draft.title() == null ? "" : draft.title().trim();
         if (title.isEmpty()) {
@@ -88,7 +101,11 @@ class BookService {
         if (note != null && note.length() > MAX_NOTE) {
             throw ApiProblem.badRequest("note", "Ghi chú tối đa " + MAX_NOTE + " ký tự");
         }
-        return new Parsed(title, author, status, note);
+        String category = blankToNull(draft.category() == null ? null : draft.category().replaceAll("(?U)\\s+", " "));
+        if (category != null && category.length() > MAX_CATEGORY) {
+            throw ApiProblem.badRequest("category", "Loại sách tối đa " + MAX_CATEGORY + " ký tự");
+        }
+        return new Parsed(title, author, status, note, category);
     }
 
     private static String blankToNull(String s) {

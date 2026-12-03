@@ -1,0 +1,16 @@
+.booklist { list-style: none; margin: 0; padding: 0; }
+.bookrow { display: grid; grid-template-columns: 1fr 140px auto; gap: 12px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.bookrow:last-child { border-bottom: 0; }
+.book-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.book-author { color: var(--ink-muted); font-size: 13px; }
+.book-note { margin: 4px 0 0; color: var(--ink-muted); font-size: 13px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bookrow .acts { display: flex; align-items: center; gap: 2px; }
+.book-status { margin: 0; }
+.book-filters { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.book-filters .field { flex: 1 1 220px; max-width: 360px; min-width: 0; }
+.badge.category { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 719px) {
+  .bookrow { grid-template-columns: 1fr; }
+  .bookrow .acts { flex-wrap: wrap; }
+  .book-filters .field { max-width: none; }
+}

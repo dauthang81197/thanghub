@@ -169,6 +169,54 @@ class BookIntegrationTest {
         list("?status=nope").andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("status"));
     }
 
+    private String addWithCategory(String title, String category) throws Exception {
+        String body = add("{\"title\":\"" + title + "\",\"category\":\"" + category + "\"}")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    private ResultActions setCategory(String id, String title, String category) throws Exception {
+        return send(put("/api/v1/book/books/" + id),
+                "{\"title\":\"" + title + "\",\"status\":\"want\",\"category\":\"" + category + "\"}");
+    }
+
+    @Test
+    void keepsACategoryWithTidiedSpaces() throws Exception {
+        addWithCategory("Hanon", "  Sách   piano ");
+        list("").andExpect(jsonPath("$[0].category").value("Sách piano"));
+    }
+
+    @Test
+    void leavesABookWithoutACategoryWhenBlank() throws Exception {
+        String id = addWithCategory("Hanon", "   ");
+        list("").andExpect(jsonPath("$[0].category").doesNotExist());
+        setCategory(id, "Hanon", "Piano").andExpect(jsonPath("$.category").value("Piano"));
+        setCategory(id, "Hanon", "").andExpect(status().isOk()).andExpect(jsonPath("$.category").doesNotExist());
+    }
+
+    @Test
+    void reusesTheSpellingAnotherBookAlreadyHas() throws Exception {
+        addWithCategory("Hanon", "Kỹ thuật");
+        add("{\"title\":\"Czerny\",\"category\":\"KỸ THUẬT\"}").andExpect(jsonPath("$.category").value("Kỹ thuật"));
+        String id = addBook("Dune", "want");
+        setCategory(id, "Dune", "kỹ thuật").andExpect(jsonPath("$.category").value("Kỹ thuật"));
+    }
+
+    @Test
+    void letsTheOnlyBookOfACategoryChangeItsCapitals() throws Exception {
+        String id = addWithCategory("Hanon", "piano");
+        setCategory(id, "Hanon", "Piano").andExpect(jsonPath("$.category").value("Piano"));
+        list("").andExpect(jsonPath("$[0].category").value("Piano"));
+    }
+
+    @Test
+    void rejectsATooLongCategoryAndChangesNothing() throws Exception {
+        String id = addWithCategory("Hanon", "a".repeat(50));
+        setCategory(id, "Khác", "a".repeat(51)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("category"));
+        list("").andExpect(jsonPath("$[0].title").value("Hanon")).andExpect(jsonPath("$[0].category").value("a".repeat(50)));
+    }
+
     @Test
     void listsNewestFirst() throws Exception {
         addBook("Cũ", "want");

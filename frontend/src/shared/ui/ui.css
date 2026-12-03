@@ -1,0 +1,39 @@
+.card { padding: 16px; box-shadow: 0 1px 2px rgba(34, 28, 56, 0.05), 0 6px 20px rgba(34, 28, 56, 0.05); }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 6px 10px 16px; font-weight: 650; font-size: 16px; }
+.logo i { width: 24px; height: 24px; border-radius: 9px; background: var(--primary); display: inline-block; }
+.banner { margin: 0 0 16px; }
+.empty { text-align: center; padding: 40px 16px; }
+.empty p { color: var(--ink-muted); margin-bottom: 16px; }
+.skel.tall { margin-top: 16px; }
+
+.field { margin-bottom: 14px; }
+.err { color: var(--expense); font-size: 13px; margin: 6px 0 0; }
+.foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tabs button { border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--ink-muted); font-weight: 500; }
+.tabs button[aria-current="page"] { color: var(--primary); border-color: var(--primary); }
+
+.badge { display: inline-block; font-size: 12px; font-weight: 500; border-radius: 99px; padding: 2px 9px; text-align: center; }
+.badge.income { background: var(--income-tint); color: var(--income); }
+.badge.expense { background: var(--expense-tint); color: var(--expense); }
+.badge.muted { background: var(--primary-tint); color: var(--ink-muted); }
+
+.track { height: 8px; border-radius: 99px; margin-top: 6px; background: var(--primary-tint); }
+
+.dialog-title { padding: 0; margin: 0 0 16px; font-size: 18px; font-weight: 600; }
+.discard { margin-top: 16px; }
+.discard-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.confirm-question { font-size: 13px; color: var(--ink-muted); margin-right: 6px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--canvas); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 1400; }
+
+@media (max-width: 719px) {
+  .tabs button { height: 44px; }
+  /* The page's main action floats above the bottom bar. */
+  .add { position: fixed; right: 16px; bottom: 72px; width: 56px; height: 56px; border-radius: 99px; padding: 0; font-size: 28px; z-index: 31; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+  .add .add-label { display: none; }
+  .toast { bottom: 80px; }
+}
+
+.segmented-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }

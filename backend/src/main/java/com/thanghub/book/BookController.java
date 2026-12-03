@@ -18,9 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/book/books")
 class BookController {
-    record BookBody(String title, String author, String status, String note) {}
+    record BookBody(String title, String author, String status, String note, String category) {}
 
-    record BookView(UUID id, String title, String author, String status, String note, Instant createdAt) {}
+    record BookView(
+            UUID id, String title, String author, String status, String note, String category, Instant createdAt) {}
 
     private final BookService service;
 
@@ -51,10 +52,11 @@ class BookController {
     }
 
     private static BookService.Draft draft(BookBody b) {
-        return new BookService.Draft(b.title(), b.author(), b.status(), b.note());
+        return new BookService.Draft(b.title(), b.author(), b.status(), b.note(), b.category());
     }
 
     private static BookView view(Book b) {
-        return new BookView(b.getId(), b.getTitle(), b.getAuthor(), b.getStatus(), b.getNote(), b.getCreatedAt());
+        return new BookView(b.getId(), b.getTitle(), b.getAuthor(), b.getStatus(), b.getNote(), b.getCategory(),
+                b.getCreatedAt());
     }
 }

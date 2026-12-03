@@ -1,0 +1,18 @@
+/* Typography and utilities shared by every feature. Colours come from tokens.ts. */
+h1 { font-size: 28px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+h2 { font-size: 18px; line-height: 1.3; font-weight: 600; margin: 0; }
+h3 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+p { margin: 0 0 8px; }
+.muted, .hint { color: var(--ink-muted); }
+.hint { font-size: 12px; margin: 6px 0 0; }
+.money { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.money input { font-variant-numeric: tabular-nums; }
+.income { color: var(--income); }
+.expense { color: var(--expense); }
+.zero { color: var(--ink-muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--expense); margin-left: auto; display: inline-block; }
+.wide { grid-column: 1 / -1; }
+@media (max-width: 719px) {
+  h1 { font-size: 22px; }
+}

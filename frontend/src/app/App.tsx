@@ -1,0 +1,63 @@
+import { useState } from "react";
+import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, useSession } from "../features/auth";
+import { BooksPage } from "../features/books";
+import { CalendarPage } from "../features/calendar";
+import { DocumentationPage } from "../features/documentation";
+import { ExpensePage } from "../features/expense";
+import { ReminderBell } from "../features/reminders";
+import { Button, ErrorBanner } from "../shared/ui";
+import { AppLayout } from "./layout/AppLayout";
+import { PATHS, type Section, useSection } from "./routing";
+
+export default function App() {
+  const { session, signOut, logoutFailed, retry } = useSession();
+
+  if (session.kind === "loading") return <LoadingScreen />;
+  if (session.kind === "unreachable") return <UnreachableScreen onRetry={retry} />;
+  if (session.kind === "signed-out") return <SignInScreen expired={session.expired} />;
+  return <SignedInApp me={session.me} onSignOut={() => void signOut()} logoutFailed={logoutFailed} />;
+}
+
+function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () => void; logoutFailed: boolean }) {
+  const [section, navigate] = useSection();
+  // Budget alerts not hidden yet; the app keeps the count so the nav can show a dot.
+  const [alertCount, setAlertCount] = useState(0);
+
+  return (
+    <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell />}>
+      {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
+      {page(section)}
+    </AppLayout>
+  );
+
+  function page(current: Section) {
+    switch (current) {
+      case "documentation":
+        return <DocumentationPage />;
+      case "books":
+        return <BooksPage />;
+      case "calendar":
+        return <CalendarPage />;
+      case "account":
+        return (
+          <AccountPage
+            me={me}
+            onSignOut={onSignOut}
+            links={
+              <Button
+                href={PATHS.documentation}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("documentation");
+                }}
+              >
+                Tài liệu
+              </Button>
+            }
+          />
+        );
+      default:
+        return <ExpensePage tab={current} onTab={navigate} onAlerts={setAlertCount} />;
+    }
+  }
+}

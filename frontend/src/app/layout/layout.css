@@ -1,0 +1,25 @@
+.app { --sidebar: 232px; display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a, .nav .soon { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 36px; border-radius: 99px; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.nav a[aria-current="page"] { background: var(--primary-tint); color: var(--primary); }
+.nav .soon { color: var(--ink-muted); cursor: default; }
+.tag { margin-left: auto; font-size: 11px; border: 1px solid var(--border); border-radius: 99px; padding: 1px 7px; }
+.grow { flex: 1; }
+.account { border-top: 1px solid var(--border); padding: 12px 10px 0; font-size: 13px; color: var(--ink-muted); display: flex; flex-direction: column; gap: 2px; }
+.account strong { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.account button { align-self: flex-start; margin-top: 6px; padding: 0 8px; }
+.main { padding: 28px 32px 48px; width: 100%; max-width: 1024px; margin: 0 auto; min-width: 0; }
+.topbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.tabbar { display: none; }
+
+@media (max-width: 719px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  /* Room under the last row for the floating add button (72px up + 56px tall). */
+  .main { padding: 16px 16px 144px; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 30; }
+  .tabbar a { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--ink-muted); text-decoration: none; min-height: 56px; display: flex; align-items: center; justify-content: center; }
+  .tabbar a[aria-current="page"] { color: var(--primary); font-weight: 600; }
+  .tabbar .dot { margin-left: 6px; }
+}

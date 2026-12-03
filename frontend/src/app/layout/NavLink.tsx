@@ -1,0 +1,23 @@
+import type { NavItem } from "../navigation";
+import type { Section } from "../routing";
+
+export function NavLink({ item, section, alertCount, onNavigate }: { item: NavItem; section: Section; alertCount: number; onNavigate: (s: Section) => void }) {
+  return (
+    <a
+      href={item.href}
+      aria-current={item.covers.includes(section) ? "page" : undefined}
+      onClick={(e) => {
+        e.preventDefault();
+        onNavigate(item.section);
+      }}
+    >
+      {item.label}
+      {item.showsAlerts && alertCount > 0 && (
+        <>
+          <span className="dot" aria-hidden="true" />
+          <span className="sr">{alertCount} cảnh báo ngân sách</span>
+        </>
+      )}
+    </a>
+  );
+}

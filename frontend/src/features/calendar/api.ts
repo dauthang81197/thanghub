@@ -1,0 +1,24 @@
+import { jsonInit, requestJson, requestVoid } from "../../shared/api";
+
+export type Repeat = "none" | "daily" | "weekly" | "monthly";
+export type CalendarEvent = {
+  id: string;
+  title: string;
+  /** Vietnam local date (YYYY-MM-DD) and time (HH:mm) of this time it happens. */
+  date: string;
+  time: string;
+  startsAt: string;
+  note: string | null;
+  lead: number;
+  repeat: Repeat;
+  /** First date of the series; equals {@link date} for a one-off. */
+  startDate: string;
+};
+export type EventInput = { title: string; date: string; time: string; note: string; lead: string; repeat: Repeat };
+
+const url = "/api/v1/calendar/events";
+
+export const listUpcoming = () => requestJson<CalendarEvent[]>(url);
+export const createEvent = (event: EventInput) => requestJson<CalendarEvent>(url, jsonInit("POST", event));
+export const updateEvent = (id: string, event: EventInput) => requestJson<CalendarEvent>(`${url}/${id}`, jsonInit("PUT", event));
+export const deleteEvent = (id: string) => requestVoid(`${url}/${id}`, { method: "DELETE" });
