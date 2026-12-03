@@ -98,6 +98,17 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- The reminder scan stays off in tests: Spring keeps contexts cached after their database
+               containers stop, and a scan against one holds the JVM open at exit. -->
+          <systemPropertyVariables>
+            <app.reminders.initial-delay-ms>86400000</app.reminders.initial-delay-ms>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

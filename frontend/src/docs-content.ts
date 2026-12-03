@@ -219,13 +219,39 @@ export const DOCUMENTATION: Section[] = [
     ],
   },
   {
+    id: "lich",
+    title: "Lịch và nhắc việc",
+    status: "done",
+    intro: "Đặt sự kiện theo giờ Việt Nam và được nhắc ngay trong app. Sự kiện lặp, sửa và xóa chưa có.",
+    features: [
+      {
+        title: "Thêm sự kiện",
+        summary: "Ghi tên, ngày, giờ, mức nhắc và ghi chú; xem các sự kiện trong 30 ngày tới theo từng ngày.",
+        howTo: [
+          "Mở mục \"Lịch\", bấm \"Thêm sự kiện\".",
+          "Chọn nhắc đúng giờ, trước 10 phút, 30 phút, 1 giờ hoặc 1 ngày. Giờ nhắc đã qua thì sự kiện vẫn lưu nhưng không nhắc.",
+        ],
+        story: "4.1",
+      },
+      {
+        title: "Chuông nhắc việc",
+        summary: "Đến giờ, nút \"Nhắc việc\" ở đầu trang có chấm và số nhắc chưa xem, thường trong vòng một phút.",
+        howTo: [
+          "Bấm \"Nhắc việc\" để mở danh sách.",
+          "\"Đã xem\" để bỏ nhắc; \"Hoãn 10 phút\" để được nhắc lại.",
+          "Chỉ nhắc khi đang mở app; chưa gửi email hay thông báo của trình duyệt.",
+        ],
+        story: "4.1",
+      },
+    ],
+  },
+  {
     id: "sap-co",
     title: "Các chuyên mục khác",
     status: "soon",
     intro: "Đã có trong kế hoạch, chưa làm.",
     features: [
       { title: "Task kiểu Notion", summary: "Trang, khối nội dung, database có view bảng và board." },
-      { title: "Lịch và nhắc việc", summary: "Sự kiện lặp và nhắc đúng giờ trong app." },
     ],
   },
 ];

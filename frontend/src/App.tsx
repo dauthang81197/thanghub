@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import BooksPage from "./BooksPage";
+import CalendarPage from "./CalendarPage";
 import Documentation from "./Documentation";
 import ExpensePage, { type ExpenseTab } from "./ExpensePage";
+import ReminderBell from "./ReminderBell";
 import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
 
 type View = { kind: "loading" } | { kind: "unreachable" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
-type Section = ExpenseTab | "account" | "documentation" | "books";
+type Section = ExpenseTab | "account" | "documentation" | "books" | "calendar";
 
 const DOCS_PATH = "/documentation";
 const BOOKS_PATH = "/books";
-const PATHS: Partial<Record<Section, string>> = { documentation: DOCS_PATH, books: BOOKS_PATH };
+const CALENDAR_PATH = "/calendar";
+const PATHS: Partial<Record<Section, string>> = { documentation: DOCS_PATH, books: BOOKS_PATH, calendar: CALENDAR_PATH };
 const sectionOfPath = (path: string): Section =>
-  path === DOCS_PATH ? "documentation" : path === BOOKS_PATH ? "books" : "overview";
+  (Object.keys(PATHS) as Section[]).find((s) => PATHS[s] === path) ?? "overview";
 
 export default function App() {
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -152,7 +155,17 @@ export default function App() {
           >
             Sách
           </a>
-          {["Task", "Lịch"].map((name) => (
+          <a
+            href={CALENDAR_PATH}
+            aria-current={section === "calendar" ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              setSection("calendar");
+            }}
+          >
+            Lịch
+          </a>
+          {["Task"].map((name) => (
             <span key={name} className="soon" aria-disabled="true">
               {name} <span className="tag">Sắp có</span>
             </span>
@@ -174,10 +187,15 @@ export default function App() {
             Đăng xuất không thành công, hãy thử lại.
           </p>
         )}
+        <div className="topbar">
+          <ReminderBell />
+        </div>
         {section === "documentation" ? (
           <Documentation />
         ) : section === "books" ? (
           <BooksPage />
+        ) : section === "calendar" ? (
+          <CalendarPage />
         ) : section === "account" ? (
           <section>
             <h1>Tài khoản</h1>
@@ -250,6 +268,16 @@ export default function App() {
           }}
         >
           Sách
+        </a>
+        <a
+          href={CALENDAR_PATH}
+          aria-current={section === "calendar" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("calendar");
+          }}
+        >
+          Lịch
         </a>
         <a
           href="#tai-khoan"

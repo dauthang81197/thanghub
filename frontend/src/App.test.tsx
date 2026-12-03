@@ -158,4 +158,19 @@ describe("budget alert dot", () => {
     expect(window.location.pathname).toBe("/books");
     window.history.pushState({}, "", "/");
   });
+
+  it("opens the calendar from the nav, with the reminder bell on every page", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    expect(await screen.findByRole("button", { name: /Nhắc việc/ })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("link", { name: "Lịch" })[0]);
+    expect(await screen.findByRole("heading", { name: "Lịch" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/calendar");
+    expect(screen.getByRole("button", { name: /Nhắc việc/ })).toBeInTheDocument();
+    window.history.pushState({}, "", "/");
+  });
 });

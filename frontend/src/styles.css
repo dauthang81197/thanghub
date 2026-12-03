@@ -272,3 +272,25 @@ kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); borde
   .bookrow .acts { flex-wrap: wrap; }
   .books .field { max-width: none; }
 }
+
+/* Calendar and reminders */
+.topbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.bell { position: relative; }
+.bell .dot { margin-left: 4px; }
+.bell .count { font-size: 12px; font-weight: 600; }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 6px); width: 320px; max-width: calc(100vw - 32px); max-height: 60vh; overflow: auto; z-index: 20; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
+.bell-panel ul, .events { list-style: none; margin: 0; padding: 0; }
+.bell-panel li { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.bell-panel li:last-child, .events li:last-child { border-bottom: 0; }
+.bell-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.calendar .day { margin-top: 16px; }
+.events li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.event-time { font-weight: 600; }
+.event-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.event-lead { font-size: 13px; }
+.calendar .hint { margin: 6px 0 0; font-size: 13px; }
+textarea.input { height: auto; padding: 8px 12px; resize: vertical; }
+@media (max-width: 720px) {
+  .events li { grid-template-columns: 56px 1fr; }
+  .event-lead { grid-column: 2; }
+}
