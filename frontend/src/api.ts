@@ -7,12 +7,16 @@ export type SessionResult =
 /** The access token lives only in memory; the refresh cookie brings it back after a reload. */
 let accessToken: string | null = null;
 
+/** Only these mean "no session"; any other failure says nothing about whether the person is signed in. */
+const isRefused = (res: Response) => res.status === 401 || res.status === 403;
+
 async function refreshAccessToken(): Promise<boolean> {
   const res = await fetch("/api/v1/auth/refresh", { method: "POST", credentials: "same-origin" });
-  if (!res.ok) {
+  if (isRefused(res)) {
     accessToken = null;
     return false;
   }
+  if (!res.ok) throw new Error(`refresh failed: ${res.status}`);
   accessToken = ((await res.json()) as { accessToken: string }).accessToken;
   return true;
 }
@@ -33,7 +37,8 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
 export async function loadSession(): Promise<SessionResult> {
   if (!(await refreshAccessToken())) return { state: "signed-out" };
   const me = await apiFetch("/api/v1/me");
-  if (!me.ok) return { state: "signed-out" };
+  if (isRefused(me)) return { state: "signed-out" };
+  if (!me.ok) throw new Error(`loading the user failed: ${me.status}`);
   return { state: "signed-in", me: (await me.json()) as Me };
 }
 

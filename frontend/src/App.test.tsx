@@ -38,6 +38,25 @@ describe("App", () => {
     expect(link).toHaveAttribute("href", "/oauth2/authorization/google");
   });
 
+  it.each([
+    ["the network is down", () => { throw new TypeError("network"); }],
+    ["the server fails", () => json({}, 502)],
+  ])("offers a retry, not the sign-in page, when %s", async (_name, broken) => {
+    let down = true;
+    mockFetch((url) => {
+      if (down) return broken();
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không kết nối được");
+    expect(screen.queryByRole("link", { name: "Đăng nhập bằng Google" })).not.toBeInTheDocument();
+    down = false;
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("Xin chào, Owner")).toBeInTheDocument();
+  });
+
   it("returns to the sign-in page after logging out", async () => {
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });

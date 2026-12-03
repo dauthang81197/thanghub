@@ -4,7 +4,7 @@ import Documentation from "./Documentation";
 import ExpensePage, { type ExpenseTab } from "./ExpensePage";
 import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
 
-type View = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
+type View = { kind: "loading" } | { kind: "unreachable" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
 type Section = ExpenseTab | "account" | "documentation" | "books";
 
 const DOCS_PATH = "/documentation";
@@ -32,20 +32,42 @@ export default function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  // Bumped by "Thử lại" to ask for the session again.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
+    setView({ kind: "loading" });
     loadSession()
       .then((s) => alive && setView(s.state === "signed-in" ? { kind: "signed-in", me: s.me } : { kind: "signed-out" }))
-      .catch(() => alive && setView({ kind: "signed-out" }));
+      .catch(() => alive && setView({ kind: "unreachable" }));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   if (view.kind === "loading") {
     return (
       <main className="center" aria-busy="true">
         <p className="muted">Đang tải…</p>
+      </main>
+    );
+  }
+
+  if (view.kind === "unreachable") {
+    return (
+      <main className="center">
+        <div className="card login">
+          <div className="logo">
+            <i aria-hidden="true" />
+            ThangHub
+          </div>
+          <p role="alert" className="banner">
+            Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.
+          </p>
+          <button type="button" className="btn primary" onClick={() => setAttempt((n) => n + 1)}>
+            Thử lại
+          </button>
+        </div>
       </main>
     );
   }

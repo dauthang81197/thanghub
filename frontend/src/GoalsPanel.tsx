@@ -45,7 +45,7 @@ export default function GoalsPanel() {
     void reload();
   }, [reload]);
 
-  /** Runs a change; a goal or amount that is already gone reloads the list and says so. */
+  /** Runs a delete; the list is reloaded either way, and a failure or an already gone item is said. */
   async function run(change: () => Promise<unknown>) {
     try {
       await change();
@@ -54,7 +54,7 @@ export default function GoalsPanel() {
       if (err instanceof FieldError && err.status === 404) {
         setNotice("Mục tiêu hoặc khoản này không còn nữa; danh sách đã được nạp lại.");
       } else {
-        throw err;
+        setNotice("Không xóa được, hãy thử lại.");
       }
     } finally {
       await reload();

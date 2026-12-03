@@ -130,8 +130,12 @@ p { margin: 0 0 8px; }
 .entry .cat-name { font-weight: 500; }
 .entry .note { color: var(--ink-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .entry .amt { font-weight: 600; text-align: right; min-width: 110px; }
-.entry .acts { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 0.1s; }
-.entry:hover .acts, .entry:focus-within .acts { opacity: 1; }
+.entry .acts { display: flex; align-items: center; gap: 2px; transition: opacity 0.1s; }
+/* Row actions hide until hover only where there is a pointer that can hover; touch screens always see them. */
+@media (hover: hover) {
+  .entry .acts { opacity: 0; }
+  .entry:hover .acts, .entry:focus-within .acts { opacity: 1; }
+}
 .entry .ask { font-size: 13px; color: var(--ink-muted); margin-right: 6px; }
 .wide { grid-column: 1 / -1; }
 .badge { display: inline-block; font-size: 12px; font-weight: 500; border-radius: 99px; padding: 2px 9px; text-align: center; }

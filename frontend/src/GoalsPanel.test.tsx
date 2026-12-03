@@ -215,6 +215,24 @@ describe("GoalsPanel", () => {
     await waitFor(() => expect(backend.goals[0].deposits).toHaveLength(0));
   });
 
+  it("says so when deleting a goal or a deposit fails, and keeps both", async () => {
+    const backend = fakeGoals([g({ deposits: [dep("d1", "1000.00")] })]);
+    const working = backend.getMockImplementation()!;
+    backend.mockImplementation(async (url, init) => (init?.method === "DELETE" ? new Response("{}", { status: 500 }) : working(url, init)));
+    render(<GoalsPanel />);
+    await userEvent.click(await screen.findByRole("button", { name: "Xóa khoản 1.000 ₫" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa khoản 1.000 ₫" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không xóa được, hãy thử lại.");
+    await userEvent.click(screen.getByRole("button", { name: "Xóa mục tiêu" }));
+    backend.mockImplementation(async (url, init) => {
+      if (init?.method === "DELETE") throw new TypeError("network");
+      return working(url, init);
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Xóa hẳn" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không xóa được, hãy thử lại.");
+    expect(backend.goals[0].deposits).toHaveLength(1);
+  });
+
   it("says so and reloads when the goal is already gone", async () => {
     const backend = fakeGoals([g()]);
     render(<GoalsPanel />);
