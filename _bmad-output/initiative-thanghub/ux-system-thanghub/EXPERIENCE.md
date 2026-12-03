@@ -25,9 +25,12 @@ updated: 2026-12-02
 | Chi tiêu · Danh mục | Tab "Danh mục" trong Chi tiêu | Tạo, đổi tên, lưu trữ, bỏ lưu trữ danh mục |
 | Ghi hoặc sửa khoản | Nút "Thêm khoản" hoặc "Sửa" ở một dòng | Hộp thoại (máy tính) hoặc ngăn kéo dưới (điện thoại) |
 | Tài khoản | Menu cuối thanh bên (máy tính) hoặc mục cuối thanh tab (điện thoại) | Email đang đăng nhập, Đăng xuất |
-| Task, Sách, Lịch | Mục xám "Sắp có" trên thanh điều hướng | Chỗ giữ cho epic sau; chưa bấm được |
+| Sách | Mục "Sách" trên thanh điều hướng | Danh sách sách cần đọc |
+| Lịch | Mục "Lịch" trên thanh điều hướng | Sự kiện trong 30 ngày tới theo ngày; thêm sự kiện |
+| Chuông "Nhắc việc" | Đầu mọi trang sau đăng nhập | Nhắc chưa xem, mỗi nhắc có "Đã xem" và "Hoãn 10 phút"; Esc hoặc bấm ra ngoài thì đóng |
+| Task | Mục xám "Sắp có" trên thanh điều hướng | Chỗ giữ cho epic sau; chưa bấm được |
 
-Máy tính: thanh bên trái 232px có logo, các mục chính, tài khoản ở cuối. Điện thoại (dưới 720px): thanh tab cố định ở đáy (Chi tiêu, Danh mục, Tài khoản), nút "Thêm khoản" là nút nổi tròn góc phải dưới, cao 56px. Hộp thoại chồng tối đa một tầng.
+Máy tính: thanh bên trái 232px có logo, các mục chính, tài khoản ở cuối. Điện thoại (dưới 720px): thanh tab cố định ở đáy (Chi tiêu, Danh mục, Mục tiêu, Sách, Lịch, Tài khoản), nút "Thêm khoản" là nút nổi tròn góc phải dưới, cao 56px. Hộp thoại chồng tối đa một tầng.
 
 → Mockup tham khảo: `mockups/key-dashboard.html` (tổng quan, hộp thoại ghi khoản, các trạng thái, sáng/tối, máy tính/điện thoại). Spine thắng khi mâu thuẫn.
 

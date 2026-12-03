@@ -8,13 +8,14 @@ type E = { id: string; title: string; date: string; time: string; startsAt: stri
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function fakeCalendar(seed: E[] = [], opts: { failList?: boolean; reject?: { field: string; detail: string }; hide?: boolean } = {}) {
+function fakeCalendar(seed: E[] = [], opts: { failList?: boolean; failOnce?: boolean; reject?: { field: string; detail: string }; hide?: boolean } = {}) {
   const events = [...seed];
   const posted: Record<string, string>[] = [];
+  let lists = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (_url: string, init?: RequestInit) => {
-      if ((init?.method ?? "GET") === "GET") return opts.failList ? respond({}, 500) : respond(events);
+      if ((init?.method ?? "GET") === "GET") return opts.failList || (opts.failOnce && lists++ === 0) ? respond({}, 500) : respond(events);
       const body = JSON.parse(String(init?.body));
       posted.push(body);
       if (opts.reject) return respond(opts.reject, 400);
@@ -36,7 +37,10 @@ const event = (id: string, title: string, date: string, time: string, lead = 0, 
   lead,
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 async function fillAndSave(title: string, date: string, time: string) {
   await userEvent.click((await screen.findAllByRole("button", { name: /Thêm sự kiện/ }))[0]);
@@ -73,9 +77,10 @@ describe("CalendarPage", () => {
   it("adds an event with the chosen reminder and shows it", async () => {
     const { posted } = fakeCalendar();
     render(<CalendarPage />);
-    await fillAndSave("Học Java", "2026-12-12", "19:30");
+    await fillAndSave("Học Java", "2199-12-12", "19:30");
     expect(await screen.findByText("Học Java")).toBeInTheDocument();
-    expect(posted[0]).toEqual({ title: "Học Java", date: "2026-12-12", time: "19:30", note: "", lead: "10" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(posted[0]).toEqual({ title: "Học Java", date: "2199-12-12", time: "19:30", note: "", lead: "10" });
   });
 
   it("names the wrong field and keeps the dialog open", async () => {
@@ -89,13 +94,42 @@ describe("CalendarPage", () => {
   it("says an event saved outside the window is not listed", async () => {
     fakeCalendar([], { hide: true });
     render(<CalendarPage />);
-    await fillAndSave("Thi cuối kỳ", "2027-03-01", "08:00");
-    expect(await screen.findByRole("status")).toHaveTextContent("Đã lưu \"Thi cuối kỳ\"");
+    await fillAndSave("Thi cuối kỳ", "2199-03-01", "08:00");
+    expect(await screen.findByRole("status")).toHaveTextContent(/Đã lưu "Thi cuối kỳ".*ngoài 30 ngày tới/);
+    expect(screen.getByRole("status")).not.toHaveTextContent("không có nhắc");
   });
 
-  it("offers a retry when the calendar cannot load", async () => {
-    fakeCalendar([], { failList: true });
+  it("loads again from the retry button", async () => {
+    fakeCalendar([event("1", "Học", "2199-12-10", "08:00")], { failOnce: true });
     render(<CalendarPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Không tải được lịch");
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("Học")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says a past event is over and will not be reminded of", async () => {
+    fakeCalendar([], { hide: true });
+    render(<CalendarPage />);
+    await fillAndSave("Đã học", "2000-03-01", "08:00");
+    expect(await screen.findByRole("status")).toHaveTextContent(/đã qua nên không hiện.*sẽ không có nhắc/);
+  });
+
+  it("moves to the wrong field and ties the message to it", async () => {
+    fakeCalendar([], { reject: { field: "time", detail: "Giờ phải có dạng HH:mm" } });
+    render(<CalendarPage />);
+    await fillAndSave("x", "2199-12-12", "10:00");
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Giờ")).toHaveFocus();
+    expect(screen.getByLabelText("Giờ")).toHaveAccessibleDescription("Giờ phải có dạng HH:mm");
+  });
+
+  it("defaults the date to today in Vietnam", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T20:00:00Z"));
+    fakeCalendar();
+    render(<CalendarPage />);
+    await userEvent.click((await screen.findAllByRole("button", { name: /Thêm sự kiện/ }))[0]);
+    expect(screen.getByLabelText("Ngày")).toHaveValue("2026-12-10");
   });
 });

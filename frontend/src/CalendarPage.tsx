@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { type CalendarEvent, type EventInput, LEADS, createEvent, listUpcoming } from "./calendarApi";
 import Dialog from "./Dialog";
 import { FieldError } from "./expenseApi";
@@ -21,7 +21,8 @@ export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [saved, setSaved] = useState<CalendarEvent | null>(null);
+  // What was true when it was saved: already over, or too late to be reminded of.
+  const [saved, setSaved] = useState<{ event: CalendarEvent; past: boolean; noReminder: boolean } | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -36,24 +37,27 @@ export default function CalendarPage() {
     void reload();
   }, [reload]);
 
+  const unlisted = saved && !loadError && events && !events.some((e) => e.id === saved.event.id);
   const days = new Map<string, CalendarEvent[]>();
   for (const e of events ?? []) days.set(e.date, [...(days.get(e.date) ?? []), e]);
 
   return (
-    <section className="expense calendar" aria-busy={events === null && !loadError}>
+    <section className="calendar" aria-busy={events === null && !loadError}>
       <div className="head">
         <h1>Lịch</h1>
-        <button type="button" className="btn primary add" onClick={() => setAdding(true)}>
+        <button type="button" className="btn primary add" aria-label="Thêm sự kiện" onClick={() => setAdding(true)}>
           <span aria-hidden="true">+</span>
           <span className="add-label"> Thêm sự kiện</span>
         </button>
       </div>
       <p className="muted">Sự kiện trong 30 ngày tới, theo giờ Việt Nam.</p>
 
-      {/* An event past the 30 days, or already over, is saved but not listed; say so. */}
-      {saved && events && !events.some((e) => e.id === saved.id) && (
+      {/* Say why a saved event is not listed, or that nothing will remind of it. */}
+      {saved && (unlisted || saved.noReminder) && (
         <p role="status" className="muted">
-          Đã lưu "{saved.title}" ({dayLabel(saved.date)}, {saved.time}). Sự kiện nằm ngoài 30 ngày tới nên chưa hiện ở đây.
+          Đã lưu "{saved.event.title}" ({dayLabel(saved.event.date)}, {saved.event.time}).
+          {unlisted && (saved.past ? " Sự kiện đã qua nên không hiện ở đây." : " Sự kiện nằm ngoài 30 ngày tới nên chưa hiện ở đây.")}
+          {saved.noReminder && " Giờ nhắc đã qua nên sẽ không có nhắc."}
         </p>
       )}
 
@@ -101,9 +105,11 @@ export default function CalendarPage() {
             onCancel={() => setAdding(false)}
             onSubmit={async (input) => {
               const created = await createEvent(input);
+              const startsAt = Date.parse(created.startsAt);
+              const now = Date.now();
               setAdding(false);
               await reload();
-              setSaved(created);
+              setSaved({ event: created, past: startsAt < now, noReminder: startsAt - created.lead * 60_000 < now });
             }}
           />
         </Dialog>
@@ -122,6 +128,10 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
   }));
   const [error, setError] = useState<FieldError | null>(null);
   const [sending, setSending] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+  }, [error]);
   const set = (patch: Partial<EventInput>) => setInput((v) => ({ ...v, ...patch }));
 
   async function submit(ev: FormEvent) {
@@ -138,35 +148,36 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
 
   const fieldError = (field: string) =>
     error?.field === field && (
-      <p role="alert" className="err">
+      <p id={`event-${field}-error`} role="alert" className="err">
         {error.message}
       </p>
     );
+  const described = (field: string) => (error?.field === field ? `event-${field}-error` : undefined);
   const invalid = (field: string) => error?.field === field || undefined;
 
   return (
-    <form onSubmit={submit} aria-label="Thêm sự kiện" noValidate>
+    <form ref={form} onSubmit={submit} aria-label="Thêm sự kiện" noValidate>
       <div className="field">
         <label htmlFor="event-title">Tên sự kiện</label>
-        <input id="event-title" className="input" data-autofocus value={input.title} aria-invalid={invalid("title")}
+        <input id="event-title" className="input" data-autofocus value={input.title} aria-invalid={invalid("title")} aria-describedby={described("title")}
           onChange={(e) => set({ title: e.target.value })} />
         {fieldError("title")}
       </div>
       <div className="field">
         <label htmlFor="event-date">Ngày</label>
-        <input id="event-date" className="input" type="date" value={input.date} aria-invalid={invalid("date")}
+        <input id="event-date" className="input" type="date" value={input.date} aria-invalid={invalid("date")} aria-describedby={described("date")}
           onChange={(e) => set({ date: e.target.value })} />
         {fieldError("date")}
       </div>
       <div className="field">
         <label htmlFor="event-time">Giờ</label>
-        <input id="event-time" className="input" type="time" value={input.time} aria-invalid={invalid("time")}
+        <input id="event-time" className="input" type="time" value={input.time} aria-invalid={invalid("time")} aria-describedby={described("time")}
           onChange={(e) => set({ time: e.target.value })} />
         {fieldError("time")}
       </div>
       <div className="field">
         <label htmlFor="event-lead">Nhắc</label>
-        <select id="event-lead" className="input" value={input.lead} onChange={(e) => set({ lead: e.target.value })}>
+        <select id="event-lead" className="input" value={input.lead} aria-invalid={invalid("lead")} aria-describedby={described("lead")} onChange={(e) => set({ lead: e.target.value })}>
           {LEADS.map((l) => (
             <option key={l.value} value={l.value}>
               {l.label}
@@ -178,7 +189,7 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
       </div>
       <div className="field">
         <label htmlFor="event-note">Ghi chú (không bắt buộc)</label>
-        <textarea id="event-note" className="input" rows={3} value={input.note} aria-invalid={invalid("note")}
+        <textarea id="event-note" className="input" rows={3} value={input.note} aria-invalid={invalid("note")} aria-describedby={described("note")}
           onChange={(e) => set({ note: e.target.value })} />
         {fieldError("note")}
       </div>

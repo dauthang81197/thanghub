@@ -240,6 +240,7 @@ export const DOCUMENTATION: Section[] = [
           "Bấm \"Nhắc việc\" để mở danh sách.",
           "\"Đã xem\" để bỏ nhắc; \"Hoãn 10 phút\" để được nhắc lại.",
           "Chỉ nhắc khi đang mở app; chưa gửi email hay thông báo của trình duyệt.",
+          "Số liệu nhắc đúng giờ đo lúc máy chủ cho nhắc hiện, không đo lúc bạn nhìn thấy.",
         ],
         story: "4.1",
       },

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -172,5 +172,34 @@ describe("budget alert dot", () => {
     expect(window.location.pathname).toBe("/calendar");
     expect(screen.getByRole("button", { name: /Nhắc việc/ })).toBeInTheDocument();
     window.history.pushState({}, "", "/");
+  });
+
+  it("opens the calendar from the phone tab bar", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    const bar = await screen.findByRole("navigation", { name: "Điều hướng" });
+    await userEvent.click(within(bar).getByRole("link", { name: "Lịch" }));
+    expect(await screen.findByRole("heading", { name: "Lịch" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/calendar");
+  });
+
+  it("returns to sign-in and says why when the session runs out", async () => {
+    let expired = false;
+    mockFetch((url) => {
+      if (expired) return json({}, 401);
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    const bar = await screen.findByRole("navigation", { name: "Điều hướng" });
+    expired = true;
+    await userEvent.click(within(bar).getByRole("link", { name: "Sách" }));
+    expect(await screen.findByRole("link", { name: "Đăng nhập bằng Google" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Phiên đã hết hạn, hãy đăng nhập lại.");
   });
 });

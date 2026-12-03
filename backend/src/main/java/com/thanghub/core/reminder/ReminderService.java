@@ -7,6 +7,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ReminderService {
     static final Duration SNOOZE = Duration.ofMinutes(10);
+    private static final Logger log = LoggerFactory.getLogger(ReminderService.class);
 
     private final ReminderRepository reminders;
     private final List<NotificationChannel> channels;
@@ -25,7 +28,10 @@ public class ReminderService {
         this.clock = clock;
     }
 
-    /** Plans a reminder at {@code dueAt}. A moment already past plans nothing. */
+    /**
+     * Plans a reminder at {@code dueAt}. A moment already past plans nothing.
+     * The caller keeps {@code sourceType} within 40 characters and {@code title} within 300.
+     */
     @Transactional
     public void schedule(String sourceType, UUID sourceId, String title, Instant eventAt, Instant dueAt) {
         Instant now = Instant.now(clock);
@@ -35,10 +41,11 @@ public class ReminderService {
         reminders.save(new Reminder(UuidV7.next(), sourceType, sourceId, title, eventAt, dueAt, now));
     }
 
-    /** Drops the source's reminders that never showed; ones the owner has seen on screen stay. */
+    /** Nothing of this source shows from now on, snoozed ones included. What already shows stays. */
     @Transactional
     public void cancel(String sourceType, UUID sourceId) {
         reminders.deleteNeverShown(sourceType, sourceId);
+        reminders.closeSnoozed(sourceType, sourceId, Instant.now(clock));
     }
 
     /** Shows everything that has come due. Safe to run twice or from two places at once. */
@@ -49,6 +56,7 @@ public class ReminderService {
         for (Reminder reminder : due) {
             channels.forEach(c -> c.deliver(reminder));
             reminder.delivered(now);
+            log.info("reminder {} delivered: due {}, sent {}", reminder.getId(), reminder.getDueAt(), now);
         }
         return due.size();
     }
@@ -68,7 +76,7 @@ public class ReminderService {
     }
 
     private Reminder requireShowing(UUID id) {
-        return reminders.findById(id).filter(Reminder::isShowing)
+        return reminders.findForUpdate(id).filter(Reminder::isShowing)
                 .orElseThrow(() -> ApiProblem.notFound("Nhắc này không còn hiện"));
     }
 }

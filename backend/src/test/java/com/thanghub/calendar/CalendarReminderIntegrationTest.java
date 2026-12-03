@@ -1,13 +1,20 @@
 package com.thanghub.calendar;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import com.thanghub.core.auth.OidcLoginSuccessHandler;
+import com.thanghub.core.reminder.NotificationChannel;
+import com.thanghub.core.reminder.Reminder;
 import com.thanghub.core.reminder.ReminderService;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
@@ -16,6 +23,8 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
@@ -37,6 +46,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -65,9 +75,29 @@ class CalendarReminderIntegrationTest {
         @Override public Instant instant() { return now.get(); }
     }
 
+    /** Holds a scan in the middle of delivering, with its rows still locked. */
+    static class Gate implements NotificationChannel {
+        volatile CountDownLatch entered;
+        volatile CountDownLatch release;
+
+        @Override public void deliver(Reminder reminder) {
+            CountDownLatch wait = release;
+            if (wait == null) {
+                return;
+            }
+            entered.countDown();
+            try {
+                wait.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
     @TestConfiguration
     static class ClockConfig {
         @Bean @Primary MovableClock movableClock() { return new MovableClock(); }
+        @Bean Gate gate() { return new Gate(); }
     }
 
     @Container
@@ -78,13 +108,15 @@ class CalendarReminderIntegrationTest {
     @Autowired OidcLoginSuccessHandler handler;
     @Autowired JdbcTemplate jdbc;
     @Autowired MovableClock clock;
-    @Autowired ReminderService reminders;
+    @Autowired Gate gate;
+    @MockitoSpyBean ReminderService reminders;
 
     String bearer;
 
     @BeforeEach
     void setUp() throws Exception {
         clock.now.set(START);
+        gate.release = null;
         jdbc.update("delete from core_reminder");
         jdbc.update("delete from cal_event");
         bearer = "Bearer " + accessToken();
@@ -201,14 +233,18 @@ class CalendarReminderIntegrationTest {
             add("Sự kiện " + i, "2026-12-10", "10:00", "0");
         }
         clock.now.set(Instant.parse("2026-12-10T10:00:00+07:00"));
-        try (var pool = Executors.newFixedThreadPool(4)) {
-            var results = pool.invokeAll(IntStream.range(0, 4)
-                    .<java.util.concurrent.Callable<Integer>>mapToObj(i -> reminders::deliverDue).toList());
-            int total = 0;
-            for (var r : results) {
-                total += r.get();
-            }
-            assertThat(total).isEqualTo(20);
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        gate.entered = entered;
+        gate.release = release;
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(() -> reminders.deliverDue());
+            assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+            gate.release = null;
+            // the second scan runs while the first still holds every due row
+            assertThat(pool.submit(() -> reminders.deliverDue()).get(5, TimeUnit.SECONDS)).isZero();
+            release.countDown();
+            assertThat(first.get(10, TimeUnit.SECONDS)).isEqualTo(20);
         }
         assertThat(reminders.deliverDue()).isZero();
         showing().andExpect(jsonPath("$.length()").value(20));
@@ -264,29 +300,66 @@ class CalendarReminderIntegrationTest {
     @Test
     void anotherModuleCanScheduleAndCancelByItsSource() throws Exception {
         UUID source = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
         Instant soon = START.plusSeconds(60);
+        Instant later = soon.plusSeconds(3600);
         reminders.schedule("task.item", source, "Nộp bài", soon, soon);
-        reminders.schedule("task.item", source, "Nộp bài lần 2", soon.plusSeconds(3600), soon.plusSeconds(3600));
+        reminders.schedule("task.item", source, "Nộp bài lần 2", later, later);
+        reminders.schedule("task.item", other, "Việc khác", later, later);
+        reminders.schedule("book.item", source, "Loại khác", later, later);
         clock.now.set(soon);
         reminders.deliverDue();
         showing().andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Nộp bài"));
         reminders.cancel("task.item", source);
         showing().andExpect(jsonPath("$.length()").value(1)); // the one already shown stays
-        assertThat(count("select count(*) from core_reminder")).isEqualTo(1);
+        assertThat(count("select count(*) from core_reminder")).isEqualTo(3);
+        clock.now.set(later);
+        assertThat(reminders.deliverDue()).isEqualTo(2); // the other id and the other type
+    }
+
+    @Test
+    void cancelStopsASnoozedReminderFromComingBackButKeepsItsRecord() throws Exception {
+        reminders.schedule("task.item", UUID.fromString("00000000-0000-0000-0000-000000000001"), "Nộp bài", START, START);
+        reminders.deliverDue();
+        act(showingId(), "snooze").andExpect(status().isNoContent());
+        reminders.cancel("task.item", UUID.fromString("00000000-0000-0000-0000-000000000001"));
+        clock.now.set(START.plusSeconds(3600));
+        assertThat(reminders.deliverDue()).isZero();
+        assertThat(count("select count(*) from core_reminder where first_delivered_at is not null")).isEqualTo(1);
+    }
+
+    @Test
+    void savesNoEventWhenPlanningItsReminderFails() {
+        doThrow(new IllegalStateException("no reminder"))
+                .when(reminders).schedule(any(), any(), any(), any(), any());
+        catchThrowable(() -> add("Học", "2026-12-11", "10:00", "0"));
+        verify(reminders).schedule(any(), any(), any(), any(), any());
+        assertThat(count("select count(*) from cal_event")).isZero();
+    }
+
+    @Test
+    void endsTheListExactlyThirtyDaysAhead() throws Exception {
+        add("Trong", "2027-01-09", "07:59", "0");
+        add("Ngoài", "2027-01-09", "08:00", "0");
+        upcoming().andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Trong"));
     }
 
     @Test
     void storesTheCreationTimeSoActiveDaysCanBeCounted() throws Exception {
+        clock.now.set(Instant.parse("2026-12-10T23:30:00+07:00"));
         add("A", "2026-12-20", "10:00", "0");
-        clock.now.set(START.plusSeconds(86_400));
+        clock.now.set(Instant.parse("2026-12-11T00:30:00+07:00"));
         add("B", "2026-12-20", "10:00", "0");
         add("C", "2026-12-20", "10:00", "0");
-        assertThat(count("select count(distinct (created_at at time zone 'UTC')::date) from cal_event")).isEqualTo(2);
+        assertThat(count("select count(distinct (created_at at time zone 'Asia/Ho_Chi_Minh')::date) from cal_event"))
+                .isEqualTo(2);
     }
 
     @Test
     void rejectsRequestsWithoutAToken() throws Exception {
-        mvc.perform(get("/api/v1/calendar/events")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/calendar/events")).andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
         mvc.perform(post("/api/v1/calendar/events").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/reminders")).andExpect(status().isUnauthorized());

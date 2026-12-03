@@ -21,6 +21,16 @@ async function refreshAccessToken(): Promise<boolean> {
   return true;
 }
 
+let sessionExpired: (() => void) | null = null;
+
+/** The app listens here, so any request that finds the session gone returns it to sign-in. Returns the undo. */
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpired = listener;
+  return () => {
+    if (sessionExpired === listener) sessionExpired = null;
+  };
+}
+
 /** Calls the API with the access token; on a 401 refreshes once and retries. */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const send = () => {
@@ -29,8 +39,10 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     return fetch(path, { ...init, headers, credentials: "same-origin" });
   };
   const res = await send();
-  if (res.status !== 401 || !(await refreshAccessToken())) return res;
-  return send();
+  if (res.status !== 401) return res;
+  if (await refreshAccessToken()) return send();
+  sessionExpired?.();
+  return res;
 }
 
 /** Asks the backend for an access token with the refresh cookie, then loads the current user. */

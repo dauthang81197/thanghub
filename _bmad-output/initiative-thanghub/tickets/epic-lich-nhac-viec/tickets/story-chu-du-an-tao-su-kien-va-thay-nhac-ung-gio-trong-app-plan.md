@@ -106,3 +106,58 @@ Review `quick` do người build tự rà trong phiên (không có subagent đ�
 
 **Manual checks (if no CLI):**
 - Chạy backend và frontend, đăng nhập, tạo sự kiện sau 2 phút nhắc đúng giờ, xem chuông.
+
+## Code Review
+
+### 2026-12-03
+
+**Code review complete.** 2 `decision-needed`, 31 `patch`, 0 `defer`, 11 rejected.
+
+- [x] [Review][Decision] Chuông không xử lý phiên hết hạn — EXPERIENCE.md yêu cầu về màn Đăng nhập. Options: (a) xử lý chung ở apiFetch cho mọi trang; (b) chỉ chuông báo hết phiên; (c) tạm chấp nhận. Recommended: (a) — một chỗ sửa cho mọi trang. Chủ dự án chọn (a); đã sửa.
+- [x] [Review][Decision] Giờ "đã hiện" là giờ server quét, không phải giờ lên màn hình — đóng trình duyệt vẫn tính đúng giờ. Options: (a) giữ, ghi rõ OKR-3 đo giờ gửi của server; (b) thêm cột giờ trình duyệt lấy nhắc lần đầu. Recommended: (a) — PRD đo giờ gửi từ log, không cần cột mới. Chủ dự án chọn (a); đã ghi trong code và /documentation.
+- [x] [Review][Patch] Trang Lịch bị tô đỏ vì dùng class "expense" [frontend/src/CalendarPage.tsx:43]
+- [x] [Review][Patch] Nút thêm sự kiện trên điện thoại không có tên cho trình đọc màn hình [frontend/src/CalendarPage.tsx:46]
+- [x] [Review][Patch] Không báo gì khi giờ nhắc đã qua nên không có nhắc [frontend/src/CalendarPage.tsx:54]
+- [x] [Review][Patch] Sự kiện đã qua bị báo là "ngoài 30 ngày tới" [frontend/src/CalendarPage.tsx:54]
+- [x] [Review][Patch] Chuông tải lỗi thì hiện như "Không có nhắc nào" [frontend/src/ReminderBell.tsx:25]
+- [x] [Review][Patch] Đã xem và Hoãn chạy đồng thời có thể làm nhắc đã xem hiện lại [backend/src/main/java/com/thanghub/core/reminder/ReminderService.java:60]
+- [x] [Review][Patch] Hủy theo nguồn không bỏ nhắc đang hoãn [backend/src/main/java/com/thanghub/core/reminder/ReminderRepository.java:22]
+- [x] [Review][Patch] Không test nào chạy job quét thật [backend/src/main/java/com/thanghub/core/reminder/ReminderJob.java:17]
+- [x] [Review][Patch] Test quét đồng thời không ép hai lần quét chồng nhau [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Chưa test hủy với nhắc đang hoãn [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Chưa test hủy không đụng nguồn khác [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Chưa test tạo sự kiện và đặt nhắc cùng giao dịch [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Chưa test sát biên 30 ngày [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Chưa test link Lịch ở thanh tab điện thoại [frontend/src/App.test.tsx]
+- [x] [Review][Patch] Chưa test nạp lại khi tab được mở lại [frontend/src/ReminderBell.test.tsx]
+- [x] [Review][Patch] Chưa test câu trả lời poll cũ bị bỏ qua [frontend/src/ReminderBell.test.tsx]
+- [x] [Review][Patch] Chưa test đường 404 khi thao tác nhắc [frontend/src/ReminderBell.test.tsx]
+- [x] [Review][Patch] Chưa test không hiện thông báo khi sự kiện có trong danh sách [frontend/src/CalendarPage.test.tsx]
+- [x] [Review][Patch] Test thử lại không bấm nút Thử lại [frontend/src/CalendarPage.test.tsx]
+- [x] [Review][Patch] Chưa test ngày mặc định theo giờ Việt Nam [frontend/src/CalendarPage.test.tsx]
+- [x] [Review][Patch] Nạp lại lỗi sau khi lưu thì báo sai là ngoài khung [frontend/src/CalendarPage.tsx:54]
+- [x] [Review][Patch] schedule() không nêu giới hạn độ dài [backend/src/main/java/com/thanghub/core/reminder/ReminderService.java:30]
+- [x] [Review][Patch] Job gửi nhắc không ghi log giờ hẹn so với giờ gửi [backend/src/main/java/com/thanghub/core/reminder/ReminderJob.java:19]
+- [x] [Review][Patch] Test đếm ngày dùng UTC thay vì giờ Việt Nam [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Test 401 không kiểm thân lỗi RFC 9457 [backend/src/test/java/com/thanghub/calendar/CalendarReminderIntegrationTest.java]
+- [x] [Review][Patch] Bảng nhắc không đóng bằng Escape hay bấm ra ngoài [frontend/src/ReminderBell.tsx:57]
+- [x] [Review][Patch] Nhắc mới không được đọc cho trình đọc màn hình [frontend/src/ReminderBell.tsx:60]
+- [x] [Review][Patch] Lỗi form không gắn với ô nhập, không chuyển focus [frontend/src/CalendarPage.tsx:120]
+- [x] [Review][Patch] EXPERIENCE.md còn ghi Lịch là "Sắp có" [_bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md:28]
+- [x] [Review][Patch] Nhắc đã xử lý vẫn nằm lại nếu nạp lại lỗi [frontend/src/ReminderBell.tsx:46]
+- [x] [Review][Patch] Thông báo lỗi cũ của chuông không được xóa [frontend/src/ReminderBell.tsx:46]
+
+Đã sửa cả 31 patch và 2 quyết định. Chạy lại: `mvn clean verify` 152 test xanh, `pnpm test` 101 test xanh, `pnpm build` xanh. Giao diện chưa được xem trên trình duyệt thật.
+
+#### Rejected
+
+- low: một kênh ném lỗi chặn cả đợt (hai reviewer) — chỉ có kênh rỗng, sửa cần giao dịch từng dòng; plan đã chấp nhận.
+- low: danh sách không tự làm mới khi để mở — cần thêm timer, chuyển trang là nạp lại.
+- low: plan ghi hai file test, thực tế một — đã nêu ở Implementation Notes.
+- low: ký tự NUL gây 500 — chỉ với đầu vào cố ý.
+- low: mạng chậm hơn 20 giây liên tục — hiếm, cần thêm trạng thái.
+- low: lần tải đầu chậm đè danh sách sau khi lưu — hiếm.
+- low: lưu chậm đóng nhầm hộp thoại mở lại — hiếm.
+- false: sự kiện nhắc đúng giờ rời danh sách khi bắt đầu — AC3 yêu cầu không hiện sự kiện đã qua.
+- low: API coi lead trống là 0 — giao diện luôn gửi lead.
+- low: AC1 tải lại và AC14 render chưa test đầu-cuối — cần hạ tầng e2e.

@@ -18,6 +18,8 @@ export default function ReminderBell() {
   const [items, setItems] = useState<Reminder[]>([]);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   // Only the newest answer counts, so a slow poll cannot bring back a reminder just dealt with.
   const latest = useRef(0);
 
@@ -25,9 +27,12 @@ export default function ReminderBell() {
     const mine = ++latest.current;
     try {
       const next = await listReminders();
-      if (mine === latest.current) setItems(next);
+      if (mine !== latest.current) return;
+      setItems(next);
+      setLoadFailed(false);
     } catch {
-      // keep what is on screen; the next poll tries again
+      // keep what is on screen and say it may be old; the next poll tries again
+      if (mine === latest.current) setLoadFailed(true);
     }
   }, []);
 
@@ -43,10 +48,23 @@ export default function ReminderBell() {
     };
   }, [reload]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onPointer = (e: Event) => !root.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
   async function act(id: string, action: "seen" | "snooze") {
+    setError(null);
     try {
       await actOnReminder(id, action);
-      setError(null);
+      setItems((list) => list.filter((r) => r.id !== id));
     } catch (e) {
       // 404: it is already gone (handled elsewhere), the reload below shows that.
       if (!(e instanceof FieldError && e.status === 404)) setError("Không lưu được, hãy thử lại.");
@@ -55,8 +73,19 @@ export default function ReminderBell() {
   }
 
   return (
-    <div className="bell">
-      <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+    <div className="bell" ref={root}>
+      <span className="sr" aria-live="polite">
+        {items.length > 0 ? `Có ${items.length} nhắc đang chờ` : ""}
+      </span>
+      <button
+        type="button"
+        className="btn"
+        aria-expanded={open}
+        onClick={() => {
+          setError(null);
+          setOpen((v) => !v);
+        }}
+      >
         <span aria-hidden="true">🔔</span> Nhắc việc
         {items.length > 0 && (
           <>
@@ -73,8 +102,9 @@ export default function ReminderBell() {
               {error}
             </p>
           )}
+          {loadFailed && <p className="err">Không tải được nhắc, đang thử lại.</p>}
           {items.length === 0 ? (
-            <p className="muted">Không có nhắc nào.</p>
+            !loadFailed && <p className="muted">Không có nhắc nào.</p>
           ) : (
             <ul>
               {items.map((r) => (

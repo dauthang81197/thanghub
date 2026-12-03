@@ -7,7 +7,10 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One thing to remind the owner of, created by any module and identified by its source. */
+/**
+ * One thing to remind the owner of, created by any module and identified by its source.
+ * {@code firstDeliveredAt} is when the server made it show, not when a browser drew it; OKR-3 measures that.
+ */
 @Entity
 @Table(name = "core_reminder")
 public class Reminder {

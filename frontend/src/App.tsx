@@ -4,9 +4,9 @@ import CalendarPage from "./CalendarPage";
 import Documentation from "./Documentation";
 import ExpensePage, { type ExpenseTab } from "./ExpensePage";
 import ReminderBell from "./ReminderBell";
-import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
+import { GOOGLE_LOGIN_URL, loadSession, logout, onSessionExpired, type Me } from "./api";
 
-type View = { kind: "loading" } | { kind: "unreachable" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
+type View = { kind: "loading" } | { kind: "unreachable" } | { kind: "signed-out"; expired?: boolean } | { kind: "signed-in"; me: Me };
 type Section = ExpenseTab | "account" | "documentation" | "books" | "calendar";
 
 const DOCS_PATH = "/documentation";
@@ -48,6 +48,12 @@ export default function App() {
     };
   }, [attempt]);
 
+  const signedIn = view.kind === "signed-in";
+  useEffect(() => {
+    if (!signedIn) return;
+    return onSessionExpired(() => setView({ kind: "signed-out", expired: true }));
+  }, [signedIn]);
+
   if (view.kind === "loading") {
     return (
       <main className="center" aria-busy="true">
@@ -85,6 +91,11 @@ export default function App() {
             ThangHub
           </div>
           <h1>Đăng nhập</h1>
+          {view.expired && (
+            <p role="alert" className="banner">
+              Phiên đã hết hạn, hãy đăng nhập lại.
+            </p>
+          )}
           {failed && (
             <p role="alert" className="banner">
               Đăng nhập không thành công, hãy thử lại.
