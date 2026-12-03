@@ -241,3 +241,21 @@ kbd { font: 12px ui-monospace, monospace; background: var(--primary-tint); borde
 .goal .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
 .income-goal .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .tabs { flex-wrap: wrap; }
+
+/* Books */
+.booklist { list-style: none; margin: 0; padding: 0; }
+.bookrow { display: grid; grid-template-columns: 1fr 140px auto; gap: 12px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.bookrow:last-child { border-bottom: 0; }
+.book-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.book-author { color: var(--ink-muted); font-size: 13px; }
+.book-note { margin: 4px 0 0; color: var(--ink-muted); font-size: 13px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bookrow .acts { display: flex; align-items: center; gap: 2px; }
+.bookrow .ask { font-size: 13px; color: var(--ink-muted); margin-right: 6px; }
+.book-noteform textarea { height: auto; padding: 8px 12px; resize: vertical; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.books .field { max-width: 360px; }
+@media (max-width: 720px) {
+  .bookrow { grid-template-columns: 1fr; }
+  .bookrow .acts { flex-wrap: wrap; }
+  .books .field { max-width: none; }
+}

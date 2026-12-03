@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
+import BooksPage from "./BooksPage";
 import Documentation from "./Documentation";
 import ExpensePage, { type ExpenseTab } from "./ExpensePage";
 import { GOOGLE_LOGIN_URL, loadSession, logout, type Me } from "./api";
 
 type View = { kind: "loading" } | { kind: "signed-out" } | { kind: "signed-in"; me: Me };
-type Section = ExpenseTab | "account" | "documentation";
+type Section = ExpenseTab | "account" | "documentation" | "books";
 
 const DOCS_PATH = "/documentation";
-const sectionOfPath = (path: string): Section => (path === DOCS_PATH ? "documentation" : "overview");
+const BOOKS_PATH = "/books";
+const PATHS: Partial<Record<Section, string>> = { documentation: DOCS_PATH, books: BOOKS_PATH };
+const sectionOfPath = (path: string): Section =>
+  path === DOCS_PATH ? "documentation" : path === BOOKS_PATH ? "books" : "overview";
 
 export default function App() {
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -18,7 +22,7 @@ export default function App() {
 
   // Tiny router: /documentation is its own page, everything else is the app; Back/Forward work.
   function setSection(next: Section) {
-    const path = next === "documentation" ? DOCS_PATH : "/";
+    const path = PATHS[next] ?? "/";
     if (window.location.pathname !== path) window.history.pushState({}, "", path);
     setSectionState(next);
   }
@@ -116,7 +120,17 @@ export default function App() {
           >
             Tài liệu
           </a>
-          {["Task", "Sách", "Lịch"].map((name) => (
+          <a
+            href={BOOKS_PATH}
+            aria-current={section === "books" ? "page" : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              setSection("books");
+            }}
+          >
+            Sách
+          </a>
+          {["Task", "Lịch"].map((name) => (
             <span key={name} className="soon" aria-disabled="true">
               {name} <span className="tag">Sắp có</span>
             </span>
@@ -140,6 +154,8 @@ export default function App() {
         )}
         {section === "documentation" ? (
           <Documentation />
+        ) : section === "books" ? (
+          <BooksPage />
         ) : section === "account" ? (
           <section>
             <h1>Tài khoản</h1>
@@ -202,6 +218,16 @@ export default function App() {
           }}
         >
           Mục tiêu
+        </a>
+        <a
+          href={BOOKS_PATH}
+          aria-current={section === "books" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setSection("books");
+          }}
+        >
+          Sách
         </a>
         <a
           href="#tai-khoan"

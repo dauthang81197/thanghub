@@ -183,13 +183,47 @@ export const DOCUMENTATION: Section[] = [
     ],
   },
   {
+    id: "sach",
+    title: "Sách cần đọc",
+    status: "done",
+    intro: "Danh sách sách muốn đọc, đang đọc và đã đọc, mỗi sách có một ô ghi chú.",
+    features: [
+      {
+        title: "Thêm sách",
+        summary: "Ghi tên sách, tác giả (không bắt buộc) và trạng thái.",
+        howTo: [
+          "Mở mục \"Sách\", bấm \"Thêm sách\".",
+          "Nhập tên; chọn Muốn đọc, Đang đọc hoặc Đã đọc (mặc định là Muốn đọc). Hai sách cùng tên vẫn được lưu.",
+        ],
+        story: "3.1",
+      },
+      {
+        title: "Đổi trạng thái và ghi chú",
+        summary: "Chuyển sách giữa ba trạng thái và giữ một ô ghi chú cho mỗi sách.",
+        howTo: [
+          "Đổi trạng thái ngay trong danh sách, theo bất kỳ chiều nào.",
+          "Bấm \"Ghi chú\" để viết hoặc sửa; xóa trắng thì sách không còn ghi chú.",
+        ],
+        story: "3.1",
+      },
+      {
+        title: "Lọc, tìm, sửa và xóa",
+        summary: "Lọc theo trạng thái, tìm theo tên, sửa tên và tác giả, xóa sách.",
+        howTo: [
+          "Chọn Tất cả, Muốn đọc, Đang đọc hoặc Đã đọc; gõ vào ô \"Tìm theo tên\" (không phân biệt hoa thường), kết hợp được cả hai.",
+          "Xóa có bước xác nhận và xóa hẳn, không khôi phục được.",
+        ],
+        story: "3.1",
+      },
+    ],
+  },
+  {
     id: "sap-co",
     title: "Các chuyên mục khác",
     status: "soon",
     intro: "Đã có trong kế hoạch, chưa làm.",
     features: [
       { title: "Task kiểu Notion", summary: "Trang, khối nội dung, database có view bảng và board." },
-      { title: "Thư viện sách cần đọc", summary: "Danh sách sách, trạng thái muốn đọc, đang đọc, đã đọc và ghi chú." },
       { title: "Lịch và nhắc việc", summary: "Sự kiện lặp và nhắc đúng giờ trong app." },
     ],
   },

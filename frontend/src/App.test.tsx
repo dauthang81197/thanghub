@@ -125,4 +125,18 @@ describe("budget alert dot", () => {
       for (const link of links) expect(link).toHaveTextContent("1 cảnh báo ngân sách");
     });
   });
+
+  it("opens the books page from the nav", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    await userEvent.click((await screen.findAllByRole("link", { name: "Sách" }))[0]);
+    expect(await screen.findByRole("heading", { name: "Sách" })).toBeInTheDocument();
+    expect(await screen.findByText(/Chưa có sách nào/)).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/books");
+    window.history.pushState({}, "", "/");
+  });
 });
