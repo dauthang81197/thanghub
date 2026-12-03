@@ -14,7 +14,7 @@ sources:
 # ThangHub — System UX Design
 
 ## Design brief and foundation
-Một người dùng, tiếng Việt, web React + CSS thuần. Máy tính là chính, điện thoại dùng được. Hệ thống mới, tự xây (không thư viện UI). Hợp đồng: [DESIGN.md](DESIGN.md) (token hình ảnh) và [EXPERIENCE.md](EXPERIENCE.md) (hành vi).
+Một người dùng, tiếng Việt, web React + MUI. Máy tính là chính, điện thoại dùng được. Component nền dựng trên MUI (xem docs/decisions). Hợp đồng: [DESIGN.md](DESIGN.md) (token hình ảnh) và [EXPERIENCE.md](EXPERIENCE.md) (hành vi).
 
 ## Visual identity and tokens
 Gọn, sạch kiểu Notion/Linear. Sáng và tối theo máy. Màu nhấn xanh dương `#1D4ED8` (sáng) / `#7DA7FF` (tối). Thu xanh lục, chi đỏ, luôn kèm chữ. Phông hệ thống, số đều chiều rộng. Tương phản đã tính. Xem [DESIGN.md](DESIGN.md).

@@ -6,7 +6,6 @@ import { AmountDialog, Button, Dialog, EmptyState, ErrorBanner, Skeleton } from 
 import { addDeposit, createGoal, deleteDeposit, deleteGoal, type Deposit, type Goal, listGoals, updateDeposit, updateGoal } from "../../api";
 import { GoalCard } from "./GoalCard";
 import { GoalForm } from "./GoalForm";
-import "../../expense.css";
 
 type DialogState = { kind: "goal"; goal?: Goal } | { kind: "deposit"; goal: Goal; deposit?: Deposit } | null;
 

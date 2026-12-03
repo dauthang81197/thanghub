@@ -14,7 +14,7 @@ updated: 2026-12-02
 
 ## Foundation
 
-Ứng dụng web một người dùng (chủ dự án), tiếng Việt, React 19 + TypeScript + Vite, CSS thuần, không thư viện giao diện. Dùng chủ yếu trên máy tính, điện thoại vẫn dùng được (một cột, thanh tab dưới). Nền sáng hoặc tối theo cài đặt hệ thống. `DESIGN.md` là nguồn của mọi giá trị hình ảnh; tài liệu này là hành vi. Khi mockup mâu thuẫn với hai tài liệu này thì tài liệu thắng.
+Ứng dụng web một người dùng (chủ dự án), tiếng Việt, React 19 + TypeScript + Vite, component nền dựng trên MUI (`frontend/src/shared/ui`). Dùng chủ yếu trên máy tính, điện thoại vẫn dùng được (một cột, thanh tab dưới). Nền sáng hoặc tối theo cài đặt hệ thống. `DESIGN.md` là nguồn của mọi giá trị hình ảnh; tài liệu này là hành vi. Khi mockup mâu thuẫn với hai tài liệu này thì tài liệu thắng.
 
 ## Information Architecture
 

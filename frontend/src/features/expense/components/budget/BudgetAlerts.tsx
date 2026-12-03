@@ -1,8 +1,8 @@
-import Notice from "./Notice";
 import { useState } from "react";
 import { money } from "../../../../shared/lib/format";
 import { Button, FormError } from "../../../../shared/ui";
 import { type BudgetAlert, type Budgets, dismissAlert } from "../../api";
+import { Notice } from "./Notice";
 
 /** Warnings that a budget is about to be, or has been, used up. Words carry the meaning, colour only helps. */
 export function BudgetAlerts({ budgets, onChanged, onAdd }: { budgets: Budgets; onChanged: () => Promise<void>; onAdd: () => void }) {

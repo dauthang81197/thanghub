@@ -1,6 +1,6 @@
 ---
 name: ThangHub
-description: Giao diện gọn và thân thiện cho ứng dụng quản lý cá nhân một người dùng. Nền sáng hoặc tối theo máy, một màu nhấn tím, bo góc tròn, số tiền dùng chữ số đều chiều rộng. React + CSS thuần, không thư viện giao diện.
+description: Giao diện gọn và thân thiện cho ứng dụng quản lý cá nhân một người dùng. Nền sáng hoặc tối theo máy, một màu nhấn tím, bo góc tròn, số tiền dùng chữ số đều chiều rộng. React với component nền dựng trên MUI (frontend/src/shared/ui), theme theo các token dưới đây.
 status: final
 colors:
   # Light

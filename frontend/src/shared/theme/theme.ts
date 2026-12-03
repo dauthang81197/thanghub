@@ -42,7 +42,14 @@ export const theme = createTheme({
     },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { backgroundColor: "var(--surface)", borderRadius: radius.md, fontSize: 15 },
+        root: {
+          backgroundColor: "var(--surface)",
+          borderRadius: radius.md,
+          fontSize: 15,
+          // The field border below must not hide which field has the focus, or which one is wrong.
+          "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "var(--ring)", borderWidth: 2 },
+          "&.Mui-error .MuiOutlinedInput-notchedOutline": { borderColor: "var(--expense)" },
+        },
         notchedOutline: { borderColor: "var(--field-border)" },
         input: {
           height: 36,

@@ -42,6 +42,17 @@ cd backend && mvn verify        # cần Docker (Testcontainers chạy PostgreSQL
 cd frontend && pnpm test && pnpm build
 ```
 
+## Cấu trúc frontend
+
+```
+frontend/src/
+  app/        vỏ ứng dụng: chọn trang, điều hướng, layout
+  features/   mỗi chức năng một thư mục (auth, expense, books, calendar, reminders, documentation), công khai qua index.ts
+  shared/     ui (component nền trên MUI), theme (token màu), api, hooks, lib
+```
+
+`app` dùng `features`, `features` dùng `shared`; chức năng không import lẫn nhau và chỉ `shared` được import `@mui/*` (`src/architecture.test.ts` kiểm).
+
 ## Quy ước
 
 Xem [arch-spine](_bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-thanghub.md): module chỉ phụ thuộc `core` (ArchUnit kiểm trong CI), schema đổi qua Flyway, lỗi API theo RFC 9457, không secret trong repo.
