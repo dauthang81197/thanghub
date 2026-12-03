@@ -1,7 +1,18 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { type CalendarEvent, type EventInput, LEADS, createEvent, listUpcoming } from "./calendarApi";
+import { type FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CalendarEvent,
+  type EventInput,
+  type Repeat,
+  LEADS,
+  REPEATS,
+  createEvent,
+  deleteEvent,
+  listUpcoming,
+  updateEvent,
+} from "./calendarApi";
 import Dialog from "./Dialog";
 import { FieldError } from "./expenseApi";
+import useConfirm from "./useConfirm";
 
 const todayInVietnam = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 
@@ -14,6 +25,10 @@ const dayLabel = (date: string) =>
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
+
+const repeatLabel = (repeat: Repeat) => REPEATS.find((r) => r.value === repeat)?.label ?? repeat;
+
+const isGone = (e: unknown) => e instanceof FieldError && e.status === 404;
 
 const leadLabel = (lead: number) => LEADS.find((l) => l.value === String(lead))?.label ?? `Trước ${lead} phút`;
 
@@ -37,6 +52,26 @@ export default function CalendarPage() {
     void reload();
   }, [reload]);
 
+  const [editing, setEditing] = useState<CalendarEvent | null>(null);
+  const [gone, setGone] = useState(false);
+
+  /** Shows the list again and says what the person should know about what they just saved. */
+  async function afterSave(event: CalendarEvent, replanned = true) {
+    const startsAt = Date.parse(event.startsAt);
+    const now = Date.now();
+    // A series always has a coming time, so only a one-off can be over or too late to remind of.
+    const once = event.repeat === "none";
+    setGone(false);
+    await reload();
+    setSaved({ event, past: once && startsAt < now, noReminder: replanned && once && startsAt - event.lead * 60_000 < now });
+  }
+
+  async function afterGone() {
+    setSaved(null);
+    setGone(true);
+    await reload();
+  }
+
   const unlisted = saved && !loadError && events && !events.some((e) => e.id === saved.event.id);
   const days = new Map<string, CalendarEvent[]>();
   for (const e of events ?? []) days.set(e.date, [...(days.get(e.date) ?? []), e]);
@@ -58,6 +93,12 @@ export default function CalendarPage() {
           Đã lưu "{saved.event.title}" ({dayLabel(saved.event.date)}, {saved.event.time}).
           {unlisted && (saved.past ? " Sự kiện đã qua nên không hiện ở đây." : " Sự kiện nằm ngoài 30 ngày tới nên chưa hiện ở đây.")}
           {saved.noReminder && " Giờ nhắc đã qua nên sẽ không có nhắc."}
+        </p>
+      )}
+
+      {gone && (
+        <p role="status" className="muted">
+          Sự kiện này không còn nữa. Danh sách đã được nạp lại.
         </p>
       )}
 
@@ -85,14 +126,17 @@ export default function CalendarPage() {
             <h3>{dayLabel(date)}</h3>
             <ul aria-label={dayLabel(date)} className="events">
               {list.map((e) => (
-                <li key={e.id}>
-                  <span className="event-time">{e.time}</span>
-                  <span className="event-what">
-                    <strong>{e.title}</strong>
-                    {e.note && <span className="muted">{e.note}</span>}
-                  </span>
-                  <span className="muted event-lead">Nhắc: {leadLabel(e.lead).toLowerCase()}</span>
-                </li>
+                <EventRow
+                  key={e.id}
+                  event={e}
+                  onEdit={() => setEditing(e)}
+                  onDeleted={async () => {
+                    setSaved(null);
+                    setGone(false);
+                    await reload();
+                  }}
+                  onGone={afterGone}
+                />
               ))}
             </ul>
           </div>
@@ -102,14 +146,41 @@ export default function CalendarPage() {
       {adding && (
         <Dialog title="Thêm sự kiện" onClose={() => setAdding(false)}>
           <EventForm
+            label="Thêm sự kiện"
+            submitLabel="Lưu sự kiện"
             onCancel={() => setAdding(false)}
             onSubmit={async (input) => {
               const created = await createEvent(input);
-              const startsAt = Date.parse(created.startsAt);
-              const now = Date.now();
               setAdding(false);
-              await reload();
-              setSaved({ event: created, past: startsAt < now, noReminder: startsAt - created.lead * 60_000 < now });
+              await afterSave(created);
+            }}
+          />
+        </Dialog>
+      )}
+
+      {editing && (
+        <Dialog title="Sửa sự kiện" onClose={() => setEditing(null)}>
+          <EventForm
+            label="Sửa sự kiện"
+            submitLabel="Lưu thay đổi"
+            initial={editing}
+            onCancel={() => setEditing(null)}
+            onSubmit={async (input) => {
+              let updated: CalendarEvent;
+              try {
+                updated = await updateEvent(editing.id, input);
+              } catch (e) {
+                if (!isGone(e)) throw e;
+                setEditing(null);
+                await afterGone();
+                return;
+              }
+              // Changing only words leaves the reminders as they were, so nothing to warn about.
+              const replanned =
+                input.date !== editing.startDate || input.time !== editing.time ||
+                input.lead !== String(editing.lead) || input.repeat !== editing.repeat;
+              setEditing(null);
+              await afterSave(updated, replanned);
             }}
           />
         </Dialog>
@@ -118,13 +189,104 @@ export default function CalendarPage() {
   );
 }
 
-function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Promise<void>; onCancel: () => void }) {
+function EventRow({
+  event: e,
+  onEdit,
+  onDeleted,
+  onGone,
+}: {
+  event: CalendarEvent;
+  onEdit: () => void;
+  onDeleted: () => Promise<void>;
+  onGone: () => Promise<void>;
+}) {
+  const confirm = useConfirm();
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  function cancel() {
+    setError(null);
+    confirm.cancel();
+  }
+
+  async function remove() {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await deleteEvent(e.id);
+      await onDeleted();
+    } catch (err) {
+      if (isGone(err)) await onGone();
+      else setError(err instanceof FieldError ? err.message : "Không xóa được, hãy thử lại.");
+      setSending(false);
+    }
+  }
+
+  return (
+    <li>
+      <span className="event-time">{e.time}</span>
+      <span className="event-what">
+        <strong>{e.title}</strong>
+        {e.note && <span className="muted">{e.note}</span>}
+      </span>
+      <span className="muted event-lead">
+        {e.repeat !== "none" && `${repeatLabel(e.repeat)} · `}Nhắc: {leadLabel(e.lead).toLowerCase()}
+      </span>
+      <span className="event-acts" onKeyDown={(k) => k.key === "Escape" && confirm.asking && cancel()}>
+        {confirm.asking ? (
+          <Fragment key="ask">
+            <span className="ask">
+              {e.repeat === "none" ? "Xóa sự kiện này?" : "Xóa cả chuỗi lặp này?"} Không khôi phục được.
+            </span>
+            <button type="button" className="btn danger" aria-label={`Xác nhận xóa ${e.title}`} disabled={sending} onClick={() => void remove()}>
+              Xác nhận xóa
+            </button>
+            <button type="button" className="btn ghost" autoFocus onClick={cancel}>
+              Hủy xóa
+            </button>
+          </Fragment>
+        ) : (
+          <Fragment key="idle">
+            <button type="button" className="btn ghost" aria-label={`Sửa ${e.title}`} onClick={onEdit}>
+              Sửa
+            </button>
+            <button type="button" className="btn ghost" aria-label={`Xóa ${e.title}`} autoFocus={confirm.cancelled} onClick={confirm.ask}>
+              Xóa
+            </button>
+          </Fragment>
+        )}
+      </span>
+      {error && (
+        <p role="alert" className="err event-err">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function EventForm({
+  label,
+  submitLabel,
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  label: string;
+  submitLabel: string;
+  initial?: CalendarEvent;
+  onSubmit: (input: EventInput) => Promise<void>;
+  onCancel: () => void;
+}) {
+  // Editing a series edits all of it, so the date shown is its first one, not the row that was pressed.
   const [input, setInput] = useState<EventInput>(() => ({
-    title: "",
-    date: todayInVietnam(),
-    time: "",
-    note: "",
-    lead: "10",
+    title: initial?.title ?? "",
+    date: initial?.startDate ?? todayInVietnam(),
+    time: initial?.time ?? "",
+    note: initial?.note ?? "",
+    lead: initial ? String(initial.lead) : "10",
+    repeat: initial?.repeat ?? "none",
   }));
   const [error, setError] = useState<FieldError | null>(null);
   const [sending, setSending] = useState(false);
@@ -156,7 +318,8 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
   const invalid = (field: string) => error?.field === field || undefined;
 
   return (
-    <form ref={form} onSubmit={submit} aria-label="Thêm sự kiện" noValidate>
+    <form ref={form} onSubmit={submit} aria-label={label} noValidate>
+      {initial && initial.repeat !== "none" && <p className="muted">Thay đổi áp dụng cho cả chuỗi lặp.</p>}
       <div className="field">
         <label htmlFor="event-title">Tên sự kiện</label>
         <input id="event-title" className="input" data-autofocus value={input.title} aria-invalid={invalid("title")} aria-describedby={described("title")}
@@ -164,7 +327,7 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
         {fieldError("title")}
       </div>
       <div className="field">
-        <label htmlFor="event-date">Ngày</label>
+        <label htmlFor="event-date">{input.repeat === "none" ? "Ngày" : "Ngày bắt đầu"}</label>
         <input id="event-date" className="input" type="date" value={input.date} aria-invalid={invalid("date")} aria-describedby={described("date")}
           onChange={(e) => set({ date: e.target.value })} />
         {fieldError("date")}
@@ -176,6 +339,18 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
         {fieldError("time")}
       </div>
       <div className="field">
+        <label htmlFor="event-repeat">Lặp</label>
+        <select id="event-repeat" className="input" value={input.repeat} aria-invalid={invalid("repeat")} aria-describedby={described("repeat")}
+          onChange={(e) => set({ repeat: e.target.value as Repeat })}>
+          {REPEATS.map((r) => (
+            <option key={r.value} value={r.value}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+        {fieldError("repeat")}
+      </div>
+      <div className="field">
         <label htmlFor="event-lead">Nhắc</label>
         <select id="event-lead" className="input" value={input.lead} aria-invalid={invalid("lead")} aria-describedby={described("lead")} onChange={(e) => set({ lead: e.target.value })}>
           {LEADS.map((l) => (
@@ -185,7 +360,11 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
           ))}
         </select>
         {fieldError("lead")}
-        <p className="muted hint">Nếu giờ nhắc đã qua thì sự kiện vẫn được lưu nhưng không nhắc.</p>
+        <p className="muted hint">
+          {input.repeat === "none"
+            ? "Nếu giờ nhắc đã qua thì sự kiện vẫn được lưu nhưng không nhắc."
+            : "Lần nào đã qua giờ nhắc thì bỏ, nhắc từ lần kế."}
+        </p>
       </div>
       <div className="field">
         <label htmlFor="event-note">Ghi chú (không bắt buộc)</label>
@@ -203,7 +382,7 @@ function EventForm({ onSubmit, onCancel }: { onSubmit: (input: EventInput) => Pr
           Hủy
         </button>
         <button type="submit" className="btn primary" disabled={sending}>
-          Lưu sự kiện
+          {submitLabel}
         </button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 package com.thanghub.calendar;
 
 import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.reminder.ReminderFirstDelivered;
 import com.thanghub.core.reminder.ReminderService;
 import com.thanghub.core.web.ApiProblem;
 import java.time.Clock;
@@ -11,9 +12,11 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +30,12 @@ class CalendarService {
     private static final int MAX_NOTE = 5000;
 
     /** Every field is text so a wrong one is reported by name. Date and time are Vietnam local. */
-    record Draft(String title, String date, String time, String note, String lead) {}
+    record Draft(String title, String date, String time, String note, String lead, String repeat) {}
+
+    /** One time an event happens; {@code at} differs from the event's start within a series. */
+    record Occurrence(CalendarEvent event, Instant at) {}
+
+    private record Values(String title, Instant startsAt, String note, int lead, String repeat) {}
 
     private final CalendarEventRepository events;
     private final ReminderService reminders;
@@ -41,6 +49,83 @@ class CalendarService {
 
     @Transactional
     CalendarEvent create(Draft draft) {
+        Values v = check(draft);
+        CalendarEvent event = events.save(new CalendarEvent(
+                UuidV7.next(), v.title(), v.startsAt(), v.note(), v.lead(), v.repeat(), Instant.now(clock)));
+        plan(event, null);
+        return event;
+    }
+
+    /** Changes the event, for a series every time of it. Reminders already showing stay. */
+    @Transactional
+    CalendarEvent update(UUID id, Draft draft) {
+        Values v = check(draft);
+        CalendarEvent event = locked(id);
+        boolean timeChanged = !event.getStartsAt().equals(v.startsAt())
+                || event.getLeadMinutes() != v.lead()
+                || !event.getRepeat().equals(v.repeat());
+        boolean stillPlanned = false;
+        if (timeChanged) {
+            reminders.cancel(REMINDER_SOURCE, id);
+        } else {
+            // only words changed: a snoozed or waiting reminder keeps its time
+            stillPlanned = reminders.retitle(REMINDER_SOURCE, id, v.title());
+        }
+        event.change(v.title(), v.startsAt(), v.note(), v.lead(), v.repeat());
+        if (!stillPlanned) {
+            plan(event, null);
+        }
+        return event;
+    }
+
+    @Transactional
+    void delete(UUID id) {
+        CalendarEvent event = locked(id);
+        reminders.cancel(REMINDER_SOURCE, id);
+        events.delete(event);
+    }
+
+    /** What happens from now to 30 days ahead, soonest first. */
+    List<Occurrence> upcoming() {
+        Instant now = Instant.now(clock);
+        Instant to = now.plus(UPCOMING);
+        return events.happeningBetween(now, to).stream()
+                .flatMap(e -> Recurrence.between(e.getStartsAt(), e.getRepeat(), now, to).stream()
+                        .map(at -> new Occurrence(e, at)))
+                .sorted(Comparator.comparing(Occurrence::at).thenComparing(o -> o.event().getTitle()))
+                .toList();
+    }
+
+    /** A series reminder has shown: plan the one for the next time that can still be reminded of. */
+    @EventListener
+    void planNext(ReminderFirstDelivered shown) {
+        if (!REMINDER_SOURCE.equals(shown.sourceType())) {
+            return;
+        }
+        events.findUnlocked(shown.sourceId())
+                .filter(e -> !Recurrence.NONE.equals(e.getRepeat()))
+                .ifPresent(e -> plan(e, shown.eventAt()));
+    }
+
+    /**
+     * Plans the one waiting reminder: for the first time whose reminder moment has not passed,
+     * and later than {@code after} when given. Times missed while the app was down are skipped.
+     */
+    private void plan(CalendarEvent event, Instant after) {
+        Duration lead = Duration.ofMinutes(event.getLeadMinutes());
+        Instant from = Instant.now(clock).plus(lead);
+        if (after != null && !after.isBefore(from)) {
+            from = after.plusSeconds(1);
+        }
+        Recurrence.firstFrom(event.getStartsAt(), event.getRepeat(), from).ifPresent(at ->
+                reminders.schedule(REMINDER_SOURCE, event.getId(), event.getTitle(), at, at.minus(lead)));
+    }
+
+    private CalendarEvent locked(UUID id) {
+        return events.findForUpdate(id).orElseThrow(() -> ApiProblem.notFound("Sự kiện này không còn nữa"));
+    }
+
+    private static Values check(Draft draft) {
         String title = draft.title() == null ? "" : draft.title().trim();
         if (title.isEmpty()) {
             throw ApiProblem.badRequest("title", "Tên sự kiện không được để trống");
@@ -57,17 +142,11 @@ class CalendarService {
         if (!LEADS.contains(lead)) {
             throw ApiProblem.badRequest("lead", "Mức nhắc phải là 0, 10, 30, 60 hoặc 1440 phút");
         }
-        int minutes = Integer.parseInt(lead);
-        CalendarEvent event = events.save(
-                new CalendarEvent(UuidV7.next(), title, startsAt, note, minutes, Instant.now(clock)));
-        reminders.schedule(REMINDER_SOURCE, event.getId(), title, startsAt, startsAt.minus(Duration.ofMinutes(minutes)));
-        return event;
-    }
-
-    /** Events from now to 30 days ahead, soonest first. */
-    List<CalendarEvent> upcoming() {
-        Instant now = Instant.now(clock);
-        return events.findByStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAscTitleAsc(now, now.plus(UPCOMING));
+        String repeat = draft.repeat() == null || draft.repeat().isBlank() ? Recurrence.NONE : draft.repeat().trim();
+        if (!Recurrence.KINDS.contains(repeat)) {
+            throw ApiProblem.badRequest("repeat", "Kiểu lặp phải là không lặp, hằng ngày, hằng tuần hoặc hằng tháng");
+        }
+        return new Values(title, startsAt, note, Integer.parseInt(lead), repeat);
     }
 
     private static LocalDate date(String raw) {

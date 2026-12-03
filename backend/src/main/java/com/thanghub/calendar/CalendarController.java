@@ -7,8 +7,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -17,10 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/calendar/events")
 class CalendarController {
-    record EventBody(String title, String date, String time, String note, String lead) {}
+    record EventBody(String title, String date, String time, String note, String lead, String repeat) {}
 
-    /** {@code date} and {@code time} are already in Vietnam time, so the browser's zone does not matter. */
-    record EventView(UUID id, String title, LocalDate date, String time, Instant startsAt, String note, int lead) {}
+    /**
+     * One time an event happens: {@code date}, {@code time} and {@code startsAt} are of that time,
+     * {@code startDate} is the first date of its series. All local values are Vietnam time already.
+     */
+    record EventView(UUID id, String title, LocalDate date, String time, Instant startsAt, String note, int lead,
+            String repeat, LocalDate startDate) {}
 
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -32,18 +39,38 @@ class CalendarController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    EventView create(@RequestBody EventBody b) {
-        return view(service.create(new CalendarService.Draft(b.title(), b.date(), b.time(), b.note(), b.lead())));
+    EventView create(@RequestBody EventBody body) {
+        return view(service.create(draft(body)));
+    }
+
+    @PutMapping("/{id}")
+    EventView update(@PathVariable UUID id, @RequestBody EventBody body) {
+        return view(service.update(id, draft(body)));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) {
+        service.delete(id);
     }
 
     @GetMapping
     List<EventView> upcoming() {
-        return service.upcoming().stream().map(CalendarController::view).toList();
+        return service.upcoming().stream().map(o -> view(o.event(), o.at())).toList();
+    }
+
+    private static CalendarService.Draft draft(EventBody b) {
+        return new CalendarService.Draft(b.title(), b.date(), b.time(), b.note(), b.lead(), b.repeat());
     }
 
     private static EventView view(CalendarEvent e) {
-        ZonedDateTime local = e.getStartsAt().atZone(CalendarService.LOCAL_ZONE);
-        return new EventView(e.getId(), e.getTitle(), local.toLocalDate(), HOUR.format(local), e.getStartsAt(),
-                e.getNote(), e.getLeadMinutes());
+        return view(e, e.getStartsAt());
+    }
+
+    private static EventView view(CalendarEvent e, Instant at) {
+        ZonedDateTime local = at.atZone(CalendarService.LOCAL_ZONE);
+        return new EventView(e.getId(), e.getTitle(), local.toLocalDate(), HOUR.format(local), at,
+                e.getNote(), e.getLeadMinutes(), e.getRepeat(),
+                e.getStartsAt().atZone(CalendarService.LOCAL_ZONE).toLocalDate());
     }
 }

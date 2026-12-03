@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +23,11 @@ public class ReminderService {
     private final List<NotificationChannel> channels;
     private final Clock clock;
 
-    ReminderService(ReminderRepository reminders, List<NotificationChannel> channels, Clock clock) {
+    private final ApplicationEventPublisher publisher;
+
+    ReminderService(ReminderRepository reminders, List<NotificationChannel> channels,
+            ApplicationEventPublisher publisher, Clock clock) {
+        this.publisher = publisher;
         this.reminders = reminders;
         this.channels = channels;
         this.clock = clock;
@@ -48,6 +53,16 @@ public class ReminderService {
         reminders.closeSnoozed(sourceType, sourceId, Instant.now(clock));
     }
 
+    /**
+     * Renames the source's reminders that have not shown yet, keeping their times.
+     *
+     * @return whether there was any
+     */
+    @Transactional
+    public boolean retitle(String sourceType, UUID sourceId, String title) {
+        return reminders.retitleNeverShown(sourceType, sourceId, title) > 0;
+    }
+
     /** Shows everything that has come due. Safe to run twice or from two places at once. */
     @Transactional
     public int deliverDue() {
@@ -55,8 +70,12 @@ public class ReminderService {
         List<Reminder> due = reminders.lockDue(now);
         for (Reminder reminder : due) {
             channels.forEach(c -> c.deliver(reminder));
-            reminder.delivered(now);
+            boolean first = reminder.delivered(now);
             log.info("reminder {} delivered: due {}, sent {}", reminder.getId(), reminder.getDueAt(), now);
+            if (first) {
+                publisher.publishEvent(new ReminderFirstDelivered(
+                        reminder.getSourceType(), reminder.getSourceId(), reminder.getEventAt()));
+            }
         }
         return due.size();
     }

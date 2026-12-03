@@ -35,6 +35,10 @@ interface ReminderRepository extends JpaRepository<Reminder, UUID> {
     int closeSnoozed(String sourceType, UUID sourceId, Instant now);
 
     @Modifying
+    @Query("update Reminder r set r.title = :title where r.sourceType = :sourceType and r.sourceId = :sourceId and r.firstDeliveredAt is null")
+    int retitleNeverShown(String sourceType, UUID sourceId, String title);
+
+    @Modifying
     @Query("delete from Reminder r where r.sourceType = :sourceType and r.sourceId = :sourceId and r.firstDeliveredAt is null")
     int deleteNeverShown(String sourceType, UUID sourceId);
 }

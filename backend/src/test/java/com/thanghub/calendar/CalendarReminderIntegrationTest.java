@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -353,6 +355,240 @@ class CalendarReminderIntegrationTest {
         add("C", "2026-12-20", "10:00", "0");
         assertThat(count("select count(distinct (created_at at time zone 'Asia/Ho_Chi_Minh')::date) from cal_event"))
                 .isEqualTo(2);
+    }
+
+    private ResultActions addSeries(String title, String date, String time, String lead, String repeat) throws Exception {
+        return addJson(body(title, date, time, lead, repeat));
+    }
+
+    private static String body(String title, String date, String time, String lead, String repeat) {
+        return "{\"title\":\"" + title + "\",\"date\":\"" + date + "\",\"time\":\"" + time
+                + "\",\"lead\":\"" + lead + "\",\"repeat\":\"" + repeat + "\"}";
+    }
+
+    private String idOf(ResultActions created) throws Exception {
+        return JsonPath.read(created.andReturn().getResponse().getContentAsString(), "$.id");
+    }
+
+    private ResultActions edit(String id, String json) throws Exception {
+        return mvc.perform(put("/api/v1/calendar/events/" + id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions remove(String id) throws Exception {
+        return mvc.perform(delete("/api/v1/calendar/events/" + id).header(HttpHeaders.AUTHORIZATION, bearer));
+    }
+
+    private List<String> upcomingDates() throws Exception {
+        return JsonPath.read(upcoming().andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$[*].date");
+    }
+
+    private void scanOn(String instant) {
+        clock.now.set(Instant.parse(instant));
+        reminders.deliverDue();
+    }
+
+    /** Due times of reminders not yet shown, as stored. */
+    private List<Instant> waiting() {
+        return jdbc.query("select due_at from core_reminder where first_delivered_at is null order by due_at",
+                (rs, i) -> rs.getTimestamp(1).toInstant());
+    }
+
+    private static Instant vn(String local) {
+        return Instant.parse(local + ":00+07:00");
+    }
+
+    @Test
+    void listsEveryTimeOfADailySeries() throws Exception {
+        addSeries("Chạy bộ", "2026-12-10", "09:00", "0", "daily").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.repeat").value("daily"));
+        List<String> dates = upcomingDates();
+        assertThat(dates).hasSize(30).startsWith("2026-12-10", "2026-12-11").endsWith("2027-01-08");
+        upcoming().andExpect(jsonPath("$[1].startDate").value("2026-12-10"));
+    }
+
+    @Test
+    void keepsTheWeekdayOfAWeeklySeries() throws Exception {
+        addSeries("Lớp Java", "2026-12-15", "19:00", "0", "weekly"); // a Tuesday
+        assertThat(upcomingDates()).containsExactly("2026-12-15", "2026-12-22", "2026-12-29", "2027-01-05");
+    }
+
+    @Test
+    void listsAMonthlySeriesOnItsDay() throws Exception {
+        addSeries("Đóng tiền", "2026-10-31", "09:00", "0", "monthly");
+        assertThat(upcomingDates()).containsExactly("2026-12-31");
+    }
+
+    @Test
+    void showsOnlyTheComingTimesOfASeriesBegunLongAgo() throws Exception {
+        addSeries("Họp", "2020-01-07", "07:00", "0", "weekly"); // Tuesdays, 07:00
+        assertThat(upcomingDates()).startsWith("2026-12-15");
+        assertThat(waiting()).containsExactly(vn("2026-12-15T07:00"));
+    }
+
+    @Test
+    void rejectsAnUnknownRepeat() throws Exception {
+        addSeries("x", "2026-12-11", "10:00", "0", "yearly")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("repeat"));
+    }
+
+    @Test
+    void plansTheNextReminderWhenOneShowsAndOnlyOnce() throws Exception {
+        addSeries("Chạy bộ", "2026-12-10", "10:00", "10", "daily");
+        assertThat(waiting()).containsExactly(vn("2026-12-10T09:50"));
+        scanAt("09:50:00");
+        assertThat(waiting()).containsExactly(vn("2026-12-11T09:50"));
+        act(showingId(), "snooze");
+        assertThat(scanAt("10:00:00")).isEqualTo(1); // the snoozed one is back
+        assertThat(waiting()).containsExactly(vn("2026-12-11T09:50"));
+    }
+
+    @Test
+    void plansTheNextTimeWhenTheLeadIsADay() throws Exception {
+        addSeries("Chạy bộ", "2026-12-12", "10:00", "1440", "daily");
+        scanOn("2026-12-11T03:00:00Z");
+        assertThat(waiting()).containsExactly(vn("2026-12-12T10:00"));
+    }
+
+    @Test
+    void skipsTimesMissedWhileTheAppWasDown() throws Exception {
+        addSeries("Chạy bộ", "2026-12-10", "10:00", "0", "daily");
+        scanOn("2026-12-14T05:00:00Z"); // 12:00 four days later
+        showing().andExpect(jsonPath("$.length()").value(1));
+        assertThat(waiting()).containsExactly(vn("2026-12-15T10:00"));
+    }
+
+    @Test
+    void editingTheTimeReplacesTheWaitingReminderAndKeepsWhatShows() throws Exception {
+        String id = idOf(addSeries("Học", "2026-12-10", "09:00", "0", "daily"));
+        scanAt("09:00:00");
+        edit(id, body("Học mới", "2026-12-10", "15:00", "30", "weekly")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.time").value("15:00")).andExpect(jsonPath("$.repeat").value("weekly"));
+        assertThat(waiting()).containsExactly(vn("2026-12-10T14:30"));
+        showing().andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Học"));
+        upcoming().andExpect(jsonPath("$[0].title").value("Học mới")).andExpect(jsonPath("$[1].date").value("2026-12-17"));
+    }
+
+    @Test
+    void editingTheTimeDropsASnoozedReminder() throws Exception {
+        String id = idOf(add("Học", "2026-12-10", "09:00", "0"));
+        scanAt("09:00:00");
+        act(showingId(), "snooze");
+        edit(id, body("Học", "2026-12-10", "15:00", "0", "none")).andExpect(status().isOk());
+        assertThat(scanAt("09:10:00")).isZero();
+        assertThat(waiting()).containsExactly(vn("2026-12-10T15:00"));
+    }
+
+    @Test
+    void editingOnlyTheWordsKeepsASnoozedReminderAndRenamesTheWaitingOne() throws Exception {
+        String id = idOf(addSeries("Học", "2026-12-10", "09:00", "0", "daily"));
+        scanAt("09:00:00");
+        act(showingId(), "snooze");
+        edit(id, body("Tên mới", "2026-12-10", "09:00", "0", "daily")).andExpect(status().isOk());
+        assertThat(scanAt("09:10:00")).isEqualTo(1);
+        assertThat(count("select count(*) from core_reminder where first_delivered_at is null and title = 'Tên mới'"))
+                .isEqualTo(1);
+        assertThat(waiting()).containsExactly(vn("2026-12-11T09:00"));
+    }
+
+    @Test
+    void editingOnlyTheWordsDoesNotLoseAReminderDueButNotYetScanned() throws Exception {
+        String id = idOf(add("Học", "2026-12-10", "09:00", "0"));
+        clock.now.set(vn("2026-12-10T09:00").plusSeconds(5));
+        edit(id, body("Tên mới", "2026-12-10", "09:00", "0", "none"));
+        assertThat(reminders.deliverDue()).isEqualTo(1);
+        showing().andExpect(jsonPath("$[0].title").value("Tên mới"));
+    }
+
+    @Test
+    void keepsAChangedDateAndNote() throws Exception {
+        String id = idOf(add("Học", "2026-12-11", "10:00", "0"));
+        edit(id, "{\"title\":\"Học\",\"date\":\"2026-12-13\",\"time\":\"10:00\",\"note\":\"Phòng 3\",\"lead\":\"0\"}")
+                .andExpect(status().isOk());
+        upcoming().andExpect(jsonPath("$[0].date").value("2026-12-13")).andExpect(jsonPath("$[0].note").value("Phòng 3"));
+        assertThat(waiting()).containsExactly(vn("2026-12-13T10:00"));
+    }
+
+    @Test
+    void aRejectedEditChangesNothing() throws Exception {
+        String id = idOf(add("Học", "2026-12-11", "10:00", "0"));
+        edit(id, body("", "2026-12-12", "11:00", "0", "none"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("title"));
+        edit(id, body("x", "2026-12-12", "11:00", "0", "yearly")).andExpect(jsonPath("$.field").value("repeat"));
+        upcoming().andExpect(jsonPath("$[0].title").value("Học")).andExpect(jsonPath("$[0].date").value("2026-12-11"));
+        assertThat(waiting()).containsExactly(vn("2026-12-11T10:00"));
+    }
+
+    @Test
+    void deletingRemovesTheSeriesAndItsWaitingAndSnoozedReminders() throws Exception {
+        String id = idOf(addSeries("Học", "2026-12-10", "09:00", "0", "daily"));
+        add("Khác", "2026-12-10", "09:00", "0");
+        scanAt("09:00:00");
+        String snoozed = JsonPath.<List<String>>read(showing().andReturn().getResponse().getContentAsString(),
+                "$[?(@.title=='Học')].id").get(0);
+        act(snoozed, "snooze");
+        remove(id).andExpect(status().isNoContent());
+        upcoming().andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Khác"));
+        assertThat(waiting()).isEmpty();
+        assertThat(scanAt("09:10:00")).isZero();
+        showing().andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].title").value("Khác"));
+    }
+
+    @Test
+    void deletingKeepsAReminderAlreadyShowing() throws Exception {
+        String id = idOf(add("Học", "2026-12-10", "09:00", "0"));
+        scanAt("09:00:00");
+        remove(id).andExpect(status().isNoContent());
+        showing().andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void saysAnEventAlreadyDeletedIsGone() throws Exception {
+        String id = idOf(add("Học", "2026-12-11", "10:00", "0"));
+        remove(id);
+        remove(id).andExpect(status().isNotFound());
+        edit(id, body("Học", "2026-12-11", "10:00", "0", "none")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aDeleteDuringAScanLeavesNoOrphanReminder() throws Exception {
+        String id = idOf(addSeries("Học", "2026-12-10", "10:00", "0", "daily"));
+        clock.now.set(vn("2026-12-10T10:00"));
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        gate.entered = entered;
+        gate.release = release;
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var scan = pool.submit(() -> reminders.deliverDue());
+            assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+            gate.release = null;
+            var deletion = pool.submit(() -> remove(id).andReturn().getResponse().getStatus());
+            Thread.sleep(500); // the delete now holds the event and waits for the reminder the scan holds
+            release.countDown();
+            assertThat(scan.get(10, TimeUnit.SECONDS)).isEqualTo(1);
+            assertThat(deletion.get(10, TimeUnit.SECONDS)).isEqualTo(204);
+        }
+        assertThat(waiting()).isEmpty();
+    }
+
+    @Test
+    void listsTwoHundredSeriesQuickly() throws Exception {
+        jdbc.batchUpdate("""
+                insert into cal_event (id, title, starts_at, lead_minutes, repeat_kind, created_at)
+                values (?, ?, ?::timestamptz, 0, ?, now())""",
+                IntStream.range(0, 200).mapToObj(i -> new Object[] {
+                        com.thanghub.core.common.UuidV7.next(), "E" + i, "2001-01-01T10:00:00Z",
+                        i % 2 == 0 ? "daily" : "monthly"}).toList());
+        long start = System.nanoTime();
+        upcoming().andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3100));
+        assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(3000);
+    }
+
+    @Test
+    void rejectsEditAndDeleteWithoutAToken() throws Exception {
+        String url = "/api/v1/calendar/events/" + UUID.randomUUID();
+        mvc.perform(put(url).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+        mvc.perform(delete(url)).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -222,16 +222,36 @@ export const DOCUMENTATION: Section[] = [
     id: "lich",
     title: "Lịch và nhắc việc",
     status: "done",
-    intro: "Đặt sự kiện theo giờ Việt Nam và được nhắc ngay trong app. Sự kiện lặp, sửa và xóa chưa có.",
+    intro: "Đặt sự kiện theo giờ Việt Nam và được nhắc ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
         title: "Thêm sự kiện",
         summary: "Ghi tên, ngày, giờ, mức nhắc và ghi chú; xem các sự kiện trong 30 ngày tới theo từng ngày.",
         howTo: [
           "Mở mục \"Lịch\", bấm \"Thêm sự kiện\".",
-          "Chọn nhắc đúng giờ, trước 10 phút, 30 phút, 1 giờ hoặc 1 ngày. Giờ nhắc đã qua thì sự kiện vẫn lưu nhưng không nhắc.",
+          "Chọn nhắc đúng giờ, trước 10 phút, 30 phút, 1 giờ hoặc 1 ngày. Với sự kiện một lần, giờ nhắc đã qua thì vẫn lưu nhưng không nhắc; sự kiện lặp thì nhắc từ lần kế.",
         ],
         story: "4.1",
+      },
+      {
+        title: "Sự kiện lặp",
+        summary: "Đặt một lần cho lịch lặp hằng ngày, hằng tuần hoặc hằng tháng; mỗi lần được nhắc riêng.",
+        howTo: [
+          "Khi thêm sự kiện, chọn kiểu ở ô \"Lặp\"; ngày đã chọn là ngày bắt đầu.",
+          "Hằng tháng vào ngày 29, 30 hoặc 31 thì tháng ngắn hơn lấy ngày cuối tháng.",
+          "Chưa chọn được thứ trong tuần hay ngày kết thúc lặp.",
+        ],
+        story: "4.2",
+      },
+      {
+        title: "Sửa và xóa sự kiện",
+        summary: "Sửa hoặc xóa ngay trên danh sách; với sự kiện lặp, thay đổi áp cho cả chuỗi.",
+        howTo: [
+          "Bấm \"Sửa\" ở một dòng, đổi rồi \"Lưu thay đổi\". Bấm \"Xóa\" rồi \"Xác nhận xóa\" để bỏ.",
+          "Xóa, hoặc đổi ngày, giờ, mức nhắc, kiểu lặp, thì nhắc chưa đến và nhắc đang hoãn của sự kiện bị bỏ. Chỉ đổi tên hay ghi chú thì giữ.",
+          "Nhắc đang hiện trên chuông vẫn còn tới khi bạn bấm \"Đã xem\".",
+        ],
+        story: "4.2",
       },
       {
         title: "Chuông nhắc việc",

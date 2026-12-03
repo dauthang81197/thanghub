@@ -4,14 +4,18 @@ import { FieldError } from "./expenseApi";
 export type CalendarEvent = {
   id: string;
   title: string;
-  /** Vietnam local date (YYYY-MM-DD) and time (HH:mm). */
+  /** Vietnam local date (YYYY-MM-DD) and time (HH:mm) of this time it happens. */
   date: string;
   time: string;
   startsAt: string;
   note: string | null;
   lead: number;
+  repeat: Repeat;
+  /** First date of the series; equals {@link date} for a one-off. */
+  startDate: string;
 };
-export type EventInput = { title: string; date: string; time: string; note: string; lead: string };
+export type Repeat = "none" | "daily" | "weekly" | "monthly";
+export type EventInput = { title: string; date: string; time: string; note: string; lead: string; repeat: Repeat };
 export type Reminder = { id: string; title: string; eventAt: string; dueAt: string };
 
 export const LEADS: { value: string; label: string }[] = [
@@ -20,6 +24,13 @@ export const LEADS: { value: string; label: string }[] = [
   { value: "30", label: "Trước 30 phút" },
   { value: "60", label: "Trước 1 giờ" },
   { value: "1440", label: "Trước 1 ngày" },
+];
+
+export const REPEATS: { value: Repeat; label: string }[] = [
+  { value: "none", label: "Không lặp" },
+  { value: "daily", label: "Hằng ngày" },
+  { value: "weekly", label: "Hằng tuần" },
+  { value: "monthly", label: "Hằng tháng" },
 ];
 
 async function fail(res: Response): Promise<never> {
@@ -37,13 +48,22 @@ export async function listUpcoming(): Promise<CalendarEvent[]> {
   return res.ok ? ((await res.json()) as CalendarEvent[]) : fail(res);
 }
 
-export async function createEvent(event: EventInput): Promise<CalendarEvent> {
-  const res = await apiFetch("/api/v1/calendar/events", {
-    method: "POST",
+async function send(path: string, method: string, event: EventInput): Promise<CalendarEvent> {
+  const res = await apiFetch(path, {
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(event),
   });
   return res.ok ? ((await res.json()) as CalendarEvent) : fail(res);
+}
+
+export const createEvent = (event: EventInput) => send("/api/v1/calendar/events", "POST", event);
+
+export const updateEvent = (id: string, event: EventInput) => send(`/api/v1/calendar/events/${id}`, "PUT", event);
+
+export async function deleteEvent(id: string): Promise<void> {
+  const res = await apiFetch(`/api/v1/calendar/events/${id}`, { method: "DELETE" });
+  if (!res.ok) await fail(res);
 }
 
 export async function listReminders(): Promise<Reminder[]> {

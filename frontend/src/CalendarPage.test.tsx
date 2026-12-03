@@ -3,7 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CalendarPage from "./CalendarPage";
 
-type E = { id: string; title: string; date: string; time: string; startsAt: string; note: string | null; lead: number };
+type E = {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  startsAt: string;
+  note: string | null;
+  lead: number;
+  repeat: string;
+  startDate: string;
+};
 
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -35,7 +45,35 @@ const event = (id: string, title: string, date: string, time: string, lead = 0, 
   startsAt: `${date}T${time}:00+07:00`,
   note,
   lead,
+  repeat: "none",
+  startDate: date,
 });
+
+/** Serves a list that edits and deletes change; with {@code gone} another tab has already removed the event. */
+function fakeServer(seed: E[], opts: { gone?: boolean } = {}) {
+  let events = [...seed];
+  const calls: unknown[][] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (method === "GET") return respond(events);
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      calls.push([method, url, body]);
+      if (opts.gone) {
+        events = [];
+        return respond({ detail: "Sự kiện này không còn nữa" }, 404);
+      }
+      if (method === "DELETE") {
+        events = [];
+        return new Response(null, { status: 204 });
+      }
+      events = events.map((e) => ({ ...e, title: body.title }));
+      return respond(events[0]);
+    }),
+  );
+  return calls;
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -80,7 +118,7 @@ describe("CalendarPage", () => {
     await fillAndSave("Học Java", "2199-12-12", "19:30");
     expect(await screen.findByText("Học Java")).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(posted[0]).toEqual({ title: "Học Java", date: "2199-12-12", time: "19:30", note: "", lead: "10" });
+    expect(posted[0]).toEqual({ title: "Học Java", date: "2199-12-12", time: "19:30", note: "", lead: "10", repeat: "none" });
   });
 
   it("names the wrong field and keeps the dialog open", async () => {
@@ -131,5 +169,106 @@ describe("CalendarPage", () => {
     render(<CalendarPage />);
     await userEvent.click((await screen.findAllByRole("button", { name: /Thêm sự kiện/ }))[0]);
     expect(screen.getByLabelText("Ngày")).toHaveValue("2026-12-10");
+  });
+
+  it("sends the chosen repeat and labels a series in the list", async () => {
+    const { posted } = fakeCalendar([{ ...event("1", "Chạy bộ", "2199-12-10", "06:00"), repeat: "daily" }]);
+    render(<CalendarPage />);
+    expect(await screen.findByText(/Hằng ngày · Nhắc/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Thêm sự kiện" }));
+    const form = screen.getByRole("form", { name: "Thêm sự kiện" });
+    await userEvent.type(within(form).getByLabelText("Tên sự kiện"), "Lớp Java");
+    await userEvent.selectOptions(within(form).getByLabelText("Lặp"), "Hằng tuần");
+    await userEvent.type(within(form).getByLabelText("Giờ"), "19:00");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu sự kiện" }));
+    expect(posted[0].repeat).toBe("weekly");
+  });
+
+  it("edits a whole series, starting from its first date", async () => {
+    const series = { ...event("1", "Lớp Java", "2199-12-17", "19:00", 30, "P2"), repeat: "weekly", startDate: "2199-12-03" };
+    const calls = fakeServer([series]);
+    render(<CalendarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sửa Lớp Java" }));
+    const form = screen.getByRole("form", { name: "Sửa sự kiện" });
+    expect(within(form).getByLabelText("Ngày bắt đầu")).toHaveValue("2199-12-03");
+    expect(within(form).getByText("Thay đổi áp dụng cho cả chuỗi lặp.")).toBeInTheDocument();
+    const title = within(form).getByLabelText("Tên sự kiện");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Lớp Go");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu thay đổi" }));
+    expect(await screen.findByText("Lớp Go")).toBeInTheDocument();
+    expect(calls).toEqual([
+      ["PUT", "/api/v1/calendar/events/1", { title: "Lớp Go", date: "2199-12-03", time: "19:00", note: "P2", lead: "30", repeat: "weekly" }],
+    ]);
+  });
+
+  it("deletes only after confirming, and Escape or cancel changes nothing", async () => {
+    const calls = fakeServer([event("1", "Học", "2199-12-10", "08:00")]);
+    render(<CalendarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Xóa Học" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hủy xóa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xóa Học" }));
+    await userEvent.keyboard("{Escape}");
+    expect(calls).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Xóa Học" }));
+    expect(screen.getByText("Xóa sự kiện này? Không khôi phục được.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa Học" }));
+    expect(await screen.findByText("Chưa có sự kiện nào trong 30 ngày tới.")).toBeInTheDocument();
+    expect(calls).toEqual([["DELETE", "/api/v1/calendar/events/1", null]]);
+  });
+
+  it.each(["delete", "edit"])("reloads and says so when the event to %s is already gone", async (what) => {
+    fakeServer([event("1", "Học", "2199-12-10", "08:00")], { gone: true });
+    render(<CalendarPage />);
+    if (what === "delete") {
+      await userEvent.click(await screen.findByRole("button", { name: "Xóa Học" }));
+      await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa Học" }));
+    } else {
+      await userEvent.click(await screen.findByRole("button", { name: "Sửa Học" }));
+      await userEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    }
+    expect(await screen.findByRole("status")).toHaveTextContent("Sự kiện này không còn nữa");
+    expect(screen.queryByText("Học")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("does not claim there will be no reminder after only renaming", async () => {
+    fakeServer([event("1", "Đã học", "2000-03-01", "08:00")]);
+    render(<CalendarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sửa Đã học" }));
+    const form = screen.getByRole("form", { name: "Sửa sự kiện" });
+    await userEvent.type(within(form).getByLabelText("Tên sự kiện"), " rồi");
+    await userEvent.click(within(form).getByRole("button", { name: "Lưu thay đổi" }));
+    expect(await screen.findByText("Đã học rồi")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("clears an old delete failure on cancel", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== "DELETE") return respond([event("1", "Học", "2199-12-10", "08:00")]);
+        return respond({ detail: "Máy chủ lỗi" }, 500);
+      }),
+    );
+    render(<CalendarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Xóa Học" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa Học" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Máy chủ lỗi");
+    await userEvent.click(screen.getByRole("button", { name: "Hủy xóa" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("locks the confirm button while deleting", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === "DELETE" ? new Promise<Response>(() => {}) : Promise.resolve(respond([event("1", "Học", "2199-12-10", "08:00")])),
+      ),
+    );
+    render(<CalendarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Xóa Học" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa Học" }));
+    expect(screen.getByRole("button", { name: "Xác nhận xóa Học" })).toBeDisabled();
   });
 });

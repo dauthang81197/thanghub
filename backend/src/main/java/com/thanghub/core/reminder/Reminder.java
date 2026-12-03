@@ -60,11 +60,14 @@ public class Reminder {
         this.createdAt = createdAt;
     }
 
-    void delivered(Instant now) {
+    /** @return whether this is the first time it shows */
+    boolean delivered(Instant now) {
         deliveredAt = now;
-        if (firstDeliveredAt == null) {
-            firstDeliveredAt = now;
+        if (firstDeliveredAt != null) {
+            return false;
         }
+        firstDeliveredAt = now;
+        return true;
     }
 
     void snooze(Instant until) {
