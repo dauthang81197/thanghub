@@ -72,7 +72,6 @@
   .stat dt { margin: 0; font-size: 14px; }
   .stat dd { font-size: 22px; }
   .cols { grid-template-columns: 1fr; }
-  .section-tabs { display: none; }
   .entry { grid-template-columns: 1fr auto; grid-template-areas: "what amt" "date acts"; gap: 4px 12px; padding: 12px 4px; }
   .entry .badge { display: none; }
   .entry .what { grid-area: what; }

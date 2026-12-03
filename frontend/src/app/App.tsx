@@ -5,6 +5,7 @@ import { CalendarPage } from "../features/calendar";
 import { DocumentationPage } from "../features/documentation";
 import { ExpensePage } from "../features/expense";
 import { ReminderBell } from "../features/reminders";
+import { TasksPage } from "../features/tasks";
 import { Button, ErrorBanner } from "../shared/ui";
 import { AppLayout } from "./layout/AppLayout";
 import { PATHS, type Section, useSection } from "./routing";
@@ -34,6 +35,8 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
     switch (current) {
       case "documentation":
         return <DocumentationPage />;
+      case "tasks":
+        return <TasksPage />;
       case "books":
         return <BooksPage />;
       case "calendar":

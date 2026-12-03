@@ -28,9 +28,9 @@ updated: 2026-12-02
 | Sách | Mục "Sách" trên thanh điều hướng | Danh sách sách cần đọc; mỗi sách tối đa một loại gõ tự do (gợi ý loại đã dùng), nhãn loại trên dòng, ô "Lọc theo loại" chỉ hiện khi đã có loại, có mục "Chưa phân loại" |
 | Lịch | Mục "Lịch" trên thanh điều hướng | Sự kiện trong 30 ngày tới theo ngày; thêm (một lần hoặc lặp), sửa, xóa có xác nhận trong dòng |
 | Chuông "Nhắc việc" | Đầu mọi trang sau đăng nhập | Nhắc chưa xem, mỗi nhắc có "Đã xem" và "Hoãn 10 phút"; Esc hoặc bấm ra ngoài thì đóng |
-| Task | Mục xám "Sắp có" trên thanh điều hướng | Chỗ giữ cho epic sau; chưa bấm được |
+| Task | Mục "Task" trên thanh điều hướng | Bảng chín cột như database Notion, bấm ô để sửa (Enter lưu, Esc bỏ), nút "New", xóa có xác nhận; điện thoại là danh sách thẻ, bấm thẻ mở hộp sửa đủ cột |
 
-Máy tính: thanh bên trái 232px có logo, các mục chính, tài khoản ở cuối. Điện thoại (dưới 720px): thanh tab cố định ở đáy (Chi tiêu, Danh mục, Mục tiêu, Sách, Lịch, Tài khoản), nút "Thêm khoản" là nút nổi tròn góc phải dưới, cao 56px. Hộp thoại chồng tối đa một tầng.
+Máy tính: thanh bên trái 232px có logo, các mục chính, tài khoản ở cuối. Điện thoại (dưới 720px): thanh tab cố định ở đáy (Chi tiêu, Task, Sách, Lịch, Tài khoản; Danh mục và Mục tiêu là tab trong trang Chi tiêu), nút "Thêm khoản" là nút nổi tròn góc phải dưới, cao 56px. Hộp thoại chồng tối đa một tầng.
 
 → Mockup tham khảo: `mockups/key-dashboard.html` (tổng quan, hộp thoại ghi khoản, các trạng thái, sáng/tối, máy tính/điện thoại). Spine thắng khi mâu thuẫn.
 

@@ -20,23 +20,21 @@ const item = (label: string, section: Section, href = PATHS[section]!, extra: Pa
 const documentation = item("Tài liệu", "documentation");
 const books = item("Sách", "books");
 const calendar = item("Lịch", "calendar");
+const tasks = item("Task", "tasks");
 
 /** Desktop sidebar. */
 export const SIDEBAR_ITEMS: NavItem[] = [
   item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "categories", "goals"], showsAlerts: true }),
+  tasks,
   documentation,
   books,
   calendar,
 ];
 
-/** Planned sections, shown but not usable yet. */
-export const COMING_SOON = ["Task"];
-
-/** Phone bottom bar: the expense tabs are promoted to top level. */
+/** Phone bottom bar: categories and goals are tabs inside "Chi tiêu". */
 export const TABBAR_ITEMS: NavItem[] = [
-  item("Chi tiêu", "overview", "#chi-tieu", { showsAlerts: true }),
-  item("Danh mục", "categories", "#danh-muc"),
-  item("Mục tiêu", "goals", "#muc-tieu"),
+  item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "categories", "goals"], showsAlerts: true }),
+  tasks,
   books,
   calendar,
   item("Tài khoản", "account", "#tai-khoan"),

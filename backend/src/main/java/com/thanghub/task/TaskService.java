@@ -1,0 +1,178 @@
+package com.thanghub.task;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.web.ApiProblem;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class TaskService {
+    static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
+    private static final int MAX_TITLE = 300;
+    private static final int MAX_DESCRIPTION = 5000;
+
+    /** A start or due as stored. */
+    private record Moment(Instant at, boolean hasTime) {}
+
+    private final TaskItemRepository tasks;
+    private final TaskOptionRepository options;
+    private final TaskCreationRepository creations;
+    private final Clock clock;
+
+    TaskService(TaskItemRepository tasks, TaskOptionRepository options, TaskCreationRepository creations, Clock clock) {
+        this.tasks = tasks;
+        this.options = options;
+        this.creations = creations;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    List<TaskItem> list() {
+        return tasks.findAllWithTags();
+    }
+
+    /** An empty task with the first status. */
+    @Transactional
+    TaskItem create() {
+        UUID status = options.findByPropertyOrderByPositionAsc("status").getFirst().getId();
+        TaskItem task = tasks.save(new TaskItem(UuidV7.next(), status, Instant.now(clock)));
+        creations.save(new TaskCreation(task.getId(), task.getCreatedAt()));
+        return task;
+    }
+
+    /** Changes only the members present in {@code patch}; null clears a cell. */
+    @Transactional
+    TaskItem update(UUID id, JsonNode patch) {
+        TaskItem task = require(id);
+        if (patch == null || !patch.isObject()) {
+            throw ApiProblem.badRequest("body", "Dữ liệu gửi lên không đúng dạng");
+        }
+        task.tags.size(); // load before the response is built outside the transaction
+        apply(patch, "title", v -> task.title = text(v, "title", "Tên task", MAX_TITLE, ""));
+        apply(patch, "description", v -> task.description = text(v, "description", "Mô tả", MAX_DESCRIPTION, null));
+        apply(patch, "status", v -> {
+            UUID status = option(v, "status", "status");
+            if (status == null) {
+                throw ApiProblem.badRequest("status", "Task luôn phải có trạng thái");
+            }
+            task.statusId = status;
+        });
+        apply(patch, "priority", v -> task.priorityId = option(v, "priority", "priority"));
+        apply(patch, "effort", v -> task.effortId = option(v, "effort", "effort"));
+        apply(patch, "type", v -> task.typeId = option(v, "type", "type"));
+        apply(patch, "tags", v -> {
+            Set<UUID> chosen = tagIds(v);
+            task.tags.retainAll(chosen);
+            task.tags.addAll(chosen);
+        });
+        apply(patch, "start", v -> {
+            Moment m = moment(v, "start");
+            task.startAt = m.at();
+            task.startHasTime = m.hasTime();
+        });
+        apply(patch, "due", v -> {
+            Moment m = moment(v, "due");
+            task.dueAt = m.at();
+            task.dueHasTime = m.hasTime();
+        });
+        return task;
+    }
+
+    @Transactional
+    void delete(UUID id) {
+        tasks.delete(require(id));
+    }
+
+    private TaskItem require(UUID id) {
+        return tasks.findForUpdate(id).orElseThrow(() -> ApiProblem.notFound("Task không còn tồn tại"));
+    }
+
+    private static void apply(JsonNode patch, String name, Consumer<JsonNode> change) {
+        if (patch.has(name)) {
+            change.accept(patch.get(name));
+        }
+    }
+
+    private static String text(JsonNode value, String field, String label, int max, String whenBlank) {
+        if (value.isNull()) {
+            return whenBlank;
+        }
+        if (!value.isTextual()) {
+            throw ApiProblem.badRequest(field, label + " phải là chữ");
+        }
+        String text = value.asText().strip();
+        if (text.length() > max) {
+            throw ApiProblem.badRequest(field, label + " tối đa " + max + " ký tự");
+        }
+        return text.isEmpty() ? whenBlank : text;
+    }
+
+    private UUID option(JsonNode value, String property, String field) {
+        if (value.isNull() || (value.isTextual() && value.asText().isBlank())) {
+            return null;
+        }
+        UUID id;
+        try {
+            id = UUID.fromString(value.asText());
+        } catch (IllegalArgumentException e) {
+            throw ApiProblem.badRequest(field, "Giá trị không hợp lệ");
+        }
+        return options.findById(id)
+                .filter(o -> o.getProperty().equals(property))
+                .map(TaskOption::getId)
+                .orElseThrow(() -> ApiProblem.badRequest(field, "Giá trị không thuộc cột này"));
+    }
+
+    private Set<UUID> tagIds(JsonNode value) {
+        Set<UUID> ids = new HashSet<>();
+        if (value.isNull()) {
+            return ids;
+        }
+        if (!value.isArray()) {
+            throw ApiProblem.badRequest("tags", "Tags phải là một danh sách");
+        }
+        for (JsonNode item : value) {
+            UUID id = option(item, "tags", "tags");
+            if (id != null) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
+    private static Moment moment(JsonNode value, String field) {
+        if (value.isNull()) {
+            return new Moment(null, false);
+        }
+        String date = value.path("date").asText("").strip();
+        String time = value.path("time").isNull() ? "" : value.path("time").asText("").strip();
+        if (date.isEmpty()) {
+            throw ApiProblem.badRequest(field, "Hãy chọn ngày");
+        }
+        try {
+            LocalDate day = LocalDate.parse(date);
+            if (day.getYear() < 1900 || day.getYear() > 9999) {
+                throw ApiProblem.badRequest(field, "Ngày không hợp lệ");
+            }
+            LocalTime at = time.isEmpty() ? LocalTime.MIDNIGHT : LocalTime.parse(time, HOUR_MINUTE);
+            return new Moment(day.atTime(at).atZone(ZONE).toInstant(), !time.isEmpty());
+        } catch (DateTimeParseException e) {
+            throw ApiProblem.badRequest(field, "Ngày giờ không hợp lệ");
+        }
+    }
+}

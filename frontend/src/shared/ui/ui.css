@@ -19,6 +19,12 @@
 .badge.income { background: var(--income-tint); color: var(--income); }
 .badge.expense { background: var(--expense-tint); color: var(--expense); }
 .badge.muted { background: var(--primary-tint); color: var(--ink-muted); }
+.badge.opt-gray { background: var(--opt-gray-tint); color: var(--opt-gray); }
+.badge.opt-purple { background: var(--opt-purple-tint); color: var(--opt-purple); }
+.badge.opt-blue { background: var(--opt-blue-tint); color: var(--opt-blue); }
+.badge.opt-green { background: var(--opt-green-tint); color: var(--opt-green); }
+.badge.opt-amber { background: var(--opt-amber-tint); color: var(--opt-amber); }
+.badge.opt-pink { background: var(--opt-pink-tint); color: var(--opt-pink); }
 
 .track { height: 8px; border-radius: 99px; margin-top: 6px; background: var(--primary-tint); }
 

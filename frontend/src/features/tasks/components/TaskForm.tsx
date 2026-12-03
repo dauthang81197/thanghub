@@ -1,0 +1,90 @@
+import { type FormEvent, useState } from "react";
+import { useConfirm } from "../../../shared/hooks/useConfirm";
+import { useSubmit } from "../../../shared/hooks/useSubmit";
+import { FieldError } from "../../../shared/api";
+import { ChoiceField, ConfirmActions, FormActions, FormError, SelectField, TextField } from "../../../shared/ui";
+import type { Task, TaskPatch } from "../api";
+import { choicesOf, nameOf, showWhen, whenOf } from "../labels";
+import { NOT_SENT, type TaskActions } from "../useTasks";
+
+/** Every column of one task, for the phone. Only what was changed is sent. */
+export function TaskForm({ task, actions, onClose }: { task: Task; actions: TaskActions; onClose: () => void }) {
+  const [initial] = useState(task);
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description ?? "");
+  const [status, setStatus] = useState(task.status);
+  const [priority, setPriority] = useState(task.priority ?? "");
+  const [effort, setEffort] = useState(task.effort ?? "");
+  const [type, setType] = useState(task.type ? [task.type] : []);
+  const [tags, setTags] = useState(task.tags);
+  const [startDate, setStartDate] = useState(task.start?.date ?? "");
+  const [startTime, setStartTime] = useState(task.start?.time ?? "");
+  const [dueDate, setDueDate] = useState(task.due?.date ?? "");
+  const [dueTime, setDueTime] = useState(task.due?.time ?? "");
+  const form = useSubmit(NOT_SENT);
+  const confirm = useConfirm();
+  const { options } = actions;
+  const list = (property: "priority" | "effort") => [{ value: "", label: "—" }, ...choicesOf(options, property)];
+
+  function changes(): TaskPatch {
+    const patch: TaskPatch = {};
+    const start = whenOf(startDate, startTime);
+    const due = whenOf(dueDate, dueTime);
+    if (title.trim() !== initial.title) patch.title = title;
+    if (description.trim() !== (initial.description ?? "")) patch.description = description;
+    if (status !== initial.status) patch.status = status;
+    if (priority !== (initial.priority ?? "")) patch.priority = priority || null;
+    if (effort !== (initial.effort ?? "")) patch.effort = effort || null;
+    if ((type[0] ?? null) !== initial.type) patch.type = type[0] ?? null;
+    if ([...tags].sort().join() !== [...initial.tags].sort().join()) patch.tags = tags;
+    if (showWhen(start) !== showWhen(initial.start)) patch.start = start;
+    if (showWhen(due) !== showWhen(initial.due)) patch.due = due;
+    return patch;
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    // A half-typed date or time reads as empty, which would silently clear what is stored.
+    const half = [...(e.currentTarget as HTMLFormElement).querySelectorAll("input")].find((i) => i.validity.badInput);
+    void form.run(async () => {
+      if (half) throw new FieldError(half.closest("[data-field]")?.getAttribute("data-field") ?? undefined, "Ngày giờ chưa nhập đủ");
+      const patch = changes();
+      if (Object.keys(patch).length > 0) await actions.save(task.id, patch);
+      onClose();
+    });
+  }
+
+  return (
+    <form aria-label="Sửa task" onSubmit={submit} noValidate>
+      <TextField label="Task name" error={form.errorFor("title")} value={title} onValueChange={setTitle} autoFocusInDialog />
+      <SelectField label="Status" error={form.errorFor("status")} options={choicesOf(options, "status")} value={status} onValueChange={setStatus} />
+      <ChoiceField label="Tags" error={form.errorFor("tags")} multiple options={choicesOf(options, "tags")} value={tags} onValueChange={setTags} onCreate={(n) => actions.createOption("tags", n)} />
+      <div className="date-pair" data-field="start">
+        <TextField error={form.errorFor("start")} label="Start date" type="date" value={startDate} onValueChange={setStartDate} />
+        <TextField label="Giờ bắt đầu" type="time" value={startTime} onValueChange={setStartTime} />
+      </div>
+      <div className="date-pair" data-field="due">
+        <TextField error={form.errorFor("due")} label="Due date" type="date" value={dueDate} onValueChange={setDueDate} />
+        <TextField label="Giờ hạn" type="time" value={dueTime} onValueChange={setDueTime} />
+      </div>
+      <SelectField label="Priority" error={form.errorFor("priority")} options={list("priority")} value={priority} onValueChange={setPriority} />
+      <ChoiceField label="Task type" error={form.errorFor("type")} options={choicesOf(options, "type")} value={type} onValueChange={setType} onCreate={(n) => actions.createOption("type", n)} />
+      <TextField label="Description" error={form.errorFor("description")} rows={4} value={description} onValueChange={setDescription} />
+      <SelectField label="Effort level" error={form.errorFor("effort")} options={list("effort")} value={effort} onValueChange={setEffort} />
+      <FormError message={form.formError} />
+      <div className="task-form-delete">
+        <ConfirmActions
+          confirm={confirm}
+          question="Xóa task này? Không khôi phục được."
+          deleteLabel="Xóa task"
+          deleteAriaLabel={`Xóa ${nameOf(task.title)}`}
+          confirmLabel="Xóa"
+          confirmAriaLabel={`Xác nhận xóa ${nameOf(task.title)}`}
+          cancelLabel="Giữ lại"
+          onConfirm={() => void actions.remove(task.id).then((done) => (done ? onClose() : confirm.cancel()))}
+        />
+      </div>
+      <FormActions onCancel={onClose} submitLabel="Lưu" sending={form.sending} />
+    </form>
+  );
+}

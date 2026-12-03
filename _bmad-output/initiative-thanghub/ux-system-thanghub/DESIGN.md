@@ -207,6 +207,7 @@ Nút và mục điều hướng dạng viên thuốc (`{rounded.full}`), ô nh�
 - **Thanh tỷ lệ danh mục (`category-bar-*`):** dưới mỗi danh mục một thanh 8px thể hiện phần trăm trong tổng cùng loại; số tiền và phần trăm bằng chữ ở bên cạnh để không phụ thuộc màu.
 - **Dòng khoản (`entry-row`):** ngày, huy hiệu Thu/Chi, danh mục, ghi chú (cắt gọn một dòng), số tiền căn phải. Hành động Sửa và Xóa hiện khi hover hoặc focus trên máy tính, luôn hiện trong menu ba chấm trên điện thoại.
 - **Huy hiệu (`badge-*`):** Thu, Chi, "Đã lưu trữ"; chữ luôn có, màu chỉ củng cố.
+- **Huy hiệu giá trị cột chọn (task):** chữ trên nền nhạt cùng màu, sáu màu xám, tím, lam, lục, hổ phách, hồng (token `opt*` trong `frontend/src/shared/theme/tokens.ts`, có bản sáng và tối). Không dùng đỏ; tên giá trị luôn hiện.
 - **Hộp thoại (`dialog`):** ghi và sửa khoản. Máy tính: hộp giữa màn hình rộng 480px. Điện thoại: ngăn kéo từ dưới lên chiếm tối đa 90% chiều cao.
 
 ## Do's and Don'ts

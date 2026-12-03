@@ -16,6 +16,19 @@ export const light = {
   warn: "#b45309",
   warnTint: "#fef3e2",
   ring: "#6d3fd1",
+  // Colours a choice value can carry: text on its tint.
+  optGray: "#4f4a63",
+  optGrayTint: "#ecebf1",
+  optPurple: "#5b32b3",
+  optPurpleTint: "#eee8fd",
+  optBlue: "#1d4ed8",
+  optBlueTint: "#e5edfd",
+  optGreen: "#047857",
+  optGreenTint: "#e8f6ef",
+  optAmber: "#8a4b08",
+  optAmberTint: "#fdf0d8",
+  optPink: "#a3195b",
+  optPinkTint: "#fce8f2",
 };
 
 export type ColorTokens = typeof light;
@@ -37,6 +50,18 @@ export const dark: ColorTokens = {
   warn: "#fbbf24",
   warnTint: "#33260f",
   ring: "#b79cff",
+  optGray: "#d0cbe0",
+  optGrayTint: "#35303f",
+  optPurple: "#cbb8ff",
+  optPurpleTint: "#34264f",
+  optBlue: "#a8c5ff",
+  optBlueTint: "#1d2c4d",
+  optGreen: "#6ee7b7",
+  optGreenTint: "#10291f",
+  optAmber: "#fcd34d",
+  optAmberTint: "#33260f",
+  optPink: "#f9a8d4",
+  optPinkTint: "#3a1a2c",
 };
 
 export const radius = { sm: 10, md: 12, lg: 18, full: 99 };

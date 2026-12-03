@@ -187,6 +187,32 @@ describe("budget alert dot", () => {
     expect(window.location.pathname).toBe("/calendar");
   });
 
+  it("opens the task table from the sidebar, and keeps five items on the phone tab bar", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    const bar = await screen.findByRole("navigation", { name: "Điều hướng" });
+    const names = within(bar).getAllByRole("link").map((l) => l.textContent);
+    expect(names).toEqual(["Chi tiêu", "Task", "Sách", "Lịch", "Tài khoản"]);
+    expect(screen.queryByText("Sắp có")).toBeNull();
+    await userEvent.click(screen.getAllByRole("link", { name: "Task" })[0]);
+    expect(await screen.findByRole("heading", { name: "Task" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/tasks");
+    await userEvent.click(within(bar).getByRole("link", { name: "Chi tiêu" }));
+    const tab = await screen.findByRole("button", { name: "Danh mục" });
+    await userEvent.click(tab);
+    expect(tab).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("button", { name: "Mục tiêu" }));
+    expect(screen.getByRole("button", { name: "Mục tiêu" })).toHaveAttribute("aria-current", "page");
+    expect(within(bar).getByRole("link", { name: "Chi tiêu" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getAllByRole("link", { name: "Tài liệu" })[0]);
+    expect(await screen.findByText("Ghi và sửa task")).toBeInTheDocument();
+    window.history.pushState({}, "", "/");
+  });
+
   it("returns to sign-in and says why when the session runs out", async () => {
     let expired = false;
     mockFetch((url) => {

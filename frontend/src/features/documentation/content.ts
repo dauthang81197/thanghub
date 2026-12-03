@@ -276,12 +276,32 @@ export const DOCUMENTATION: Section[] = [
     ],
   },
   {
-    id: "sap-co",
-    title: "Các chuyên mục khác",
-    status: "soon",
-    intro: "Đã có trong kế hoạch, chưa làm.",
+    id: "task",
+    title: "Task",
+    status: "done",
+    intro: "Một bảng việc cần làm với các cột như database của Notion. Trên điện thoại là danh sách thẻ.",
     features: [
-      { title: "Task kiểu Notion", summary: "Trang, khối nội dung, database có view bảng và board." },
+      {
+        title: "Ghi và sửa task",
+        summary: "Bảng gồm Task name, Status, Tags, Start date, Due date, Priority, Task type, Description và Effort level.",
+        howTo: [
+          "Mở mục \"Task\", bấm \"New\": dòng mới nằm cuối bảng với Status Not started; tên có thể để trống.",
+          "Bấm vào một ô để sửa. Ô chữ: Enter hoặc bấm ra ngoài thì lưu, Esc thì bỏ; trong Description, Shift+Enter xuống dòng.",
+          "Ở Tags và Task type, gõ tên chưa có rồi chọn \"Tạo\" để thêm giá trị mới; gõ khác chữ hoa thường vẫn là một giá trị.",
+          "Start date và Due date có thể có giờ hoặc không, theo giờ Việt Nam.",
+          "Trên điện thoại, bấm vào thẻ để sửa mọi cột rồi bấm \"Lưu\".",
+        ],
+        story: "5.1",
+      },
+      {
+        title: "Xóa task",
+        summary: "Xóa có bước xác nhận và không khôi phục được.",
+        howTo: [
+          "Bấm \"Xóa\" ở cuối dòng (hoặc \"Xóa task\" trong hộp sửa trên điện thoại) rồi xác nhận.",
+          "Chưa đổi tên, đổi màu hay xóa được giá trị của cột; chưa thêm cột, lọc, board, nhắc hạn.",
+        ],
+        story: "5.1",
+      },
     ],
   },
 ];

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Me } from "../../features/auth";
 import { Button, Logo } from "../../shared/ui";
-import { COMING_SOON, SIDEBAR_ITEMS, TABBAR_ITEMS } from "../navigation";
+import { SIDEBAR_ITEMS, TABBAR_ITEMS } from "../navigation";
 import type { Section } from "../routing";
 import { NavLink } from "./NavLink";
 import "./layout.css";
@@ -32,11 +32,6 @@ export function AppLayout({
         <nav className="nav" aria-label="Điều hướng chính">
           {SIDEBAR_ITEMS.map((i) => (
             <NavLink key={i.section} item={i} {...link} />
-          ))}
-          {COMING_SOON.map((name) => (
-            <span key={name} className="soon" aria-disabled="true">
-              {name} <span className="tag">Sắp có</span>
-            </span>
           ))}
         </nav>
         <div className="grow" />
