@@ -1,35 +1,72 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage, FieldError, isGone } from "../../shared/api";
 import {
+  addColumn as createColumn,
   addOption,
+  type Columns,
+  columnUsage,
   createTask,
+  deleteColumn,
   deleteOption,
   deleteTask,
+  type Kind,
+  listColumns,
   listOptions,
   listTasks,
   type Option,
   type OptionPatch,
   optionUsage,
   type Property,
+  renameColumn as changeColumnName,
+  setColumnHidden,
   type Task,
   type TaskPatch,
   updateOption,
   updateTask,
+  type Value,
   type When,
 } from "./api";
 
 const GONE = "Task này không còn nữa; bảng đã được nạp lại.";
 export const NOT_SENT = "Không gửi được thay đổi, hãy thử lại.";
 
-const pick = (task: Task, keys: (keyof TaskPatch)[]) => Object.fromEntries(keys.map((k) => [k, task[k]])) as TaskPatch;
+/** The cells a patch touches; each added column is a cell of its own, so two of them never undo each other. */
+const cellsOf = (patch: TaskPatch) => [
+  ...Object.keys(patch).filter((k) => k !== "values"),
+  ...Object.keys(patch.values ?? {}).map((id) => `values.${id}`),
+];
+
+function pick(task: Task, cells: string[]) {
+  const patch: Record<string, unknown> = {};
+  const values: Record<string, Value | null> = {};
+  for (const cell of cells) {
+    if (cell.startsWith("values.")) values[cell.slice(7)] = task.values?.[cell.slice(7)] ?? null;
+    else patch[cell] = task[cell as keyof Task];
+  }
+  return { ...patch, values } as TaskPatch;
+}
+
+function applied(task: Task, { values, ...patch }: TaskPatch): Task {
+  const next = { ...task.values };
+  for (const [id, value] of Object.entries(values ?? {})) {
+    if (value === null || value === false || value === "" || (Array.isArray(value) && value.length === 0)) delete next[id];
+    else next[id] = value;
+  }
+  return { ...task, ...patch, values: next };
+}
+
+const badDate = (v: unknown) => !!v && typeof v === "object" && "date" in v && !/^\d{4}-/.test((v as When).date);
 /** What can be shown before the server has judged it: everything but a date it is going to refuse. */
-const showable = (patch: TaskPatch) =>
-  Object.fromEntries(Object.entries(patch).filter(([k, v]) => (k !== "start" && k !== "due") || !v || /^\d{4}-/.test((v as When).date))) as TaskPatch;
+function showable({ values, ...patch }: TaskPatch) {
+  const fine = (entries: object) => Object.fromEntries(Object.entries(entries).filter(([, v]) => !badDate(v)));
+  return { ...fine(patch), values: fine(values ?? {}) } as TaskPatch;
+}
 
 /** The tasks and the values of their columns, and every way of changing them. */
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [options, setOptions] = useState<Option[]>([]);
+  const [columns, setColumns] = useState<Columns>({ columns: [], hidden: [] });
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<string>();
   /** Each task as the server last confirmed it, the changes not yet answered, and the queue of sends. */
@@ -39,9 +76,10 @@ export function useTasks() {
 
   const reload = useCallback(async () => {
     try {
-      const [nextTasks, nextOptions] = await Promise.all([listTasks(), listOptions()]);
+      const [nextTasks, nextOptions, nextColumns] = await Promise.all([listTasks(), listOptions(), listColumns()]);
       stored.current = new Map(nextTasks.map((t) => [t.id, t]));
       setOptions(nextOptions);
+      setColumns(nextColumns);
       setTasks(nextTasks);
       setLoadError(false);
     } catch {
@@ -53,7 +91,7 @@ export function useTasks() {
     void reload();
   }, [reload]);
 
-  const merge = (id: string, patch: TaskPatch) => setTasks((all) => all && all.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const merge = (id: string, patch: TaskPatch) => setTasks((all) => all && all.map((t) => (t.id === id ? applied(t, patch) : t)));
 
   async function gone() {
     setNotice(GONE);
@@ -65,7 +103,7 @@ export function useTasks() {
    * answer once nothing newer is waiting for it; a refusal puts back what is stored and is thrown.
    */
   async function save(id: string, patch: TaskPatch) {
-    const keys = Object.keys(patch) as (keyof TaskPatch)[];
+    const keys = cellsOf(patch);
     const count = (k: string, by: number) => waiting.current.set(`${id} ${k}`, (waiting.current.get(`${id} ${k}`) ?? 0) + by);
     const settle = () => {
       keys.forEach((k) => count(k, -1));
@@ -83,6 +121,11 @@ export function useTasks() {
     } catch (e) {
       settle();
       if (isGone(e)) return gone();
+      if (e instanceof FieldError && e.field === "column") {
+        // The cell leaves with its column, so the reason is told above the table too.
+        setNotice(e.message);
+        await reload();
+      }
       throw e instanceof FieldError ? e : new FieldError(undefined, NOT_SENT);
     }
   }
@@ -123,7 +166,13 @@ export function useTasks() {
   }
 
   async function create(property: Property, name: string) {
-    const option = await addOption(property, name);
+    const option = await addOption(property, name).catch(async (e) => {
+      if (e instanceof FieldError && e.field === "column") {
+        setNotice(e.message);
+        await reload();
+      }
+      throw e;
+    });
     setOptions((all) => (all.some((o) => o.id === option.id) ? all : [...all, option]));
     return option.id;
   }
@@ -159,10 +208,20 @@ export function useTasks() {
   };
   const changeValue = (id: string, patch: OptionPatch) => onValues(() => updateOption(id, patch), rereadValues);
   const valueUsage = (id: string) => onValues(async () => (await optionUsage(id)).tasks, async () => {});
+  const rereadColumns = async () => setColumns(await listColumns());
+  const addColumn = (name: string, kind: Kind) => onValues(() => createColumn(name, kind), rereadColumns);
+  const renameColumn = (id: string, name: string) => onValues(() => changeColumnName(id, name), rereadColumns);
+  const countColumn = (id: string) => onValues(async () => (await columnUsage(id)).tasks, async () => {});
+  const removeColumn = (id: string) => onValues(() => deleteColumn(id), reload);
+  const hideColumn = (key: string, hidden: boolean) => onValues(() => setColumnHidden(key, hidden), rereadColumns);
+
   // Deleting moves tasks between values, so both are read again.
   const removeValue = (id: string, replacement?: string) => onValues(() => deleteOption(id, replacement), reload);
 
-  return { tasks, options, loadError, notice, reload, gone, save, add, remove, createOption: create, addValue, changeValue, valueUsage, removeValue };
+  return {
+    tasks, options, columns: columns.columns, hidden: columns.hidden, loadError, notice, reload, gone, save, add, remove,
+    createOption: create, addValue, changeValue, valueUsage, removeValue, addColumn, renameColumn, countColumn, removeColumn, hideColumn,
+  };
 }
 
 export type TaskActions = ReturnType<typeof useTasks>;

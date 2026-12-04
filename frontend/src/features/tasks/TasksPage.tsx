@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsPhone } from "../../shared/hooks/useIsPhone";
 import { Button, Dialog, EmptyState, ErrorBanner, PageHeader, Skeleton } from "../../shared/ui";
-import type { Property } from "./api";
 import { ColumnDialog } from "./components/ColumnDialog";
 import { TaskCards } from "./components/TaskCards";
 import { TaskForm } from "./components/TaskForm";
@@ -33,7 +32,7 @@ export function TasksPage({ openId }: { openId?: string } = {}) {
     if (new URLSearchParams(window.location.search).has("task")) window.history.replaceState(window.history.state, "", window.location.pathname);
   }
 
-  const [columns, setColumns] = useState<{ column: Property | null; fromList: boolean }>();
+  const [columns, setColumns] = useState<{ column: string | null; fromList: boolean }>();
 
   // The new row has opened on its name by now; a later remount of it must not do so again.
   useEffect(() => {
@@ -52,8 +51,8 @@ export function TasksPage({ openId }: { openId?: string } = {}) {
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được danh sách task, hãy thử lại.</ErrorBanner>}
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
 
-      {/* Without table headings to press (a phone, or no task yet) the columns are reached from here. */}
-      {tasks !== null && (phone || tasks.length === 0) && (
+      {/* Adding a column, and bringing a hidden one back, has no heading to press. */}
+      {tasks !== null && (
         <div className="column-open">
           <Button onClick={() => setColumns({ column: null, fromList: true })}>Cột</Button>
         </div>
@@ -64,7 +63,7 @@ export function TasksPage({ openId }: { openId?: string } = {}) {
       ) : tasks.length === 0 ? (
         <EmptyState message="Chưa có task nào. Tạo task đầu tiên của bạn." action={{ label: "New", onClick: add }} />
       ) : phone ? (
-        <TaskCards tasks={tasks} options={options} onOpen={setOpen} />
+        <TaskCards tasks={tasks} options={options} hidden={actions.hidden} onOpen={setOpen} />
       ) : (
         <TaskTable actions={actions} tasks={tasks} fresh={fresh} onColumn={(column) => setColumns({ column, fromList: false })} />
       )}

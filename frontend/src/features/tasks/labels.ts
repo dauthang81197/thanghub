@@ -1,14 +1,39 @@
-import type { Option, Property, When } from "./api";
+import type { Column, Kind, Option, Property, When } from "./api";
 
-export const COLUMNS = ["Task name", "Status", "Tags", "Start date", "Due date", "Priority", "Task type", "Description", "Effort level"] as const;
-/** The columns whose values the owner can edit. */
-export const VALUE_COLUMNS: Partial<Record<(typeof COLUMNS)[number], Property>> = {
-  Status: "status",
-  Tags: "tags",
-  Priority: "priority",
-  "Task type": "type",
-  "Effort level": "effort",
+/** One column of the table. `property` is set when it has a list of values; `custom` when the owner added it. */
+export type ColumnInfo = { key: string; name: string; property?: Property; custom?: Column };
+
+const BUILT_IN: ColumnInfo[] = [
+  { key: "title", name: "Task name" },
+  { key: "status", name: "Status", property: "status" },
+  { key: "tags", name: "Tags", property: "tags" },
+  { key: "start", name: "Start date" },
+  { key: "due", name: "Due date" },
+  { key: "priority", name: "Priority", property: "priority" },
+  { key: "type", name: "Task type", property: "type" },
+  { key: "description", name: "Description" },
+  { key: "effort", name: "Effort level", property: "effort" },
+];
+
+export const KIND_NAMES: Record<Kind, string> = {
+  text: "Chữ",
+  number: "Số",
+  select: "Chọn một",
+  multi: "Chọn nhiều",
+  date: "Ngày giờ",
+  checkbox: "Checkbox",
+  link: "Link",
 };
+
+/** Every column in order: the built-in ones, then the added ones. */
+export const allColumns = (added: Column[]): ColumnInfo[] => [
+  ...BUILT_IN,
+  ...added.map((c) => ({ key: c.id, name: c.name, property: c.kind === "select" || c.kind === "multi" ? c.id : undefined, custom: c })),
+];
+
+/** A stored number as it is read in Vietnam: a comma before the decimals, nothing between thousands. */
+export const showNumber = (value: string) => value.replace(".", ",");
+
 export const COLOR_NAMES: Record<string, string> = { gray: "Xám", purple: "Tím", blue: "Lam", green: "Lục", amber: "Hổ phách", pink: "Hồng" };
 
 export const UNNAMED = "(Chưa đặt tên)";

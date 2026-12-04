@@ -183,6 +183,7 @@ describe("budget alert dot", () => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
       if (url.endsWith("/task/tasks")) return json([task]);
+      if (url.endsWith("/task/columns")) return json({ columns: [], hidden: [] });
       if (url.endsWith("/task/options")) return json([{ id: "s", property: "status", name: "Not started", color: "gray", position: 1, done: false }]);
       return json(url.endsWith("/summary") ? emptySummary : []);
     });
@@ -237,6 +238,8 @@ describe("budget alert dot", () => {
     await userEvent.click(screen.getAllByRole("link", { name: "Tài liệu" })[0]);
     expect(await screen.findByText("Ghi và sửa task")).toBeInTheDocument();
     expect(screen.getByText("Sửa giá trị của cột")).toBeInTheDocument();
+    expect(screen.getByText("Cột riêng")).toBeInTheDocument();
+    expect(screen.getByText("Ẩn và hiện cột")).toBeInTheDocument();
     expect(screen.getByText("Xem theo tuần và ngày")).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });

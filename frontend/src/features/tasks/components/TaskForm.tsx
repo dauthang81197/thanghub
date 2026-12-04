@@ -3,9 +3,10 @@ import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { useSubmit } from "../../../shared/hooks/useSubmit";
 import { FieldError } from "../../../shared/api";
 import { ChoiceField, ConfirmActions, FormActions, FormError, SelectField, TextField } from "../../../shared/ui";
-import type { Task, TaskPatch } from "../api";
+import type { Column, Task, TaskPatch } from "../api";
 import { choicesOf, nameOf, showWhen, whenOf } from "../labels";
 import { NOT_SENT, type TaskActions } from "../useTasks";
+import { CustomField, type Draft, draftOf, valueOf } from "./CustomField";
 
 const FIELDS = ["title", "description", "status", "priority", "effort", "type", "tags", "start", "due"];
 
@@ -23,10 +24,15 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
   const [startTime, setStartTime] = useState(task.start?.time ?? "");
   const [dueDate, setDueDate] = useState(task.due?.date ?? "");
   const [dueTime, setDueTime] = useState(task.due?.time ?? "");
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const form = useSubmit(NOT_SENT);
   const confirm = useConfirm();
   const { options } = actions;
   const list = (property: "priority" | "effort") => [{ value: "", label: "—" }, ...choicesOf(options, property)];
+  const shown = (key: string) => !actions.hidden.includes(key);
+  const added = actions.columns.filter((c) => shown(c.id));
+  const draft = (column: Column) => drafts[column.id] ?? draftOf(column, initial.values?.[column.id]);
+  const known = [...FIELDS, ...added.map((c) => `values.${c.id}`)].filter((f) => f === "title" || shown(f.replace("values.", "")));
 
   function changes(): TaskPatch {
     const patch: TaskPatch = {};
@@ -41,6 +47,12 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
     if ([...tags].sort().join() !== [...initial.tags].sort().join()) patch.tags = tags;
     if (showWhen(start) !== showWhen(initial.start)) patch.start = start;
     if (showWhen(due) !== showWhen(initial.due)) patch.due = due;
+    for (const column of added) {
+      const typed = drafts[column.id];
+      if (typed !== undefined && JSON.stringify(typed) !== JSON.stringify(draftOf(column, initial.values?.[column.id]))) {
+        patch.values = { ...patch.values, [column.id]: valueOf(column, typed) };
+      }
+    }
     return patch;
   }
 
@@ -59,22 +71,41 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
   return (
     <form aria-label="Sửa task" onSubmit={submit} noValidate>
       <TextField label="Task name" error={form.errorFor("title")} value={title} onValueChange={setTitle} autoFocusInDialog />
-      <SelectField label="Status" error={form.errorFor("status")} options={choicesOf(options, "status")} value={status} onValueChange={setStatus} />
-      <ChoiceField label="Tags" error={form.errorFor("tags")} multiple options={choicesOf(options, "tags")} value={tags} onValueChange={setTags} onCreate={(n) => actions.createOption("tags", n)} />
-      <div className="date-pair" data-field="start">
-        <TextField error={form.errorFor("start")} label="Start date" type="date" value={startDate} onValueChange={setStartDate} />
-        <TextField label="Giờ bắt đầu" type="time" value={startTime} onValueChange={setStartTime} />
-      </div>
-      <div className="date-pair" data-field="due">
-        <TextField error={form.errorFor("due")} label="Due date" type="date" value={dueDate} onValueChange={setDueDate} />
-        <TextField label="Giờ hạn" type="time" value={dueTime} onValueChange={setDueTime} />
-      </div>
-      <SelectField label="Priority" error={form.errorFor("priority")} options={list("priority")} value={priority} onValueChange={setPriority} />
-      <ChoiceField label="Task type" error={form.errorFor("type")} options={choicesOf(options, "type")} value={type} onValueChange={setType} onCreate={(n) => actions.createOption("type", n)} />
-      <TextField label="Description" error={form.errorFor("description")} rows={4} value={description} onValueChange={setDescription} />
-      <SelectField label="Effort level" error={form.errorFor("effort")} options={list("effort")} value={effort} onValueChange={setEffort} />
+      {shown("status") && <SelectField label="Status" error={form.errorFor("status")} options={choicesOf(options, "status")} value={status} onValueChange={setStatus} />}
+      {shown("tags") && (
+        <ChoiceField label="Tags" error={form.errorFor("tags")} multiple options={choicesOf(options, "tags")} value={tags} onValueChange={setTags} onCreate={(n) => actions.createOption("tags", n)} />
+      )}
+      {shown("start") && (
+        <div className="date-pair" data-field="start">
+          <TextField error={form.errorFor("start")} label="Start date" type="date" value={startDate} onValueChange={setStartDate} />
+          <TextField label="Giờ bắt đầu" type="time" value={startTime} onValueChange={setStartTime} />
+        </div>
+      )}
+      {shown("due") && (
+        <div className="date-pair" data-field="due">
+          <TextField error={form.errorFor("due")} label="Due date" type="date" value={dueDate} onValueChange={setDueDate} />
+          <TextField label="Giờ hạn" type="time" value={dueTime} onValueChange={setDueTime} />
+        </div>
+      )}
+      {shown("priority") && <SelectField label="Priority" error={form.errorFor("priority")} options={list("priority")} value={priority} onValueChange={setPriority} />}
+      {shown("type") && (
+        <ChoiceField label="Task type" error={form.errorFor("type")} options={choicesOf(options, "type")} value={type} onValueChange={setType} onCreate={(n) => actions.createOption("type", n)} />
+      )}
+      {shown("description") && <TextField label="Description" error={form.errorFor("description")} rows={4} value={description} onValueChange={setDescription} />}
+      {shown("effort") && <SelectField label="Effort level" error={form.errorFor("effort")} options={list("effort")} value={effort} onValueChange={setEffort} />}
+      {added.map((c) => (
+        <CustomField
+          key={c.id}
+          column={c}
+          draft={draft(c)}
+          stored={task.values?.[c.id]}
+          error={form.errorFor(`values.${c.id}`)}
+          onChange={(next) => setDrafts((all) => ({ ...all, [c.id]: next }))}
+          actions={actions}
+        />
+      ))}
       {/* A reason that belongs to no input here, such as a value deleted while saving, still has to be told. */}
-      <FormError message={form.error && !FIELDS.includes(form.error.field ?? "") ? form.error.message : undefined} />
+      <FormError message={form.error && !known.includes(form.error.field ?? "") ? form.error.message : undefined} />
       <div className="task-form-delete">
         <ConfirmActions
           confirm={confirm}

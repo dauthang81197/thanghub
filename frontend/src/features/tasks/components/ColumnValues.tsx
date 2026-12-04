@@ -10,7 +10,7 @@ const COLORS = Object.entries(COLOR_NAMES).map(([value, label]) => ({ value, lab
 
 type Run = (change: () => Promise<void>, onError?: (e: unknown) => void) => Promise<boolean>;
 
-/** The values of one choice column, each editable in place; every change is saved as it is made. */
+/** The values of one choice column, built in or added, each editable in place; every change is saved as it is made. */
 export function ColumnValues({ property, actions }: { property: Property; actions: TaskActions }) {
   const values = valuesOf(actions.options, property);
   const [error, setError] = useState<string>();

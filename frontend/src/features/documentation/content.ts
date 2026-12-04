@@ -357,7 +357,7 @@ export const DOCUMENTATION: Section[] = [
           "Bấm vào một ô để sửa. Ô chữ: Enter hoặc bấm ra ngoài thì lưu, Esc thì bỏ; trong Description, Shift+Enter xuống dòng.",
           "Ở Tags và Task type, gõ tên chưa có rồi chọn \"Tạo\" để thêm giá trị mới; gõ khác chữ hoa thường vẫn là một giá trị.",
           "Start date và Due date có thể có giờ hoặc không, theo giờ Việt Nam.",
-          "Trên điện thoại, bấm vào thẻ để sửa mọi cột rồi bấm \"Lưu\".",
+          "Trên điện thoại, bấm vào thẻ để sửa các cột đang hiện rồi bấm \"Lưu\".",
         ],
         story: "5.1",
       },
@@ -365,7 +365,7 @@ export const DOCUMENTATION: Section[] = [
         title: "Sửa giá trị của cột",
         summary: "Thêm, đổi tên, đổi màu, sắp thứ tự và xóa giá trị của Status, Tags, Priority, Task type và Effort level.",
         howTo: [
-          "Bấm tiêu đề cột trong bảng; trên điện thoại bấm \"Cột\" rồi chọn cột. Mỗi thay đổi được lưu ngay.",
+          "Bấm tiêu đề cột trong bảng, hoặc bấm \"Cột\" rồi chọn cột. Mỗi thay đổi được lưu ngay.",
           "Sửa tên rồi Enter hoặc rời ô; chọn màu; bấm mũi tên để đổi thứ tự. Tên đã có trong cột thì không dùng lại được.",
           "Trạng thái đứng đầu danh sách (ghi \"Mặc định\") là trạng thái của task mới.",
           "Đánh dấu \"Xong\" cho những trạng thái tính là đã xong; có thể nhiều hoặc không cái nào.",
@@ -374,11 +374,32 @@ export const DOCUMENTATION: Section[] = [
         story: "5.2",
       },
       {
+        title: "Cột riêng",
+        summary: "Thêm cột của bạn theo bảy kiểu: chữ, số, chọn một, chọn nhiều, ngày giờ, checkbox, link.",
+        howTo: [
+          "Bấm \"Cột\", nhập tên (tối đa 50 ký tự, không trùng cột khác), chọn kiểu rồi \"Thêm cột\". Cột mới đứng cuối.",
+          "Nhập ngay trong ô; điện thoại nhập trong hộp sửa task (thẻ không ghi thêm cột riêng). Ô số nhận số âm và số lẻ viết bằng dấu phẩy hay chấm, không tách hàng nghìn. Link phải bắt đầu bằng http:// hoặc https:// và mở ở tab mới.",
+          "Cột chọn riêng: gõ tên mới ngay trong ô để tạo giá trị; sửa và xóa giá trị như Priority, Tags.",
+          "Bấm tiêu đề cột để đổi tên hoặc \"Xóa cột\". Xóa cột bỏ luôn mọi giá trị trong cột đó, app ghi số task bị ảnh hưởng và không khôi phục được.",
+          "Chưa sắp lại thứ tự cột, chưa đổi kiểu cột; ngày trong cột riêng không lên Lịch.",
+        ],
+        story: "5.6",
+      },
+      {
+        title: "Ẩn và hiện cột",
+        summary: "Mọi cột trừ Task name ẩn được; lựa chọn giống nhau trên mọi máy.",
+        howTo: [
+          "Bấm tiêu đề cột rồi \"Ẩn cột\", hoặc bấm \"Cột\" và bỏ dấu \"Hiện\".",
+          "Cột đã ẩn không còn ở bảng, thẻ trên điện thoại và hộp sửa task; giá trị vẫn còn. Đánh dấu \"Hiện\" lại thì cột về đúng chỗ cũ.",
+        ],
+        story: "5.6",
+      },
+      {
         title: "Xóa task",
         summary: "Xóa có bước xác nhận và không khôi phục được.",
         howTo: [
           "Bấm \"Xóa\" ở cuối dòng (hoặc \"Xóa task\" trong hộp sửa trên điện thoại) rồi xác nhận.",
-          "Chưa thêm hay ẩn được cột; chưa lọc, board, nhắc hạn.",
+          "Chưa lọc, board, nhắc hạn.",
         ],
         story: "5.1",
       },

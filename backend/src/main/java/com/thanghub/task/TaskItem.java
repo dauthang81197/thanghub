@@ -7,8 +7,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -59,6 +61,10 @@ public class TaskItem {
     @CollectionTable(name = "task_item_tag", joinColumns = @JoinColumn(name = "task_id"))
     @Column(name = "option_id", nullable = false)
     Set<UUID> tags = new HashSet<>();
+
+    /** What the task holds in added columns; filled by the service, stored apart. */
+    @Transient
+    Map<UUID, Object> values = Map.of();
 
     protected TaskItem() {}
 

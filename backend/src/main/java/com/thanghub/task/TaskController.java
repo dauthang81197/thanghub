@@ -1,11 +1,11 @@
 package com.thanghub.task;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.thanghub.core.web.ApiProblem;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,11 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 class TaskController {
     private static final String FOREIGN_KEY_VIOLATION = "23503";
 
-    /** A day in Vietnam and, when the owner gave one, the time of day. */
-    record When(String date, String time) {}
-
     record TaskView(UUID id, String title, String description, UUID status, UUID priority, UUID effort, UUID type,
-            List<UUID> tags, When start, When due, Instant createdAt) {}
+            List<UUID> tags, TaskService.When start, TaskService.When due, Map<UUID, Object> values, Instant createdAt) {}
 
     record OptionView(UUID id, String property, String name, String color, int position, boolean done) {}
 
@@ -41,10 +39,18 @@ class TaskController {
 
     record Usage(long tasks) {}
 
+    record ColumnsView(List<TaskColumnService.Column> columns, List<String> hidden) {}
+
+    record ColumnBody(String name, String kind) {}
+
+    record HiddenBody(Boolean hidden) {}
+
     private final TaskService tasks;
     private final TaskOptionService options;
+    private final TaskColumnService columns;
 
-    TaskController(TaskService tasks, TaskOptionService options) {
+    TaskController(TaskService tasks, TaskOptionService options, TaskColumnService columns) {
+        this.columns = columns;
         this.tasks = tasks;
         this.options = options;
     }
@@ -98,6 +104,42 @@ class TaskController {
         options.delete(id, replacement);
     }
 
+    @GetMapping("/columns")
+    ColumnsView listColumns() {
+        return new ColumnsView(columns.list(), columns.hidden());
+    }
+
+    @PostMapping("/columns")
+    @ResponseStatus(HttpStatus.CREATED)
+    TaskColumnService.Column addColumn(@RequestBody ColumnBody body) {
+        return columns.add(body.name(), body.kind());
+    }
+
+    @PatchMapping("/columns/{id}")
+    TaskColumnService.Column renameColumn(@PathVariable UUID id, @RequestBody ColumnBody body) {
+        return columns.rename(id, body.name());
+    }
+
+    @GetMapping("/columns/{id}/usage")
+    Usage columnUsage(@PathVariable UUID id) {
+        return new Usage(columns.usage(id));
+    }
+
+    @DeleteMapping("/columns/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteColumn(@PathVariable UUID id) {
+        columns.delete(id);
+    }
+
+    @PutMapping("/hidden/{key}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setHidden(@PathVariable String key, @RequestBody HiddenBody body) {
+        if (body.hidden() == null) {
+            throw ApiProblem.badRequest("hidden", "Hãy chọn ẩn hoặc hiện");
+        }
+        columns.setHidden(key, body.hidden());
+    }
+
     /** A task was being given a value at the moment that value was deleted. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail valueVanished(DataIntegrityViolationException e) {
@@ -118,16 +160,8 @@ class TaskController {
     private static TaskView view(TaskItem t) {
         // A new task's tag set is a plain empty set; a loaded one was initialised inside the transaction.
         return new TaskView(t.getId(), t.title, t.description, t.statusId, t.priorityId, t.effortId, t.typeId,
-                t.tags.stream().sorted().toList(), when(t.startAt, t.startHasTime), when(t.dueAt, t.dueHasTime),
-                t.getCreatedAt());
-    }
-
-    private static When when(Instant at, boolean hasTime) {
-        if (at == null) {
-            return null;
-        }
-        LocalDateTime local = LocalDateTime.ofInstant(at, TaskService.ZONE);
-        return new When(local.toLocalDate().toString(), hasTime ? local.format(DateTimeFormatter.ofPattern("HH:mm")) : null);
+                t.tags.stream().sorted().toList(), TaskService.when(t.startAt, t.startHasTime),
+                TaskService.when(t.dueAt, t.dueHasTime), t.values, t.getCreatedAt());
     }
 
     private static OptionView view(TaskOption o) {

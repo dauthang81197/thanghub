@@ -17,7 +17,7 @@ const OPTIONS: Option[] = [
 ];
 
 const task = (id: string, title: string, extra: Partial<Task> = {}): Task => ({
-  id, title, description: null, status: "todo", priority: null, effort: null, type: null, tags: [], start: null, due: null,
+  id, title, description: null, status: "todo", priority: null, effort: null, type: null, tags: [], start: null, due: null, values: {},
   createdAt: "2026-12-01T00:00:00Z", ...extra,
 });
 
@@ -30,6 +30,7 @@ function fakeTasks(seed: Task[] = [], opts: { failList?: boolean; refuse?: { fie
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : {};
+    if (url === "/api/v1/task/columns") return respond({ columns: [], hidden: [] });
     if (url === "/api/v1/task/options") {
       if (method === "GET") return respond(options);
       const found = options.find((o) => o.property === body.property && o.name.toLowerCase() === body.name.toLowerCase());

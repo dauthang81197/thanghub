@@ -28,6 +28,10 @@ public class TaskOption {
     @Column(nullable = false)
     private boolean done;
 
+    /** The added column this is a value of; null for a built-in column, which {@code property} then names. */
+    @Column(name = "column_id")
+    private UUID columnId;
+
     protected TaskOption() {}
 
     TaskOption(UUID id, String property, String name, String color, int position) {
@@ -36,6 +40,9 @@ public class TaskOption {
         this.name = name;
         this.color = color;
         this.position = position;
+        if (property.length() == 36) {
+            this.columnId = UUID.fromString(property);
+        }
     }
 
     void rename(String name) { this.name = name; }

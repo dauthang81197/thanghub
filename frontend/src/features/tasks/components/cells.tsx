@@ -1,5 +1,5 @@
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { ChoiceField, ColorBadge, SelectField } from "../../../shared/ui";
+import { CheckField, ChoiceField, ColorBadge, SelectField } from "../../../shared/ui";
 import type { Option, Property, When } from "../api";
 import { choicesOf, showWhen, valuesOf, whenOf } from "../labels";
 
@@ -10,11 +10,14 @@ import { choicesOf, showWhen, valuesOf, whenOf } from "../labels";
 function Cell({
   label,
   display,
+  aside,
   autoEdit,
   children,
 }: {
   label: string;
   display: ReactNode;
+  /** Shown beside the opener while not editing, for what must be pressed on its own. */
+  aside?: ReactNode;
   autoEdit?: boolean;
   children: (close: () => void, commit: (change: () => Promise<void>) => void, fail: (message: string) => void) => ReactNode;
 }) {
@@ -49,9 +52,12 @@ function Cell({
           {children(close, commit, setError)}
         </div>
       ) : (
-        <button type="button" ref={opener} className="cell" aria-label={label} aria-describedby={valueId} onClick={() => setEditing(true)}>
-          <span id={valueId}>{display}</span>
-        </button>
+        <div className={aside ? "cell-with-aside" : undefined}>
+          {aside}
+          <button type="button" ref={opener} className="cell" aria-label={label} aria-describedby={valueId} onClick={() => setEditing(true)}>
+            <span id={valueId}>{display}</span>
+          </button>
+        </div>
       )}
       {error && (
         <p role="alert" className="err">
@@ -269,5 +275,55 @@ export function DateCell({ label, value, onSave }: { label: string; value: When 
         />
       )}
     </Cell>
+  );
+}
+
+/** A saved link opens in a new tab; the button beside it changes the address. */
+export function LinkCell({ label, value, onSave }: { label: string; value: string; onSave: (value: string) => Promise<void> }) {
+  return (
+    <Cell
+      label={label}
+      display={value ? <span className="cell-edit-link">Sửa</span> : null}
+      aside={
+        value && (
+          <a className="cell-link" href={value} target="_blank" rel="noreferrer">
+            {value}
+          </a>
+        )
+      }
+    >
+      {(close, commit) => (
+        <TextEditor
+          label={label}
+          initial={value}
+          onDone={(next) => {
+            close();
+            if (next !== null && next.trim() !== value) commit(() => onSave(next.trim()));
+          }}
+        />
+      )}
+    </Cell>
+  );
+}
+
+export function CheckCell({ label, checked, onSave }: { label: string; checked: boolean; onSave: (checked: boolean) => Promise<void> }) {
+  const [error, setError] = useState<string>();
+  return (
+    <td className="cell-check">
+      <CheckField
+        label=""
+        aria-label={label}
+        checked={checked}
+        onCheckedChange={(next) => {
+          setError(undefined);
+          onSave(next).catch((e: Error) => setError(e.message));
+        }}
+      />
+      {error && (
+        <p role="alert" className="err">
+          {error}
+        </p>
+      )}
+    </td>
   );
 }

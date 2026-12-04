@@ -1,50 +1,45 @@
 import { Button, Dialog } from "../../../shared/ui";
-import type { Property } from "../api";
-import { VALUE_COLUMNS } from "../labels";
+import { allColumns } from "../labels";
 import type { TaskActions } from "../useTasks";
-import { ColumnValues } from "./ColumnValues";
+import { ColumnList } from "./ColumnList";
+import { ColumnMenu } from "./ColumnMenu";
 
-const COLUMNS = Object.entries(VALUE_COLUMNS) as [string, Property][];
-
-/** The menu of a column. Without a column yet (the phone's "Cột" button) it first asks which one. */
-export function ColumnDialog({
-  column,
-  fromList,
-  onColumn,
-  onClose,
-  actions,
-}: {
-  column: Property | null;
+type Props = {
+  /** The key of the column whose menu is open; null for the list of every column. */
+  column: string | null;
   fromList: boolean;
-  onColumn: (column: Property | null) => void;
+  onColumn: (column: string | null) => void;
   onClose: () => void;
   actions: TaskActions;
-}) {
-  const title = COLUMNS.find(([, p]) => p === column)?.[0];
+};
+
+/** The menu of a column, or, from the "Cột" button, the list of all of them. */
+export function ColumnDialog(props: Props) {
+  const name = allColumns(props.actions.columns).find((c) => c.key === props.column)?.name;
   return (
     // Every control saves by itself; only text typed and not yet sent can be lost.
-    <Dialog title={title ? `Cột ${title}` : "Cột"} onClose={onClose} unsaved={(box) => !!box.querySelector("[data-unsent]")}>
-      <Body column={column} fromList={fromList} onColumn={onColumn} onClose={onClose} actions={actions} />
+    <Dialog title={name ? `Cột ${name}` : "Cột"} onClose={props.onClose} unsaved={(box) => !!box.querySelector("[data-unsent]")}>
+      <Body {...props} />
     </Dialog>
   );
 }
 
-function Body({ column, fromList, onColumn, onClose, actions }: Parameters<typeof ColumnDialog>[0]) {
+function Body({ column, fromList, onColumn, onClose, actions }: Props) {
+  const info = allColumns(actions.columns).find((c) => c.key === column);
+  const back = () => (fromList ? onColumn(null) : onClose());
   return (
     <>
-      {column ? (
-        <ColumnValues key={column} property={column} actions={actions} />
+      {column === null ? (
+        <ColumnList actions={actions} onColumn={onColumn} />
+      ) : info ? (
+        <ColumnMenu key={info.key} column={info} actions={actions} onDeleted={back} />
       ) : (
-        <ul className="column-list">
-          {COLUMNS.map(([label, property]) => (
-            <li key={property}>
-              <Button onClick={() => onColumn(property)}>{label}</Button>
-            </li>
-          ))}
-        </ul>
+        <p role="alert" className="err">
+          Cột này không còn nữa.
+        </p>
       )}
       <div className="foot">
-        {column && fromList && (
+        {column !== null && fromList && (
           <Button variant="ghost" onClick={() => onColumn(null)}>
             Cột khác
           </Button>

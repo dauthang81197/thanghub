@@ -6,7 +6,7 @@ import { TasksPage } from "./TasksPage";
 
 const option = (id: string, property: Property, name: string, done = false): Option => ({ id, property, name, color: "gray", position: 1, done });
 const task = (id: string, extra: Partial<Task> = {}): Task => ({
-  id, title: id, description: null, status: "todo", priority: null, effort: null, type: null, tags: [], start: null, due: null,
+  id, title: id, description: null, status: "todo", priority: null, effort: null, type: null, tags: [], start: null, due: null, values: {},
   createdAt: "2026-12-01T00:00:00Z", ...extra,
 });
 
@@ -22,6 +22,7 @@ function fake(tasks: Task[] = [task("A")], opts: { offline?: boolean; gone?: boo
     const { pathname, search, searchParams } = new URL(url, "http://localhost");
     if (method === "GET" && pathname === "/api/v1/task/tasks") return respond(tasks);
     if (method === "GET" && pathname === "/api/v1/task/options") return respond(options);
+    if (method === "GET" && pathname === "/api/v1/task/columns") return respond({ columns: [], hidden: [] });
     if (opts.offline && method !== "GET") throw new TypeError("offline");
     sent.push(`${method} ${pathname.replace("/api/v1/task/", "")}${search} ${init?.body ?? ""}`.trim());
     if (method === "POST" && pathname === "/api/v1/task/tasks") {
@@ -79,7 +80,7 @@ const row = (name: string) => within(screen.getByRole("listitem", { name }));
 const names = () => within(screen.getByRole("list", { name: "Các giá trị" })).getAllByRole("listitem").map((li) => li.getAttribute("aria-label"));
 
 describe("values of a column", () => {
-  it("opens from the heading of a choice column only, listing its values", async () => {
+  it("opens from the heading of a column, listing the values of a choice one", async () => {
     fake();
     const dialog = await open("Priority");
     expect(names()).toEqual(["High", "Low"]);
@@ -87,7 +88,10 @@ describe("values of a column", () => {
       expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
     }
     await userEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
-    expect(screen.queryByRole("button", { name: "Description" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Description" }));
+    expect(screen.queryByRole("list", { name: "Các giá trị" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Đóng" }));
+    expect(screen.queryByRole("button", { name: "Task name" })).toBeNull();
     for (const c of ["Status", "Tags", "Task type", "Effort level"]) expect(screen.getByRole("button", { name: c })).toBeInTheDocument();
   });
 

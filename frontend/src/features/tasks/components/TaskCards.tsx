@@ -3,7 +3,8 @@ import type { Option, Task } from "../api";
 import { nameOf, showWhen } from "../labels";
 
 /** The phone view: one compact card per task; pressing it opens every column. */
-export function TaskCards({ tasks, options, onOpen }: { tasks: Task[]; options: Option[]; onOpen: (id: string) => void }) {
+export function TaskCards({ tasks, options, hidden, onOpen }: { tasks: Task[]; options: Option[]; hidden: string[]; onOpen: (id: string) => void }) {
+  const shown = (key: string) => !hidden.includes(key);
   const badge = (id: string | null) => {
     const o = options.find((x) => x.id === id);
     return o && <ColorBadge color={o.color} label={o.name} />;
@@ -16,9 +17,9 @@ export function TaskCards({ tasks, options, onOpen }: { tasks: Task[]; options: 
             <button type="button" className="taskcard" onClick={() => onOpen(t.id)}>
               <strong>{nameOf(t.title)}</strong>
               <span className="taskcard-meta">
-                {badge(t.status)}
-                {badge(t.priority)}
-                {t.due && <span>Hạn {showWhen(t.due)}</span>}
+                {shown("status") && badge(t.status)}
+                {shown("priority") && badge(t.priority)}
+                {shown("due") && t.due && <span>Hạn {showWhen(t.due)}</span>}
               </span>
             </button>
           </Card>

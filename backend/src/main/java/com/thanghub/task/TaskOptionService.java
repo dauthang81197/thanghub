@@ -30,8 +30,10 @@ class TaskOptionService {
 
     private final TaskOptionRepository options;
     private final JdbcTemplate jdbc;
+    private final TaskColumnService columns;
 
-    TaskOptionService(TaskOptionRepository options, JdbcTemplate jdbc) {
+    TaskOptionService(TaskOptionRepository options, JdbcTemplate jdbc, TaskColumnService columns) {
+        this.columns = columns;
         this.options = options;
         this.jdbc = jdbc;
     }
@@ -44,9 +46,14 @@ class TaskOptionService {
      * The value of that name, created when the column has none. Not transactional on purpose: when two
      * requests add the same name, the loser's insert fails alone and it can read the winner's row.
      */
-    Added add(String property, String rawName) {
-        if (property == null || !COLUMNS.containsKey(property)) {
+    Added add(String asked, String rawName) {
+        String property = asked;
+        if (property == null || (!COLUMNS.containsKey(property) && property.length() != 36)) {
             throw ApiProblem.badRequest("property", "Không có cột chọn này");
+        }
+        if (!COLUMNS.containsKey(property)) {
+            property = TaskColumnService.parse(property).toString(); // as it is written everywhere else
+            requireChoiceColumn(property);
         }
         String name = cleanName(rawName);
         var existing = options.findFirstByPropertyAndNameIgnoreCase(property, name);
@@ -59,7 +66,19 @@ class TaskOptionService {
             return new Added(options.saveAndFlush(new TaskOption(
                     UuidV7.next(), property, name, COLORS.get(siblings.size() % COLORS.size()), position)), true);
         } catch (DataIntegrityViolationException e) {
-            return new Added(options.findFirstByPropertyAndNameIgnoreCase(property, name).orElseThrow(() -> e), false);
+            var winner = options.findFirstByPropertyAndNameIgnoreCase(property, name);
+            if (winner.isEmpty() && !COLUMNS.containsKey(property)) {
+                requireChoiceColumn(property); // it may have been deleted meanwhile
+            }
+            return new Added(winner.orElseThrow(() -> e), false);
+        }
+    }
+
+    /** A property that is not built in is the id of an added column of a choice kind. */
+    private void requireChoiceColumn(String property) {
+        var column = columns.find(TaskColumnService.parse(property)).orElseThrow(TaskColumnService::gone);
+        if (!column.choice()) {
+            throw ApiProblem.badRequest("property", "Cột này không có danh sách giá trị");
         }
     }
 
@@ -141,11 +160,20 @@ class TaskOptionService {
     }
 
     private long count(String property, UUID id) {
-        String table = property.equals(TAGS) ? "task_item_tag" : "task_item";
-        return jdbc.queryForObject("select count(*) from " + table + " where " + COLUMNS.get(property) + " = ?", Long.class, id);
+        String table = !COLUMNS.containsKey(property) ? "task_value_choice" : property.equals(TAGS) ? "task_item_tag" : "task_item";
+        String column = COLUMNS.getOrDefault(property, "option_id");
+        return jdbc.queryForObject("select count(*) from " + table + " where " + column + " = ?", Long.class, id);
     }
 
     private void replace(String property, UUID from, UUID to) {
+        if (!COLUMNS.containsKey(property)) {
+            if (to != null) {
+                jdbc.update("insert into task_value_choice (task_id, column_id, option_id) select task_id, column_id, ?::uuid"
+                        + " from task_value_choice where option_id = ? on conflict do nothing", to, from);
+            }
+            jdbc.update("delete from task_value_choice where option_id = ?", from);
+            return;
+        }
         if (!property.equals(TAGS)) {
             String column = COLUMNS.get(property);
             jdbc.update("update task_item set " + column + " = ?::uuid where " + column + " = ?", to, from);
@@ -166,7 +194,12 @@ class TaskOptionService {
     }
 
     private List<TaskOption> lockColumnOf(UUID id) {
-        return options.lockColumn(propertyOf(id));
+        String property = propertyOf(id);
+        if (!COLUMNS.containsKey(property)) {
+            // Before its values, in the order deleting the whole column takes them.
+            columns.hold(TaskColumnService.parse(property));
+        }
+        return options.lockColumn(property);
     }
 
     private static TaskOption find(List<TaskOption> column, UUID id) {

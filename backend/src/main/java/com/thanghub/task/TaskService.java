@@ -6,13 +6,16 @@ import com.thanghub.core.web.ApiProblem;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -26,15 +29,31 @@ class TaskService {
     private static final int MAX_TITLE = 300;
     private static final int MAX_DESCRIPTION = 5000;
 
-    /** A start or due as stored. */
-    private record Moment(Instant at, boolean hasTime) {}
+    /** A start, due or date cell as stored. */
+    record Moment(Instant at, boolean hasTime) {}
+
+    /** A day in Vietnam and, when the owner gave one, the time of day. */
+    record When(String date, String time) {}
+
+    static When when(Instant at, boolean hasTime) {
+        if (at == null) {
+            return null;
+        }
+        LocalDateTime local = LocalDateTime.ofInstant(at, ZONE);
+        return new When(local.toLocalDate().toString(), hasTime ? local.format(HOUR_MINUTE) : null);
+    }
 
     private final TaskItemRepository tasks;
     private final TaskOptionRepository options;
     private final TaskCreationRepository creations;
     private final Clock clock;
+    private final TaskValues values;
+    private final TaskColumnService columns;
 
-    TaskService(TaskItemRepository tasks, TaskOptionRepository options, TaskCreationRepository creations, Clock clock) {
+    TaskService(TaskItemRepository tasks, TaskOptionRepository options, TaskCreationRepository creations, Clock clock,
+            TaskValues values, TaskColumnService columns) {
+        this.values = values;
+        this.columns = columns;
         this.tasks = tasks;
         this.options = options;
         this.creations = creations;
@@ -43,7 +62,10 @@ class TaskService {
 
     @Transactional(readOnly = true)
     List<TaskItem> list() {
-        return tasks.findAllWithTags();
+        var all = tasks.findAllWithTags();
+        var cells = values.read(null);
+        all.forEach(task -> task.values = cells.getOrDefault(task.getId(), Map.of()));
+        return all;
     }
 
     /** A task with the status that stands first; empty, or already carrying the title and due of {@code body}. */
@@ -95,6 +117,8 @@ class TaskService {
             task.startHasTime = m.hasTime();
         });
         apply(patch, "due", v -> setDue(task, v));
+        apply(patch, "values", v -> values.write(id, v));
+        task.values = values.read(id).getOrDefault(id, Map.of());
         return task;
     }
 
@@ -119,8 +143,15 @@ class TaskService {
 
     private void holdValuesOf(JsonNode patch) {
         Set<UUID> ids = new HashSet<>();
+        List<JsonNode> choices = new ArrayList<>();
         for (String name : List.of("status", "priority", "effort", "type", "tags")) {
-            JsonNode value = patch.path(name);
+            choices.add(patch.path(name));
+        }
+        // Columns first, as deleting one does; ordered, so that two writes never wait on each other.
+        JsonNode cells = patch.path("values");
+        cells.properties().stream().map(Map.Entry::getKey).sorted().forEach(key -> columns.hold(TaskColumnService.parse(key)));
+        cells.forEach(choices::add);
+        for (JsonNode value : choices) {
             for (JsonNode item : value.isArray() ? value : List.of(value)) {
                 try {
                     ids.add(UUID.fromString(item.asText()));
@@ -140,7 +171,7 @@ class TaskService {
         }
     }
 
-    private static String text(JsonNode value, String field, String label, int max, String whenBlank) {
+    static String text(JsonNode value, String field, String label, int max, String whenBlank) {
         if (value.isNull()) {
             return whenBlank;
         }
@@ -187,7 +218,7 @@ class TaskService {
         return ids;
     }
 
-    private static Moment moment(JsonNode value, String field) {
+    static Moment moment(JsonNode value, String field) {
         if (value.isNull()) {
             return new Moment(null, false);
         }
