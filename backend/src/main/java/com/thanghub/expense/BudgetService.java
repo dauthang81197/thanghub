@@ -31,6 +31,12 @@ class BudgetService {
     static final String OVER = "over";
     static final String UNUSUAL = "unusual";
     static final int UNUSUAL_MONTHS = 3;
+    /** Warnings of the savings plan: today over the daily cap, over the usual daily spending, the period's pace. */
+    static final String DAY_MAX = "daymax";
+    static final String DAY_USUAL = "dayusual";
+    static final String PACE = "pace";
+    private static final String PLAN_SCOPE = "plan:";
+    private static final java.util.regex.Pattern PLAN_DAY = java.util.regex.Pattern.compile("plan:\\d{4}-\\d{2}-\\d{2}");
 
     /** What a budget has used so far. {@code categoryId} is null for the whole month. */
     record Usage(UUID categoryId, String name, boolean archived, BigDecimal amount, BigDecimal spent,
@@ -59,11 +65,13 @@ class BudgetService {
     private final IncomeTargetRepository incomeTargets;
     private final ExpenseService expenses;
     private final CategoryService categories;
+    private final PlanService plan;
     private final Clock clock;
 
     BudgetService(BudgetRepository budgets, AlertDismissalRepository dismissals, IncomeTargetRepository incomeTargets,
             ExpenseService expenses,
-            CategoryService categories, Clock clock) {
+            CategoryService categories, PlanService plan, Clock clock) {
+        this.plan = plan;
         this.budgets = budgets;
         this.dismissals = dismissals;
         this.incomeTargets = incomeTargets;
@@ -103,6 +111,7 @@ class BudgetService {
             addAlert(alerts, ym, TOTAL, total);
             perCategory.forEach(u -> addAlert(alerts, ym, u.categoryId().toString(), u));
             addUnusual(alerts, ym, spentBy, byId);
+            addPlan(alerts, ym);
         }
         boolean current = ym.equals(YearMonth.from(expenses.today()));
         return new View(ym, total, perCategory, alerts,
@@ -186,6 +195,32 @@ class BudgetService {
         }
     }
 
+    /** A day's warning is hidden for that day, the pace warning for its pay period. */
+    private void addPlan(List<Alert> alerts, YearMonth ym) {
+        plan.today().ifPresent(t -> {
+            if (t.spentToday().signum() > 0 && t.status() != PlanMath.DayStatus.OK) {
+                boolean max = t.status() == PlanMath.DayStatus.OVER_CAP;
+                addPlanAlert(alerts, expenses.today(), max ? DAY_MAX : DAY_USUAL, max ? t.cap() : t.usual(),
+                        t.spentToday());
+            }
+            if (t.overPace() && t.spent().signum() > 0) {
+                addPlanAlert(alerts, t.from(), PACE, t.max(), t.projected());
+            }
+        });
+    }
+
+    private void addPlanAlert(List<Alert> alerts, LocalDate day, String level, BigDecimal amount,
+            BigDecimal spent) {
+        String scope = PLAN_SCOPE + day;
+        // The scope carries the day, so a pay period that crosses a month stays hidden in both.
+        if (dismissals.existsByScopeAndLevel(scope, level)) {
+            return;
+        }
+        int percent = amount.signum() > 0
+                ? spent.multiply(BigDecimal.valueOf(100)).divide(amount, 0, RoundingMode.DOWN).intValue() : 0;
+        alerts.add(new Alert(scope, level, null, "", amount, spent, percent));
+    }
+
     private void addAlert(List<Alert> alerts, YearMonth ym, String scope, Usage u) {
         if (u == null) {
             return;
@@ -256,10 +291,11 @@ class BudgetService {
     @Transactional
     void dismiss(String month, String scope, String level) {
         YearMonth ym = expenses.parseMonth(month);
-        if (!NEAR.equals(level) && !OVER.equals(level) && !UNUSUAL.equals(level)) {
-            throw ApiProblem.badRequest("level", "Mức phải là \"near\", \"over\" hoặc \"unusual\"");
+        boolean ofPlan = DAY_MAX.equals(level) || DAY_USUAL.equals(level) || PACE.equals(level);
+        if (!ofPlan && !NEAR.equals(level) && !OVER.equals(level) && !UNUSUAL.equals(level)) {
+            throw ApiProblem.badRequest("level", "Mức cảnh báo không hợp lệ");
         }
-        if (scope == null || !(TOTAL.equals(scope) || isUuid(scope))) {
+        if (scope == null || !(ofPlan ? PLAN_DAY.matcher(scope).matches() : TOTAL.equals(scope) || isUuid(scope))) {
             throw ApiProblem.badRequest("scope", "Phạm vi phải là \"total\" hoặc mã danh mục");
         }
         if (!dismissals.existsByMonthAndScopeAndLevel(ym.toString(), scope, level)) {

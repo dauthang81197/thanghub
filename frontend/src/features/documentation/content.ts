@@ -110,6 +110,17 @@ export const DOCUMENTATION: Section[] = [
         ],
       },
       {
+        title: "Kế hoạch tiết kiệm, quỹ dự phòng, dự báo đến Tết",
+        summary: "Tab \"Kế hoạch\": từ một bộ giả định (lương, ngày lương, tiền nhà, tỷ lệ tiết kiệm, mức chi mỗi ngày, số dư, thưởng, chi Tết) và các khoản đã ghi, app tính trần chi mỗi ngày, tiền còn tiêu đến lương, từng kỳ lương đến Tết và quỹ dự phòng.",
+        howTo: [
+          "Lần đầu: \"Điền từ Excel\" đọc giả định từ các sheet \"Kế hoạch tiết kiệm\", \"Quỹ dự phòng\", \"Dự báo đến Tết\" theo nhãn ở cột A, hoặc \"Nhập tay\". Xem lại rồi \"Lưu\"; ô không đọc được sẽ được liệt kê. File không được lưu lại.",
+          "Khoản phải trả và danh mục \"Không tính vào chi sinh hoạt\" (mặc định Tiền nhà) chọn trong \"Sửa giả định\". Gửi tiết kiệm không tính là chi.",
+          "Tiết kiệm hiện có = tiết kiệm ở ngày ghi số dư, cộng khoản gửi và trừ khoản rút ghi sau ngày đó đến hôm nay. Khi số dư lệch ngân hàng, sửa số và ngày ghi.",
+          "\"Còn tiêu đến ngày lương\" tính theo số dư đã ghi, trừ khoản chưa trả có hạn trước ngày lương kế (hoặc không có hạn).",
+          "Quỹ dự phòng chiếu 12 kỳ lương tới, có và không có thưởng tháng 13. Chat chưa sửa được kế hoạch.",
+        ],
+      },
+      {
         title: "Quản lý danh mục",
         summary: "Tự tạo danh mục từ đầu (không có sẵn), đổi tên và lưu trữ.",
         howTo: [
@@ -160,6 +171,14 @@ export const DOCUMENTATION: Section[] = [
           "Mục \"Chi tiêu\" trên thanh điều hướng có chấm đỏ khi còn cảnh báo chưa ẩn.",
         ],
         story: "6.1",
+      },
+      {
+        title: "Cảnh báo theo kế hoạch tiết kiệm",
+        summary: "Khi đã lưu kế hoạch: báo khi hôm nay chi vượt trần ngày hoặc vượt mức chi thường ngày, và khi nhịp chi của kỳ lương sẽ ăn vào tiết kiệm.",
+        howTo: [
+          "Hiện đầu tab Tổng quan của tháng hiện tại, cùng chấm đỏ; chi tiết ở tab \"Kế hoạch\".",
+          "\"Ẩn\" cảnh báo của ngày thì ẩn đến hết ngày; ẩn cảnh báo nhịp chi thì ẩn đến hết kỳ lương.",
+        ],
       },
       {
         title: "Dự báo chi cuối tháng",

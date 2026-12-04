@@ -24,7 +24,7 @@ const tasks = item("Task", "tasks");
 
 /** Desktop sidebar. */
 export const SIDEBAR_ITEMS: NavItem[] = [
-  item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "report", "categories", "goals"], showsAlerts: true }),
+  item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "report", "plan", "categories", "goals"], showsAlerts: true }),
   tasks,
   documentation,
   books,
@@ -33,7 +33,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
 
 /** Phone bottom bar: categories and goals are tabs inside "Chi tiêu". */
 export const TABBAR_ITEMS: NavItem[] = [
-  item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "report", "categories", "goals"], showsAlerts: true }),
+  item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "report", "plan", "categories", "goals"], showsAlerts: true }),
   tasks,
   books,
   calendar,

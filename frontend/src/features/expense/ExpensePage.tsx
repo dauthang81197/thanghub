@@ -8,6 +8,7 @@ import { CategoriesTab } from "./components/categories/CategoriesTab";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { EntryForm } from "./components/dashboard/EntryForm";
 import { GoalsPanel } from "./components/goals/GoalsPanel";
+import { PlanTab } from "./components/plan/PlanTab";
 import { ImportDialog } from "./components/report/ImportDialog";
 import { ReportTab } from "./components/report/ReportTab";
 import { KIND_NAME } from "./labels";
@@ -15,11 +16,12 @@ import { shiftMonth } from "./month";
 import { useExpenseData } from "./useExpenseData";
 import "./expense.css";
 
-export type ExpenseTab = "overview" | "report" | "categories" | "goals";
+export type ExpenseTab = "overview" | "report" | "plan" | "categories" | "goals";
 
 const TABS: { value: ExpenseTab; label: string }[] = [
   { value: "overview", label: "Tổng quan" },
   { value: "report", label: "Tổng hợp" },
+  { value: "plan", label: "Kế hoạch" },
   { value: "categories", label: "Danh mục" },
   { value: "goals", label: "Mục tiêu" },
 ];
@@ -119,6 +121,8 @@ export function ExpensePage({
         <CategoriesTab categories={categories} loaded={summary !== null} loadError={loadError} onChanged={reload} />
       ) : tab === "report" ? (
         <ReportTab version={dataVersion + changes} />
+      ) : tab === "plan" ? (
+        <PlanTab version={dataVersion + changes} categories={categories} onSaved={reload} />
       ) : summary ? (
         <Dashboard
           summary={summary}

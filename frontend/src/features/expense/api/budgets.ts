@@ -12,7 +12,8 @@ export type BudgetUsage = {
 };
 export type BudgetAlert = {
   scope: string;
-  level: "near" | "over" | "unusual";
+  /** The last three come from the savings plan. */
+  level: "near" | "over" | "unusual" | "daymax" | "dayusual" | "pace";
   categoryId: string | null;
   name: string;
   amount: string;

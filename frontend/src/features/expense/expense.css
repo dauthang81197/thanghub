@@ -23,8 +23,8 @@
 .budgets .cats .hint { margin: 4px 0 12px; }
 .alerts { display: grid; gap: 8px; margin: 0 0 16px; }
 .alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 14px; font-size: 14px; box-shadow: none; }
-.alert.near { border-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
-.alert.over, .alert.unusual { border-color: var(--expense); background: var(--expense-tint); color: var(--expense); }
+.alert.near, .alert.dayusual { border-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
+.alert.over, .alert.unusual, .alert.daymax, .alert.pace { border-color: var(--expense); background: var(--expense-tint); color: var(--expense); }
 .alert.remind { background: var(--primary-tint); }
 .forecast { margin: 8px 0 12px; font-size: 14px; }
 .forecast .over { color: var(--expense); font-weight: 500; }
@@ -97,12 +97,12 @@
 .expense-bar .import-open { margin-left: auto; }
 .report > * + * { margin-top: 16px; }
 .table-scroll { overflow-x: auto; }
-.report table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.report th, .report td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-.report thead th { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
-.report tr > :first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
-.report tbody th { font-weight: 500; }
-.report tfoot th, .report tfoot td { font-weight: 650; border-bottom: 0; }
+.report table, .plan table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.report th, .plan th, .report td, .plan td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.report thead th, .plan thead th { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.report tr > :first-child, .plan tr > :first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.report tbody th, .plan tbody th { font-weight: 500; }
+.report tfoot th, .plan tfoot th, .report tfoot td, .plan tfoot td { font-weight: 650; border-bottom: 0; }
 .month-chart, .daily, .problems, .import-months { list-style: none; margin: 0; padding: 0; }
 .month-chart li + li { margin-top: 14px; }
 .month-chart h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
@@ -126,3 +126,31 @@
 .problems li, .import-months li { padding: 4px 0; border-bottom: 1px solid var(--border); }
 .import-months .money { display: block; color: var(--ink-muted); }
 .import-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* Savings plan */
+.plan > * + *, .plan > .cols { margin-top: 16px; }
+.plan .cols > * { min-width: 0; }
+.plan h4 { margin: 16px 0 4px; font-size: 14px; }
+.figures { margin: 8px 0; font-size: 14px; }
+.figures > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.figures dt { color: var(--ink-muted); }
+.figures dd { margin: 0; font-weight: 600; text-align: right; }
+.plan-status { margin: 8px 0; font-size: 14px; }
+.plan-status.above_usual { color: var(--warn); }
+.plan-status.over_cap { color: var(--expense); }
+.plan-notes { margin: 8px 0 0; white-space: pre-line; font-size: 14px; }
+.dues { list-style: none; margin: 12px 0 0; padding: 0; font-size: 14px; }
+.dues li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.plan-start { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 8px; }
+.plan-read { margin-bottom: 8px; }
+.plan-group { border: 0; border-top: 1px solid var(--border); margin: 12px 0; padding: 12px 0 0; min-width: 0; }
+.plan-group > legend { float: left; width: 100%; margin-bottom: 10px; padding: 0; font-weight: 600; font-size: 14px; }
+.plan-group > legend + * { clear: both; }
+.due-row { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; align-items: start; border-bottom: 1px solid var(--border); margin-bottom: 12px; padding-bottom: 8px; }
+.plan-checks { display: flex; flex-wrap: wrap; gap: 0 16px; }
+@media (max-width: 719px) {
+  .due-row { grid-template-columns: 1fr; }
+  /* Five tabs stay on one line on a phone. */
+  .expense-bar .section-tabs { gap: 0; }
+  .expense-bar .section-tabs button { min-width: 0; padding-inline: 3px; }
+}

@@ -14,7 +14,11 @@ export const useDialogSaved = () => useContext(SavedContext);
 const contentOf = (node: HTMLElement | null) =>
   JSON.stringify(
     [...(node?.querySelectorAll<HTMLElement>("input, select, textarea, [aria-pressed]") ?? [])].map(
-      (el) => el.getAttribute("aria-pressed") ?? (el as HTMLInputElement).value,
+      (el) => {
+        const input = el as HTMLInputElement;
+        if (input.type === "checkbox" || input.type === "radio") return String(input.checked);
+        return el.getAttribute("aria-pressed") ?? input.value;
+      },
     ),
   );
 
