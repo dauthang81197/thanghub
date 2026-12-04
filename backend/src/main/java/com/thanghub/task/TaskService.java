@@ -46,11 +46,19 @@ class TaskService {
         return tasks.findAllWithTags();
     }
 
-    /** An empty task with the status that stands first. */
+    /** A task with the status that stands first; empty, or already carrying the title and due of {@code body}. */
     @Transactional
-    TaskItem create() {
+    TaskItem create(JsonNode body) {
+        if (body != null && !body.isNull() && !body.isObject()) {
+            throw ApiProblem.badRequest("body", "Dữ liệu gửi lên không đúng dạng");
+        }
         UUID status = options.findByPropertyOrderByPositionAscIdAsc("status").getFirst().getId();
-        TaskItem task = tasks.save(new TaskItem(UuidV7.next(), status, Instant.now(clock)));
+        TaskItem task = new TaskItem(UuidV7.next(), status, Instant.now(clock));
+        if (body != null) {
+            apply(body, "title", v -> setTitle(task, v));
+            apply(body, "due", v -> setDue(task, v));
+        }
+        tasks.save(task);
         creations.save(new TaskCreation(task.getId(), task.getCreatedAt()));
         return task;
     }
@@ -64,7 +72,7 @@ class TaskService {
         holdValuesOf(patch);
         TaskItem task = require(id);
         task.tags.size(); // load before the response is built outside the transaction
-        apply(patch, "title", v -> task.title = text(v, "title", "Tên task", MAX_TITLE, ""));
+        apply(patch, "title", v -> setTitle(task, v));
         apply(patch, "description", v -> task.description = text(v, "description", "Mô tả", MAX_DESCRIPTION, null));
         apply(patch, "status", v -> {
             UUID status = option(v, "status", "status");
@@ -86,12 +94,18 @@ class TaskService {
             task.startAt = m.at();
             task.startHasTime = m.hasTime();
         });
-        apply(patch, "due", v -> {
-            Moment m = moment(v, "due");
-            task.dueAt = m.at();
-            task.dueHasTime = m.hasTime();
-        });
+        apply(patch, "due", v -> setDue(task, v));
         return task;
+    }
+
+    private static void setTitle(TaskItem task, JsonNode value) {
+        task.title = text(value, "title", "Tên task", MAX_TITLE, "");
+    }
+
+    private static void setDue(TaskItem task, JsonNode value) {
+        Moment m = moment(value, "due");
+        task.dueAt = m.at();
+        task.dueHasTime = m.hasTime();
     }
 
     @Transactional

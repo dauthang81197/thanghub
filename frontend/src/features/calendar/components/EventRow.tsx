@@ -49,7 +49,14 @@ export function EventRow({
       <span className="muted event-lead">
         {e.repeat !== "none" && `${repeatLabel(e.repeat)} · `}Nhắc: {leadLabel(e.lead).toLowerCase()}
       </span>
-      <span className="event-acts" onKeyDown={(k) => k.key === "Escape" && confirm.asking && cancel()}>
+      <span
+        className="event-acts"
+        onKeyDown={(k) => {
+          if (k.key !== "Escape" || !confirm.asking) return;
+          k.stopPropagation(); // the question is closed, not the dialog it stands in
+          cancel();
+        }}
+      >
         <ConfirmActions
           confirm={confirm}
           question={`${e.repeat === "none" ? "Xóa sự kiện này?" : "Xóa cả chuỗi lặp này?"} Không khôi phục được.`}

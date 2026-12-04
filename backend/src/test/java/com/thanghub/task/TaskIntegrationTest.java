@@ -311,4 +311,30 @@ class TaskIntegrationTest {
             mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         }
     }
+
+    @Test
+    void createsATaskThatAlreadyCarriesItsNameAndDue() throws Exception {
+        String id = idOf(send(post("/api/v1/task/tasks"), "{\"title\":\"  Đặt vé \",\"due\":{\"date\":\"2026-12-24\",\"time\":null}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Đặt vé"))
+                .andExpect(jsonPath("$.status").value(NOT_STARTED))
+                .andExpect(jsonPath("$.due.date").value("2026-12-24"))
+                .andExpect(jsonPath("$.due.time").doesNotExist()));
+        auth(get("/api/v1/task/tasks")).andExpect(jsonPath("$[0].id").value(id)).andExpect(jsonPath("$[0].due.date").value("2026-12-24"));
+        send(post("/api/v1/task/tasks"), "{\"title\":\"\",\"due\":{\"date\":\"2026-12-25\"}}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.title").value(""));
+        assertThat(jdbc.queryForObject("select count(*) from task_creation", Integer.class)).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "{\"due\":{\"date\":\"2026-13-01\"}}|due",
+        "{\"title\":5}|title",
+        "[1]|body"
+    })
+    void createsNothingFromABadBody(String body, String field) throws Exception {
+        send(post("/api/v1/task/tasks"), body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value(field));
+        auth(get("/api/v1/task/tasks")).andExpect(jsonPath("$.length()").value(0));
+        assertThat(jdbc.queryForObject("select count(*) from task_creation", Integer.class)).isZero();
+    }
 }

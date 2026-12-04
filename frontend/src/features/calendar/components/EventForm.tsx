@@ -8,19 +8,22 @@ export function EventForm({
   label,
   submitLabel,
   initial,
+  date,
   onSubmit,
   onCancel,
 }: {
   label: string;
   submitLabel: string;
   initial?: CalendarEvent;
+  /** The day a new event starts out on; today when left out. */
+  date?: string;
   onSubmit: (input: EventInput) => Promise<void>;
   onCancel: () => void;
 }) {
   // Editing a series edits all of it, so the date shown is its first one, not the row that was pressed.
   const [input, setInput] = useState<EventInput>(() => ({
     title: initial?.title ?? "",
-    date: initial?.startDate ?? todayInVietnam(),
+    date: initial?.startDate ?? date ?? todayInVietnam(),
     time: initial?.time ?? "",
     note: initial?.note ?? "",
     lead: initial ? String(initial.lead) : "10",

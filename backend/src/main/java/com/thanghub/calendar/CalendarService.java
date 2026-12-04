@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +29,8 @@ class CalendarService {
     private static final Set<String> LEADS = Set.of("0", "10", "30", "60", "1440");
     private static final int MAX_TITLE = 300;
     private static final int MAX_NOTE = 5000;
+    /** A month grid shows six weeks; two months leave room. */
+    private static final int MAX_RANGE_DAYS = 62;
 
     /** Every field is text so a wrong one is reported by name. Date and time are Vietnam local. */
     record Draft(String title, String date, String time, String note, String lead, String repeat) {}
@@ -88,9 +91,22 @@ class CalendarService {
     /** What happens from now to 30 days ahead, soonest first. */
     List<Occurrence> upcoming() {
         Instant now = Instant.now(clock);
-        Instant to = now.plus(UPCOMING);
-        return events.happeningBetween(now, to).stream()
-                .flatMap(e -> Recurrence.between(e.getStartsAt(), e.getRepeat(), now, to).stream()
+        return occurrences(now, now.plus(UPCOMING));
+    }
+
+    /** What happens on the Vietnam days {@code from} to {@code to}, both included, soonest first. */
+    List<Occurrence> between(String from, String to) {
+        LocalDate first = date(from, "from");
+        LocalDate last = date(to, "to");
+        if (last.isBefore(first) || ChronoUnit.DAYS.between(first, last) >= MAX_RANGE_DAYS) {
+            throw ApiProblem.badRequest("to", "Khoảng ngày phải từ 1 đến " + MAX_RANGE_DAYS + " ngày");
+        }
+        return occurrences(first.atStartOfDay(LOCAL_ZONE).toInstant(), last.plusDays(1).atStartOfDay(LOCAL_ZONE).toInstant());
+    }
+
+    private List<Occurrence> occurrences(Instant from, Instant to) {
+        return events.happeningBetween(from, to).stream()
+                .flatMap(e -> Recurrence.between(e.getStartsAt(), e.getRepeat(), from, to).stream()
                         .map(at -> new Occurrence(e, at)))
                 .sorted(Comparator.comparing(Occurrence::at).thenComparing(o -> o.event().getTitle()))
                 .toList();
@@ -133,7 +149,7 @@ class CalendarService {
         if (title.length() > MAX_TITLE) {
             throw ApiProblem.badRequest("title", "Tên sự kiện tối đa " + MAX_TITLE + " ký tự");
         }
-        Instant startsAt = LocalDateTime.of(date(draft.date()), time(draft.time())).atZone(LOCAL_ZONE).toInstant();
+        Instant startsAt = LocalDateTime.of(date(draft.date(), "date"), time(draft.time())).atZone(LOCAL_ZONE).toInstant();
         String note = draft.note() == null || draft.note().isBlank() ? null : draft.note().trim();
         if (note != null && note.length() > MAX_NOTE) {
             throw ApiProblem.badRequest("note", "Ghi chú tối đa " + MAX_NOTE + " ký tự");
@@ -149,15 +165,15 @@ class CalendarService {
         return new Values(title, startsAt, note, Integer.parseInt(lead), repeat);
     }
 
-    private static LocalDate date(String raw) {
+    private static LocalDate date(String raw, String field) {
         try {
             LocalDate d = LocalDate.parse(raw == null ? "" : raw.trim());
             if (d.getYear() < 2000 || d.getYear() > 2200) {
-                throw ApiProblem.badRequest("date", "Ngày nằm ngoài khoảng 2000-2200");
+                throw ApiProblem.badRequest(field, "Ngày nằm ngoài khoảng 2000-2200");
             }
             return d;
         } catch (DateTimeParseException e) {
-            throw ApiProblem.badRequest("date", "Ngày phải có dạng YYYY-MM-DD");
+            throw ApiProblem.badRequest(field, "Ngày phải có dạng YYYY-MM-DD");
         }
     }
 

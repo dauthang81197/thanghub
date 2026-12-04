@@ -338,3 +338,25 @@ describe("TasksPage on a phone", () => {
     expect(screen.getByRole("form", { name: "Sửa task" })).toBeInTheDocument();
   });
 });
+
+describe("a task asked for from elsewhere", () => {
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("opens with every column, and closing it forgets the address", async () => {
+    window.history.replaceState({}, "", "/tasks?task=b");
+    fakeTasks([task("a", "Một"), task("b", "Hai")]);
+    render(<TasksPage openId="b" />);
+    const form = await screen.findByRole("form", { name: "Sửa task" });
+    expect(within(form).getByRole("textbox", { name: "Task name" })).toHaveValue("Hai");
+    await userEvent.click(within(form).getByRole("button", { name: "Hủy" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.location.search).toBe("");
+  });
+
+  it("says so when that task is gone", async () => {
+    fakeTasks([task("a", "Một")]);
+    render(<TasksPage openId="zzz" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Task này không còn nữa");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

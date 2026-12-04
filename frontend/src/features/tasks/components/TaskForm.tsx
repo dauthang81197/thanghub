@@ -9,7 +9,7 @@ import { NOT_SENT, type TaskActions } from "../useTasks";
 
 const FIELDS = ["title", "description", "status", "priority", "effort", "type", "tags", "start", "due"];
 
-/** Every column of one task, for the phone. Only what was changed is sent. */
+/** Every column of one task, for the phone and for a task opened from elsewhere. Only what was changed is sent. */
 export function TaskForm({ task, actions, onClose }: { task: Task; actions: TaskActions; onClose: () => void }) {
   const [initial] = useState(task);
   const [title, setTitle] = useState(task.title);

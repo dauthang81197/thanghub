@@ -18,7 +18,8 @@ export type EventInput = { title: string; date: string; time: string; note: stri
 
 const url = "/api/v1/calendar/events";
 
-export const listUpcoming = () => requestJson<CalendarEvent[]>(url);
+/** Every time an event happens on the days `from` to `to` (YYYY-MM-DD), both included. */
+export const listEvents = (from: string, to: string) => requestJson<CalendarEvent[]>(`${url}?from=${from}&to=${to}`);
 export const createEvent = (event: EventInput) => requestJson<CalendarEvent>(url, jsonInit("POST", event));
 export const updateEvent = (id: string, event: EventInput) => requestJson<CalendarEvent>(`${url}/${id}`, jsonInit("PUT", event));
 export const deleteEvent = (id: string) => requestVoid(`${url}/${id}`, { method: "DELETE" });

@@ -56,8 +56,8 @@ class TaskController {
 
     @PostMapping("/tasks")
     @ResponseStatus(HttpStatus.CREATED)
-    TaskView create() {
-        return view(tasks.create());
+    TaskView create(@RequestBody(required = false) JsonNode body) {
+        return view(tasks.create(body));
     }
 
     @PatchMapping("/tasks/{id}")

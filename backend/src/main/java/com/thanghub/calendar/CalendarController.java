@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -54,9 +55,11 @@ class CalendarController {
         service.delete(id);
     }
 
+    /** Without a range: the next 30 days. With one (both days included): every time in it, past ones too. */
     @GetMapping
-    List<EventView> upcoming() {
-        return service.upcoming().stream().map(o -> view(o.event(), o.at())).toList();
+    List<EventView> list(@RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        var found = from == null && to == null ? service.upcoming() : service.between(from, to);
+        return found.stream().map(o -> view(o.event(), o.at())).toList();
     }
 
     private static CalendarService.Draft draft(EventBody b) {

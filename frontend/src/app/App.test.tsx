@@ -174,6 +174,32 @@ describe("budget alert dot", () => {
     window.history.pushState({}, "", "/");
   });
 
+  it("goes from a task on the calendar to that task, and Back returns to the month looked at", async () => {
+    const now = new Date();
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
+    const next = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 15)).toISOString().slice(0, 10);
+    const task = { id: "t1", title: "Đặt vé", description: null, status: "s", priority: null, effort: null, type: null, tags: [], start: null, due: { date: next, time: null }, createdAt: "2026-12-01T00:00:00Z" };
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      if (url.endsWith("/task/tasks")) return json([task]);
+      if (url.endsWith("/task/options")) return json([{ id: "s", property: "status", name: "Not started", color: "gray", position: 1, done: false }]);
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    window.history.pushState({}, "", "/calendar");
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Tháng sau" }));
+    const heading = `Tháng ${Number(next.slice(5, 7))}/${next.slice(0, 4)}`;
+    await userEvent.click(await screen.findByRole("button", { name: "Task Đặt vé" }));
+    const form = await screen.findByRole("form", { name: "Sửa task" });
+    expect(within(form).getByRole("textbox", { name: "Task name" })).toHaveValue("Đặt vé");
+    expect(window.location.pathname + window.location.search).toBe("/tasks?task=t1");
+    window.history.back();
+    expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/calendar");
+    window.history.pushState({}, "", "/");
+  });
+
   it("opens the calendar from the phone tab bar", async () => {
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });

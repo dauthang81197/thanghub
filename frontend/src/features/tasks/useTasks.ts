@@ -162,7 +162,7 @@ export function useTasks() {
   // Deleting moves tasks between values, so both are read again.
   const removeValue = (id: string, replacement?: string) => onValues(() => deleteOption(id, replacement), reload);
 
-  return { tasks, options, loadError, notice, reload, save, add, remove, createOption: create, addValue, changeValue, valueUsage, removeValue };
+  return { tasks, options, loadError, notice, reload, gone, save, add, remove, createOption: create, addValue, changeValue, valueUsage, removeValue };
 }
 
 export type TaskActions = ReturnType<typeof useTasks>;

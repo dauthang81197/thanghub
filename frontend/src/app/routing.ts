@@ -17,9 +17,9 @@ export function useSection() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  function navigate(next: Section) {
-    const path = PATHS[next] ?? "/";
-    if (window.location.pathname !== path) window.history.pushState({}, "", path);
+  function navigate(next: Section, query = "") {
+    const path = (PATHS[next] ?? "/") + query;
+    if (window.location.pathname + window.location.search !== path) window.history.pushState({}, "", path);
     setState(next);
   }
 

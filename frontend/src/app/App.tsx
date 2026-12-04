@@ -7,6 +7,7 @@ import { ExpensePage } from "../features/expense";
 import { ReminderBell } from "../features/reminders";
 import { TasksPage } from "../features/tasks";
 import { Button, ErrorBanner } from "../shared/ui";
+import { calendarTasks } from "./calendarTasks";
 import { AppLayout } from "./layout/AppLayout";
 import { PATHS, type Section, useSection } from "./routing";
 
@@ -36,11 +37,11 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       case "documentation":
         return <DocumentationPage />;
       case "tasks":
-        return <TasksPage />;
+        return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} />;
       case "books":
         return <BooksPage />;
       case "calendar":
-        return <CalendarPage />;
+        return <CalendarPage tasks={calendarTasks} onOpenTask={(id) => navigate("tasks", `?task=${encodeURIComponent(id)}`)} />;
       case "account":
         return (
           <AccountPage

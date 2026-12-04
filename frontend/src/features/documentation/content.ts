@@ -263,13 +263,35 @@ export const DOCUMENTATION: Section[] = [
     id: "lich",
     title: "Lịch và nhắc việc",
     status: "done",
-    intro: "Đặt sự kiện theo giờ Việt Nam và được nhắc ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
+    intro: "Xem sự kiện và task trên lịch tháng theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
-        title: "Thêm sự kiện",
-        summary: "Ghi tên, ngày, giờ, mức nhắc và ghi chú; xem các sự kiện trong 30 ngày tới theo từng ngày.",
+        title: "Lịch tháng",
+        summary: "Lưới tháng như Google Calendar, tuần bắt đầu thứ Hai, gồm cả sự kiện và task.",
         howTo: [
-          "Mở mục \"Lịch\", bấm \"Thêm sự kiện\".",
+          "Mở mục \"Lịch\". Bấm ‹ hoặc › để đổi tháng, \"Hôm nay\" để về tháng hiện tại.",
+          "Sự kiện có giờ đứng trước tên. Task có dấu ☐, task ở trạng thái đánh dấu \"Xong\" là ☑ và bị gạch ngang. Task nằm ở Due date, không có thì ở Start date; không có ngày nào thì không hiện.",
+          "Ngày nhiều việc ghi \"+N việc nữa\"; bấm để xem đủ. Trên điện thoại mỗi ngày ghi số việc, bấm vào thì danh sách hiện bên dưới.",
+          "Bấm một task để sang trang Task và mở nó; nút quay lại của trình duyệt đưa về tháng đang xem.",
+          "Chưa có kiểu xem Tuần và Ngày, chưa kéo thả việc sang ngày khác, chưa nhắc hạn task.",
+        ],
+        story: "5.5",
+      },
+      {
+        title: "Việc hôm nay",
+        summary: "Đầu trang Lịch ghi số sự kiện hôm nay, số task đến hạn hôm nay và số task quá hạn.",
+        howTo: [
+          "Bấm vào số task để xem danh sách và mở từng task.",
+          "Chỉ đếm task chưa xong và tính theo Due date; task chỉ có Start date không tính.",
+        ],
+        story: "5.5",
+      },
+      {
+        title: "Thêm sự kiện",
+        summary: "Ghi tên, ngày, giờ, mức nhắc và ghi chú.",
+        howTo: [
+          "Mở mục \"Lịch\", bấm \"Thêm sự kiện\"; hoặc bấm vào một ngày trên lưới rồi chọn \"Thêm sự kiện\" để điền sẵn ngày.",
+          "Từ một ngày cũng bấm được \"Thêm task\": chỉ cần tên (để trống được), task có Due date là ngày đó.",
           "Chọn nhắc đúng giờ, trước 10 phút, 30 phút, 1 giờ hoặc 1 ngày. Với sự kiện một lần, giờ nhắc đã qua thì vẫn lưu nhưng không nhắc; sự kiện lặp thì nhắc từ lần kế.",
         ],
         story: "4.1",
@@ -286,9 +308,9 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Sửa và xóa sự kiện",
-        summary: "Sửa hoặc xóa ngay trên danh sách; với sự kiện lặp, thay đổi áp cho cả chuỗi.",
+        summary: "Bấm một sự kiện trên lịch để xem, sửa hoặc xóa, kể cả sự kiện đã qua; với sự kiện lặp, thay đổi áp cho cả chuỗi.",
         howTo: [
-          "Bấm \"Sửa\" ở một dòng, đổi rồi \"Lưu thay đổi\". Bấm \"Xóa\" rồi \"Xác nhận xóa\" để bỏ.",
+          "Bấm sự kiện, rồi \"Sửa\", đổi và \"Lưu thay đổi\". Bấm \"Xóa\" rồi \"Xác nhận xóa\" để bỏ.",
           "Xóa, hoặc đổi ngày, giờ, mức nhắc, kiểu lặp, thì nhắc chưa đến và nhắc đang hoãn của sự kiện bị bỏ. Chỉ đổi tên hay ghi chú thì giữ.",
           "Nhắc đang hiện trên chuông vẫn còn tới khi bạn bấm \"Đã xem\".",
         ],

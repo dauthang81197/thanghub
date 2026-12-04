@@ -24,7 +24,8 @@ const tasks = "/api/v1/task/tasks";
 const options = "/api/v1/task/options";
 
 export const listTasks = () => requestJson<Task[]>(tasks);
-export const createTask = () => requestJson<Task>(tasks, { method: "POST" });
+/** An empty task, or one that already carries a title and due. */
+export const createTask = (first?: Pick<TaskPatch, "title" | "due">) => requestJson<Task>(tasks, first ? jsonInit("POST", first) : { method: "POST" });
 export const updateTask = (id: string, patch: TaskPatch) => requestJson<Task>(`${tasks}/${id}`, jsonInit("PATCH", patch));
 export const deleteTask = (id: string) => requestVoid(`${tasks}/${id}`, { method: "DELETE" });
 export const listOptions = () => requestJson<Option[]>(options);

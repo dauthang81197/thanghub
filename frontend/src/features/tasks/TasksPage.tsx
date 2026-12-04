@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIsPhone } from "../../shared/hooks/useIsPhone";
 import { Button, Dialog, EmptyState, ErrorBanner, PageHeader, Skeleton } from "../../shared/ui";
 import type { Property } from "./api";
@@ -9,13 +9,30 @@ import { TaskTable } from "./components/TaskTable";
 import { useTasks } from "./useTasks";
 import "./tasks.css";
 
-export function TasksPage() {
+/** `openId` is a task to show straight away, as asked for from elsewhere in the app. */
+export function TasksPage({ openId }: { openId?: string } = {}) {
   const actions = useTasks();
   const { tasks, options, loadError, notice, reload } = actions;
   const phone = useIsPhone();
   const [fresh, setFresh] = useState<string>();
   const [open, setOpen] = useState<string>();
   const opened = tasks?.find((t) => t.id === open);
+  const asked = useRef(openId);
+
+  useEffect(() => {
+    const id = asked.current;
+    if (!id || !tasks) return;
+    asked.current = undefined;
+    if (tasks.some((x) => x.id === id)) setOpen(id);
+    else void actions.gone();
+  }, [tasks, actions]);
+
+  function closeTask() {
+    setOpen(undefined);
+    // The address no longer asks for it, so loading the page again does not bring it back.
+    if (new URLSearchParams(window.location.search).has("task")) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }
+
   const [columns, setColumns] = useState<{ column: Property | null; fromList: boolean }>();
 
   // The new row has opened on its name by now; a later remount of it must not do so again.
@@ -62,8 +79,8 @@ export function TasksPage() {
       )}
 
       {opened && (
-        <Dialog title="Sửa task" onClose={() => setOpen(undefined)}>
-          <TaskForm task={opened} actions={actions} onClose={() => setOpen(undefined)} />
+        <Dialog title="Sửa task" onClose={closeTask}>
+          <TaskForm task={opened} actions={actions} onClose={closeTask} />
         </Dialog>
       )}
     </section>
