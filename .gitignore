@@ -5,3 +5,7 @@ dist/
 .idea/
 .DS_Store
 .bmad-help-setup-modules.toml
+
+# Personal finance workbooks hold real figures; the repository is public.
+*.xlsx
+*.xls

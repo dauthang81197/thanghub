@@ -55,7 +55,7 @@ export const DOCUMENTATION: Section[] = [
     features: [
       {
         title: "Ghi một khoản thu hoặc chi",
-        summary: "Ghi loại (Chi hoặc Thu), số tiền, danh mục, ngày và ghi chú.",
+        summary: "Ghi loại (Chi, Thu, Gửi tiết kiệm hoặc Rút tiết kiệm), số tiền, danh mục, ngày và ghi chú.",
         howTo: [
           "Bấm \"Thêm khoản\" hoặc phím `n` (khi không đang gõ).",
           "Nhập số tiền (dưới ô hiện số đã tách hàng nghìn), chọn danh mục; để trống ngày là hôm nay.",
@@ -66,7 +66,7 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Dashboard theo tháng",
-        summary: "Tổng thu, tổng chi, chênh lệch, tổng theo danh mục (tách thu và chi) và danh sách khoản của tháng.",
+        summary: "Tổng thu, tổng chi, chênh lệch, tiết kiệm (gửi − rút) kèm tỷ lệ trên thu, tổng theo danh mục (tách thu và chi) và danh sách khoản của tháng.",
         howTo: [
           "Mở app là thấy tháng hiện tại; dùng ‹ › (hoặc phím mũi tên khi thanh tháng đang được chọn) để đổi tháng.",
           "Thanh dưới mỗi danh mục cho biết phần trăm trong tổng cùng loại.",
@@ -81,6 +81,33 @@ export const DOCUMENTATION: Section[] = [
           "\"Xóa\" cần xác nhận và không khôi phục được; tổng của tháng tự đúng lại.",
         ],
         story: "2.3",
+      },
+      {
+        title: "Gửi và rút tiết kiệm",
+        summary: "Tiền chuyển vào hay rút khỏi tiết kiệm là loại khoản riêng: không tính vào thu, chi, ngân sách, dự báo hay cảnh báo.",
+        howTo: [
+          "Chọn loại \"Gửi tiết kiệm\" hoặc \"Rút tiết kiệm\" khi thêm khoản, hoặc nhắn trợ lý chat \"gửi tiết kiệm 1tr\". Số tiền luôn nhập số dương.",
+          "\"Chênh lệch\" vẫn là thu trừ chi. Không liên kết với tab \"Mục tiêu\".",
+        ],
+      },
+      {
+        title: "Nhập từ Excel",
+        summary: "Đưa các giao dịch trong sổ Excel (.xlsx) vào app, xem trước rồi mới ghi.",
+        howTo: [
+          "Tab \"Tổng quan\" hoặc \"Tổng hợp\", bấm \"Nhập Excel\" và chọn file. Cần sheet \"Giao dịch\" với các cột Ngày, Loại (Thu hoặc Chi), Danh mục, Số tiền, Ghi chú. Tối đa 2 MB, 5000 dòng; file không được lưu lại.",
+          "\"Chi\" với danh mục \"Tiết kiệm\" thành gửi tiết kiệm; số âm thành rút. Danh mục chưa có thì được tạo.",
+          "Xem trước cho biết số khoản mới, khoản đã có, dòng lỗi và tổng từng tháng. Bấm \"Nhập\" mới ghi; chưa có nút hoàn tác cả lần nhập.",
+          "Nhập lại cùng file không bị nhân đôi. Khoản giống nhau về ngày, loại, danh mục, số tiền và ghi chú coi là đã có.",
+        ],
+      },
+      {
+        title: "Tổng hợp nhiều tháng",
+        summary: "Tab \"Tổng hợp\": thu, chi, tiết kiệm và tỷ lệ theo tháng; chi theo danh mục từng tháng; chi theo ngày.",
+        howTo: [
+          "Hiện các tháng có khoản, tối đa 24 tháng gần nhất; khoản ghi ngày sau hôm nay không kéo bảng sang tháng đó. Trên điện thoại, kéo ngang bảng để xem đủ cột.",
+          "Chi trung bình ngày: tháng có khoản mới nhất tính đến ngày của khoản đó, các tháng khác tính cả tháng.",
+          "\"Chi theo ngày\": chọn tháng muốn xem.",
+        ],
       },
       {
         title: "Quản lý danh mục",

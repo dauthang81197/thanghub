@@ -1,8 +1,8 @@
 import { money } from "../../../../shared/lib/format";
 import { Card, ProgressBar } from "../../../../shared/ui";
-import type { CategoryTotal, Kind } from "../../api";
+import type { CategoryTotal } from "../../api";
 
-export function CategoryTotals({ title, kind, items }: { title: string; kind: Kind; items: CategoryTotal[] }) {
+export function CategoryTotals({ title, kind, items }: { title: string; kind: "expense" | "income"; items: CategoryTotal[] }) {
   if (items.length === 0) return null;
   // Percentages only size the bars and labels; the money itself comes from the server.
   const sum = items.reduce((n, i) => n + Number(i.total), 0);

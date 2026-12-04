@@ -2,26 +2,30 @@ import { useEffect, useState } from "react";
 import { isGone } from "../../shared/api";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { money } from "../../shared/lib/format";
-import { Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
+import { Button, Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
 import { createEntry, type Entry, type NewEntry, updateEntry } from "./api";
 import { CategoriesTab } from "./components/categories/CategoriesTab";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { EntryForm } from "./components/dashboard/EntryForm";
 import { GoalsPanel } from "./components/goals/GoalsPanel";
+import { ImportDialog } from "./components/report/ImportDialog";
+import { ReportTab } from "./components/report/ReportTab";
+import { KIND_NAME } from "./labels";
 import { shiftMonth } from "./month";
 import { useExpenseData } from "./useExpenseData";
 import "./expense.css";
 
-export type ExpenseTab = "overview" | "categories" | "goals";
+export type ExpenseTab = "overview" | "report" | "categories" | "goals";
 
 const TABS: { value: ExpenseTab; label: string }[] = [
   { value: "overview", label: "Tổng quan" },
+  { value: "report", label: "Tổng hợp" },
   { value: "categories", label: "Danh mục" },
   { value: "goals", label: "Mục tiêu" },
 ];
 const ENTRY_GONE = "Khoản này không còn nữa; danh sách đã được nạp lại.";
 
-type DialogState = null | { mode: "create" } | { mode: "edit"; entry: Entry };
+type DialogState = null | { mode: "create" } | { mode: "edit"; entry: Entry } | { mode: "import" };
 
 export function ExpensePage({
   tab: controlledTab,
@@ -47,6 +51,13 @@ export function ExpensePage({
   const add = () => setDialog({ mode: "create" });
 
   useOnBump(dataVersion, () => void reload()); // the month shown stays
+  // Goes up when this page changes entries, so the several-month report loads them again.
+  const [changes, setChanges] = useState(0);
+  async function changed() {
+    setNotice(null);
+    setChanges((n) => n + 1);
+    await reload();
+  }
 
   // `n` opens the add-entry dialog unless the person is typing somewhere.
   useEffect(() => {
@@ -81,16 +92,22 @@ export function ExpensePage({
     } else {
       await createEntry(entry);
       if (!again) setDialog(null);
-      setToast(`Đã ghi khoản ${entry.kind === "income" ? "thu" : "chi"} ${money(entry.amount)}.`);
+      setToast(`Đã ghi khoản ${KIND_NAME[entry.kind].toLowerCase()} ${money(entry.amount)}.`);
     }
-    setNotice(null);
-    await reload();
+    await changed();
   }
 
   return (
     <section className="expense-page" aria-busy={busy && !summary}>
       <PageHeader title="Chi tiêu" action={{ label: "Thêm khoản", onClick: add }} />
-      <NavTabs className="section-tabs" options={TABS} value={tab} onChange={setTab} />
+      <div className="expense-bar">
+        <NavTabs className="section-tabs" options={TABS} value={tab} onChange={setTab} />
+        {(tab === "overview" || tab === "report") && (
+          <Button className="import-open" onClick={() => setDialog({ mode: "import" })}>
+            Nhập Excel
+          </Button>
+        )}
+      </div>
 
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được dữ liệu, hãy thử lại.</ErrorBanner>}
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
@@ -100,6 +117,8 @@ export function ExpensePage({
       ) : tab === "categories" ? (
         // The summary arrives with the categories: without it an empty list means "not loaded".
         <CategoriesTab categories={categories} loaded={summary !== null} loadError={loadError} onChanged={reload} />
+      ) : tab === "report" ? (
+        <ReportTab version={dataVersion + changes} />
       ) : summary ? (
         <Dashboard
           summary={summary}
@@ -110,17 +129,25 @@ export function ExpensePage({
           onMonth={(delta) => setMonth(shiftMonth(summary.month, delta))}
           onAdd={add}
           onEdit={(entry) => setDialog({ mode: "edit", entry })}
-          onChanged={async () => {
-            setNotice(null);
-            await reload();
-          }}
+          onChanged={changed}
           onGone={entryGone}
         />
       ) : (
         !loadError && <DashboardSkeleton />
       )}
 
-      {dialog && (
+      {dialog?.mode === "import" && (
+        <ImportDialog
+          onClose={() => setDialog(null)}
+          onImported={async (added) => {
+            setDialog(null);
+            setToast(`Đã nhập ${added} khoản.`);
+            await changed();
+          }}
+        />
+      )}
+
+      {dialog && dialog.mode !== "import" && (
         <Dialog title={dialog.mode === "edit" ? "Sửa khoản" : "Thêm khoản"} onClose={() => setDialog(null)}>
           <EntryForm
             categories={categories}
@@ -144,6 +171,7 @@ function DashboardSkeleton() {
   return (
     <div className="skeleton" aria-hidden="true">
       <div className="stats">
+        <Skeleton />
         <Skeleton />
         <Skeleton />
         <Skeleton />

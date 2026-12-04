@@ -24,8 +24,14 @@ function summaryOf(month: string, entries: Entry[]) {
   const sum = (rows: { c: number }[]) => rows.reduce((n, r) => n + r.c, 0);
   const view = (rows: { categoryId: string; name: string; c: number }[]) =>
     rows.map((r) => ({ categoryId: r.categoryId, name: r.name, total: fixed(r.c) }));
+  const saved = sum(totals("saving"));
+  const withdrawn = sum(totals("withdraw"));
   return {
     month,
+    totalSaved: fixed(saved),
+    totalWithdrawn: fixed(withdrawn),
+    netSaving: fixed(saved - withdrawn),
+    savingRate: sum(income) ? (((saved - withdrawn) * 100) / sum(income)).toFixed(1) : null,
     totalIncome: fixed(sum(income)),
     totalExpense: fixed(sum(expense)),
     balance: fixed(sum(income) - sum(expense)),

@@ -25,6 +25,29 @@ interface ExpenseEntryRepository extends JpaRepository<ExpenseEntry, UUID> {
             group by e.kind, e.categoryId""")
     List<Total> totals(LocalDate from, LocalDate to);
 
+    /** One row per (day, kind, category) with the exact sum. */
+    interface DayTotal extends Total {
+        LocalDate getDay();
+    }
+
+    @Query("""
+            select e.occurredOn as day, e.kind as kind, e.categoryId as categoryId, sum(e.amount) as total
+            from ExpenseEntry e where e.occurredOn between :from and :to
+            group by e.occurredOn, e.kind, e.categoryId""")
+    List<DayTotal> dayTotals(LocalDate from, LocalDate to);
+
+    /** The earliest day anything is about, or null if nothing was ever recorded. */
+    @Query("select min(e.occurredOn) from ExpenseEntry e")
+    LocalDate firstDay();
+
+    /** The latest day up to {@code day} anything is about, or null. */
+    @Query("select max(e.occurredOn) from ExpenseEntry e where e.occurredOn <= :day")
+    LocalDate lastDayUpTo(LocalDate day);
+
+    /** Held until the transaction ends, so two imports cannot both find the same row missing. */
+    @Query(value = "select cast(pg_advisory_xact_lock(hashtext('expense-import')) as text)", nativeQuery = true)
+    String lockImport();
+
     /** When the most recent entry was recorded, or null if none ever was. */
     @Query("select max(e.createdAt) from ExpenseEntry e")
     java.time.Instant lastCreatedAt();

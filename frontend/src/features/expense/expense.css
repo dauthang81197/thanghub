@@ -4,10 +4,11 @@
 .dashboard > * + *, .dashboard > .stats { margin-top: 16px; }
 .monthbar { display: flex; align-items: center; gap: 8px; }
 .monthbar h2 { min-width: 140px; text-align: center; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 0; }
 .stat { margin: 0; }
 .stat dt { font-size: 12px; color: var(--ink-muted); margin-bottom: 6px; }
-.stat dd { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; }
+.stat dd { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.stat dd.stat-extra { margin-top: 4px; font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .cols > .card:only-child { grid-column: 1 / -1; }
 .cats, .entries, .catlist { list-style: none; margin: 0; padding: 0; }
@@ -36,6 +37,7 @@
 .entry .cat-name { font-weight: 500; }
 .entry .note { color: var(--ink-muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .entry .amt { font-weight: 600; text-align: right; min-width: 110px; }
+.entry .way { display: none; font-weight: 500; font-size: 13px; }
 .entry .acts { display: flex; align-items: center; gap: 2px; transition: opacity 0.1s; }
 /* Row actions hide until hover only where there is a pointer that can hover; touch screens always see them. */
 @media (hover: hover) {
@@ -68,12 +70,14 @@
 
 @media (max-width: 719px) {
   .stats { grid-template-columns: 1fr; gap: 10px; }
-  .stat { display: flex; justify-content: space-between; align-items: center; }
+  .stat { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  .stat dd.stat-extra { flex-basis: 100%; text-align: right; }
   .stat dt { margin: 0; font-size: 14px; }
   .stat dd { font-size: 22px; }
   .cols { grid-template-columns: 1fr; }
   .entry { grid-template-columns: 1fr auto; grid-template-areas: "what amt" "date acts"; gap: 4px 12px; padding: 12px 4px; }
   .entry .badge { display: none; }
+  .entry .way { display: inline; }
   .entry .what { grid-area: what; }
   .entry .amt { grid-area: amt; min-width: 0; }
   .entry .date { grid-area: date; }
@@ -87,3 +91,38 @@
 @media (max-width: 719px) {
   .expense-page { padding-bottom: 68px; }
 }
+
+/* Several months and import */
+.expense-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.expense-bar .import-open { margin-left: auto; }
+.report > * + * { margin-top: 16px; }
+.table-scroll { overflow-x: auto; }
+.report table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.report th, .report td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.report thead th { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.report tr > :first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.report tbody th { font-weight: 500; }
+.report tfoot th, .report tfoot td { font-weight: 650; border-bottom: 0; }
+.month-chart, .daily, .problems, .import-months { list-style: none; margin: 0; padding: 0; }
+.month-chart li + li { margin-top: 14px; }
+.month-chart h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.bar-row { display: grid; grid-template-columns: 72px 1fr 120px; gap: 10px; align-items: center; font-size: 13px; padding: 2px 0; }
+.bar-name { color: var(--ink-muted); }
+.bar-lane { display: block; height: 10px; }
+.bar { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; }
+.bar.income { background: var(--income); }
+.bar.expense { background: var(--expense); }
+.bar.saving { background: var(--ink-muted); }
+.bar.taken { border: 2px solid var(--ink-muted); background: transparent; }
+.bar-figure { text-align: right; }
+.daily-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.daily-head > :last-child { width: 150px; flex: none; margin: 0; }
+.daily-head h3 { flex: 1; }
+.daily .bar-row { grid-template-columns: 44px 1fr 120px; }
+.import { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.import p { margin: 0 0 8px; }
+.import h3 { margin: 12px 0 4px; font-size: 14px; }
+.problems, .import-months { max-height: 180px; overflow-y: auto; font-size: 13px; }
+.problems li, .import-months li { padding: 4px 0; border-bottom: 1px solid var(--border); }
+.import-months .money { display: block; color: var(--ink-muted); }
+.import-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }

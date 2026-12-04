@@ -27,6 +27,7 @@ import org.springframework.stereotype.Component;
 @Component
 class ExpenseAssistant implements AssistantModule {
     private static final int FOUND = 50;
+    private static final String KINDS_HINT = "expense (chi), income (thu), saving (gửi tiết kiệm) hoặc withdraw (rút)";
 
     private final ExpenseService expenses;
     private final BudgetService budgets;
@@ -50,6 +51,8 @@ class ExpenseAssistant implements AssistantModule {
                   Không đoán số tiền; tiền không phải VND thì không ghi.
                 - Một hóa đơn là đúng một khoản chi: số tiền là tổng phải thanh toán, ngày là ngày trên hóa đơn, ghi chú
                   là tên quán hoặc cửa hàng.
+                - Chuyển tiền vào tiết kiệm là kind "saving", rút từ tiết kiệm ra là "withdraw" (số tiền luôn dương, danh
+                  mục "Tiết kiệm" nếu không nói khác). Hai loại này không tính vào thu hay chi.
                 """ + "- Danh mục đang dùng: " + (names.isEmpty() ? "(chưa có)" : names)
                 + ". Ghi khoản thì dùng đúng tên có sẵn nếu hợp, không thì đặt tên mới ngắn gọn.";
     }
@@ -57,7 +60,7 @@ class ExpenseAssistant implements AssistantModule {
     @Override
     public String queryViews() {
         return """
-                ai.expense_entries(id, kind 'expense'|'income', amount, currency, occurred_on, category, note, created_at)
+                ai.expense_entries(id, kind 'expense'|'income'|'saving' (gửi tiết kiệm)|'withdraw' (rút tiết kiệm), amount, currency, occurred_on, category, note, created_at)
                 ai.categories(id, name, archived)
                 ai.expense_budgets(id, category null = cả tháng, effective_from, amount null = đã bỏ)
                 ai.expense_income_targets(effective_from, amount null = đã bỏ)
@@ -69,13 +72,13 @@ class ExpenseAssistant implements AssistantModule {
     public List<AssistantTool> tools() {
         List<AssistantTool> tools = new ArrayList<>();
         tools.add(new AssistantTool.Read("search_entries",
-                "Tìm khoản thu chi, trả về mã, tổng số khoản khớp và tổng tiền. Không nói ngày nào thì tìm từ 90 ngày trước.",
+                "Tìm khoản thu chi và tiết kiệm, trả về mã, tổng số khoản khớp và tổng tiền. Không nói ngày nào thì tìm từ 90 ngày trước.",
                 List.of(param("from", "Từ ngày YYYY-MM-DD"), param("to", "Đến ngày YYYY-MM-DD"),
-                        param("kind", "expense hoặc income"), param("category", "Tên danh mục"),
+                        param("kind", "expense, income, saving hoặc withdraw"), param("category", "Tên danh mục"),
                         param("text", "Chữ có trong ghi chú")),
                 this::search));
         tools.add(new AssistantTool.Read("month_overview",
-                "Tổng thu, chi, chênh lệch, theo danh mục, ngân sách và mục tiêu thu nhập của một tháng, đúng như dashboard.",
+                "Tổng thu, chi, chênh lệch, tiết kiệm, theo danh mục, ngân sách và mục tiêu thu nhập của một tháng, đúng như dashboard.",
                 List.of(param("month", "YYYY-MM, bỏ trống là tháng này")), this::overview));
         tools.add(new AssistantTool.Read("list_categories", "Mọi danh mục, kể cả đã lưu trữ.", List.of(),
                 in -> categories.list().stream()
@@ -83,11 +86,11 @@ class ExpenseAssistant implements AssistantModule {
         tools.add(new AssistantTool.Read("list_goals", "Mục tiêu tiết kiệm, tiến độ và các khoản đã dành kèm mã.",
                 List.of(), in -> goals.list().stream().map(ExpenseAssistant::goalData).toList()));
 
-        List<AssistantTool.Param> entryFields = List.of(param("kind", "expense (chi) hoặc income (thu)"),
+        List<AssistantTool.Param> entryFields = List.of(param("kind", KINDS_HINT),
                 param("amount", "Số tiền VND, chỉ chữ số"), param("date", "YYYY-MM-DD, bỏ trống là hôm nay"),
                 param("category", "Tên danh mục"), param("note", "Ghi chú ngắn"));
         tools.add(new AssistantTool.Write("add_entry", "Đề xuất ghi một khoản mới.",
-                List.of(param("kind*", "expense (chi) hoặc income (thu)"), param("amount*", "Số tiền VND, chỉ chữ số"),
+                List.of(param("kind*", KINDS_HINT), param("amount*", "Số tiền VND, chỉ chữ số"),
                         param("date", "YYYY-MM-DD, bỏ trống là hôm nay"), param("category*", "Tên danh mục"),
                         param("note", "Ghi chú ngắn")),
                 this::previewAdd, this::add));
@@ -187,6 +190,8 @@ class ExpenseAssistant implements AssistantModule {
         result.put("count", found.size());
         result.put("totalExpense", total(found, "expense"));
         result.put("totalIncome", total(found, "income"));
+        result.put("totalSaved", total(found, "saving"));
+        result.put("totalWithdrawn", total(found, "withdraw"));
         result.put("entries", found.stream().limit(FOUND).map(e -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("entry_id", e.getId());
@@ -209,6 +214,10 @@ class ExpenseAssistant implements AssistantModule {
         result.put("totalIncome", s.totalIncome());
         result.put("totalExpense", s.totalExpense());
         result.put("balance", s.balance());
+        result.put("totalSaved", s.totalSaved());
+        result.put("totalWithdrawn", s.totalWithdrawn());
+        result.put("netSaving", s.netSaving());
+        result.put("savingRate", s.savingRate());
         result.put("expenseByCategory", byName(s.expenseByCategory(), names));
         result.put("incomeByCategory", byName(s.incomeByCategory(), names));
         result.put("totalBudget", b.total());
@@ -437,7 +446,10 @@ class ExpenseAssistant implements AssistantModule {
         return switch (kind) {
             case "expense" -> "Chi";
             case "income" -> "Thu";
-            default -> throw ApiProblem.badRequest("kind", "Loại phải là \"expense\" (chi) hoặc \"income\" (thu)");
+            case "saving" -> "Gửi tiết kiệm";
+            case "withdraw" -> "Rút tiết kiệm";
+            default -> throw ApiProblem.badRequest("kind",
+                    "Loại phải là \"expense\" (chi), \"income\" (thu), \"saving\" (gửi) hoặc \"withdraw\" (rút)");
         };
     }
 

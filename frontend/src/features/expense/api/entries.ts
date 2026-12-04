@@ -1,7 +1,8 @@
 import { jsonInit, requestJson, requestVoid } from "../../../shared/api";
 import { monthQuery } from "./month";
 
-export type Kind = "expense" | "income";
+/** `saving` is money moved into savings, `withdraw` money taken back out; neither counts as income or spending. */
+export type Kind = "expense" | "income" | "saving" | "withdraw";
 export type Entry = {
   id: string;
   kind: Kind;
@@ -20,6 +21,11 @@ export type Summary = {
   totalIncome: string;
   totalExpense: string;
   balance: string;
+  totalSaved: string;
+  totalWithdrawn: string;
+  netSaving: string;
+  /** Percent of income, null when nothing came in. */
+  savingRate: string | null;
   expenseByCategory: CategoryTotal[];
   incomeByCategory: CategoryTotal[];
 };

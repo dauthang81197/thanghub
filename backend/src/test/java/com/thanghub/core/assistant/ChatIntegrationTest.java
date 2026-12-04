@@ -169,6 +169,16 @@ class ChatIntegrationTest {
     }
 
     @Test
+    void movingMoneyToSavingsIsRecordedAsSavingNotSpending() throws Exception {
+        CLAUDE.calls("add_entry", args("kind", "saving", "amount", "1000000", "category", "Tiết kiệm"));
+        CLAUDE.says("Xác nhận nhé.");
+        String message = sent("gửi tiết kiệm 1tr");
+        assertThat(message).contains("Gửi tiết kiệm", "1.000.000 ₫");
+        assertThat(state(act(message, "confirm"))).isEqualTo("done");
+        assertThat(jdbc.queryForObject("select kind from expense_entry", String.class)).isEqualTo("saving");
+    }
+
+    @Test
     void aCancelledCardWritesNothingAndTheModelRemembersIt() throws Exception {
         CLAUDE.calls("add_entry", args("kind", "expense", "amount", "80000", "category", "Ăn uống"));
         CLAUDE.says("Xác nhận nhé.");

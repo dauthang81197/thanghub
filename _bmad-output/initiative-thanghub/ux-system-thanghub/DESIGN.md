@@ -203,10 +203,10 @@ Nút và mục điều hướng dạng viên thuốc (`{rounded.full}`), ô nh�
 - **Nút chính (`button-primary`):** một nút chính trên mỗi màn hình ("Thêm khoản"). Cao 36px máy tính, 44px điện thoại. Trạng thái: hover tối hơn một nấc, focus có vòng `{colors.focus-ring}` 2px cách 2px, disabled mờ 50%, đang gửi hiện vòng xoay và khóa nút.
 - **Nút phụ, nút ghost, nút nguy hiểm:** phụ cho hành động bình thường (Hủy, Sửa), ghost cho hành động nhỏ trong dòng, nguy hiểm (`{colors.expense}`) chỉ cho bước xác nhận xóa.
 - **Ô nhập (`input`):** nhãn luôn ở trên ô, không dùng placeholder thay nhãn. Lỗi: viền và dòng chữ `{colors.expense}` bên dưới kèm biểu tượng, nêu đúng trường và cách sửa.
-- **Thẻ số tổng (`stat-card`):** nhãn `caption`, số `money-hero`. Ba thẻ: Tổng thu, Tổng chi, Chênh lệch. Chênh lệch dương hiện `+` và màu thu, âm hiện `-` và màu chi, bằng 0 hiện màu chữ phụ.
+- **Thẻ số tổng (`stat-card`):** nhãn `caption`, số `money-hero`. Bốn thẻ, hai cột (điện thoại một cột): Tổng thu, Tổng chi, Chênh lệch, Tiết kiệm (gửi − rút; màu chữ thường, bằng 0 màu chữ phụ, dòng phụ là % thu nhập). Chênh lệch dương hiện `+` và màu thu, âm hiện `-` và màu chi, bằng 0 hiện màu chữ phụ.
 - **Thanh tỷ lệ danh mục (`category-bar-*`):** dưới mỗi danh mục một thanh 8px thể hiện phần trăm trong tổng cùng loại; số tiền và phần trăm bằng chữ ở bên cạnh để không phụ thuộc màu.
-- **Dòng khoản (`entry-row`):** ngày, huy hiệu Thu/Chi, danh mục, ghi chú (cắt gọn một dòng), số tiền căn phải. Hành động Sửa và Xóa hiện khi hover hoặc focus trên máy tính, luôn hiện trong menu ba chấm trên điện thoại.
-- **Huy hiệu (`badge-*`):** Thu, Chi, "Đã lưu trữ"; chữ luôn có, màu chỉ củng cố.
+- **Dòng khoản (`entry-row`):** ngày, huy hiệu Thu/Chi/Gửi/Rút, danh mục, ghi chú (cắt gọn một dòng), số tiền căn phải. Hành động Sửa và Xóa hiện khi hover hoặc focus trên máy tính, luôn hiện trong menu ba chấm trên điện thoại.
+- **Huy hiệu (`badge-*`):** Thu, Chi, Gửi và Rút (tiết kiệm, cùng kiểu trung tính), "Đã lưu trữ"; chữ luôn có, màu chỉ củng cố.
 - **Huy hiệu giá trị cột chọn (task):** chữ trên nền nhạt cùng màu, sáu màu xám, tím, lam, lục, hổ phách, hồng (token `opt*` trong `frontend/src/shared/theme/tokens.ts`, có bản sáng và tối). Không dùng đỏ; tên giá trị luôn hiện.
 - **Hộp thoại (`dialog`):** ghi và sửa khoản. Máy tính: hộp giữa màn hình rộng 480px. Điện thoại: ngăn kéo từ dưới lên chiếm tối đa 90% chiều cao.
 

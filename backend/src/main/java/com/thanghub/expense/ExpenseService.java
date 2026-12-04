@@ -21,9 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class ExpenseService {
     static final ZoneId LOCAL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final Set<String> KINDS = Set.of("expense", "income");
+    private static final Set<String> KINDS = Set.of("expense", "income", "saving", "withdraw");
     private static final int MAX_INTEGER_DIGITS = 12; // numeric(14,2)
-    private static final int MAX_NOTE = 500;
+    static final int MAX_NOTE = 500;
 
     record Draft(String kind, String amount, String date, String categoryId, String note) {}
 
@@ -88,7 +88,8 @@ class ExpenseService {
     private Parsed parse(Draft draft, UUID currentCategoryId) {
         String kind = draft.kind() == null ? "" : draft.kind().trim();
         if (!KINDS.contains(kind)) {
-            throw ApiProblem.badRequest("kind", "Loại phải là \"expense\" (chi) hoặc \"income\" (thu)");
+            throw ApiProblem.badRequest("kind",
+                    "Loại phải là \"expense\" (chi), \"income\" (thu), \"saving\" (gửi) hoặc \"withdraw\" (rút)");
         }
         BigDecimal amount = parseAmount(draft.amount());
         LocalDate date = parseDate(draft.date());
@@ -110,11 +111,26 @@ class ExpenseService {
 
     record CategoryTotal(UUID categoryId, BigDecimal total) {}
 
-    record Summary(YearMonth month, BigDecimal totalIncome, BigDecimal totalExpense,
-            List<CategoryTotal> expenseByCategory, List<CategoryTotal> incomeByCategory) {
+    /** Money moved to and from savings is in neither total: {@code balance} is income less spending only. */
+    record Summary(YearMonth month, BigDecimal totalIncome, BigDecimal totalExpense, BigDecimal totalSaved,
+            BigDecimal totalWithdrawn, List<CategoryTotal> expenseByCategory, List<CategoryTotal> incomeByCategory) {
         BigDecimal balance() {
             return totalIncome.subtract(totalExpense);
         }
+
+        BigDecimal netSaving() {
+            return totalSaved.subtract(totalWithdrawn);
+        }
+
+        /** Net saving as a percent of income to one decimal, or null when nothing came in. */
+        BigDecimal savingRate() {
+            return rate(netSaving(), totalIncome);
+        }
+    }
+
+    static BigDecimal rate(BigDecimal part, BigDecimal whole) {
+        return whole.signum() == 0 ? null
+                : part.multiply(BigDecimal.valueOf(100)).divide(whole, 1, java.math.RoundingMode.HALF_UP);
     }
 
     Summary summarize(String month) {
@@ -122,7 +138,8 @@ class ExpenseService {
         List<ExpenseEntryRepository.Total> rows = entries.totals(ym.atDay(1), ym.atEndOfMonth());
         List<CategoryTotal> expense = byKind(rows, "expense");
         List<CategoryTotal> income = byKind(rows, "income");
-        return new Summary(ym, sum(income), sum(expense), expense, income);
+        return new Summary(ym, sum(income), sum(expense), sum(byKind(rows, "saving")), sum(byKind(rows, "withdraw")),
+                expense, income);
     }
 
     private static List<CategoryTotal> byKind(List<ExpenseEntryRepository.Total> rows, String kind) {

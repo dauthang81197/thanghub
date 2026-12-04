@@ -4,7 +4,7 @@ import { useConfirm } from "../../../../shared/hooks/useConfirm";
 import { money, showDate } from "../../../../shared/lib/format";
 import { Badge, Button, ConfirmActions, FormError } from "../../../../shared/ui";
 import { deleteEntry, type Entry } from "../../api";
-import { KIND_LABEL } from "../../labels";
+import { KIND_LABEL, KIND_SIGN, KIND_TONE } from "../../labels";
 
 export function EntryRow({
   entry: e,
@@ -33,13 +33,15 @@ export function EntryRow({
   return (
     <li className="entry">
       <span className="date">{showDate(e.date)}</span>
-      <Badge tone={e.kind} label={KIND_LABEL[e.kind]} />
+      <Badge tone={KIND_TONE[e.kind]} label={KIND_LABEL[e.kind]} />
       <span className="what">
         <span className="cat-name">{e.categoryName}</span>
         {e.note && <span className="note">{e.note}</span>}
       </span>
-      <span className={`amt money ${e.kind}`}>
-        {e.kind === "income" ? "+" : "−"}
+      <span className={`amt money ${KIND_TONE[e.kind]}`}>
+        {/* On phones the badge is hidden, so a savings row says which way the money went here. */}
+        {KIND_TONE[e.kind] === "saving" && <span className="way">{KIND_LABEL[e.kind]} </span>}
+        {KIND_SIGN[e.kind]}
         {money(e.amount)}
       </span>
       <span className="acts">

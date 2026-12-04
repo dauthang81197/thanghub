@@ -32,7 +32,9 @@ class ExpenseController {
 
     record CategoryTotalView(UUID categoryId, String name, String total) {}
 
-    record SummaryView(String month, String totalIncome, String totalExpense, String balance,
+    /** {@code savingRate} is a percent of income, null when nothing came in. */
+    record SummaryView(String month, String totalIncome, String totalExpense, String balance, String totalSaved,
+            String totalWithdrawn, String netSaving, String savingRate,
             List<CategoryTotalView> expenseByCategory, List<CategoryTotalView> incomeByCategory) {}
 
     private final ExpenseService service;
@@ -77,7 +79,9 @@ class ExpenseController {
         Map<UUID, String> names = categoryNames();
         ExpenseService.Summary s = service.summarize(month);
         return new SummaryView(s.month().toString(), money(s.totalIncome()), money(s.totalExpense()),
-                money(s.balance()), totals(s.expenseByCategory(), names), totals(s.incomeByCategory(), names));
+                money(s.balance()), money(s.totalSaved()), money(s.totalWithdrawn()), money(s.netSaving()),
+                s.savingRate() == null ? null : s.savingRate().toPlainString(),
+                totals(s.expenseByCategory(), names), totals(s.incomeByCategory(), names));
     }
 
     private Map<UUID, String> categoryNames() {
@@ -91,7 +95,7 @@ class ExpenseController {
                 .toList();
     }
 
-    private static String money(java.math.BigDecimal value) {
+    static String money(java.math.BigDecimal value) {
         return value.setScale(2).toPlainString();
     }
 

@@ -8,6 +8,7 @@ p { margin: 0 0 8px; }
 .money { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 .money input { font-variant-numeric: tabular-nums; }
 .income { color: var(--income); }
+.saving { color: var(--ink); }
 .expense { color: var(--expense); }
 .zero { color: var(--ink-muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

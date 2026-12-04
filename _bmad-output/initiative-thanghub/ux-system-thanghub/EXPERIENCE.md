@@ -22,6 +22,8 @@ updated: 2026-12-02
 |---|---|---|
 | Đăng nhập | Chưa có phiên, hoặc đăng xuất | Một nút "Đăng nhập bằng Google"; báo lỗi nếu bị từ chối |
 | Chi tiêu · Tổng quan | Mục "Chi tiêu" trên thanh điều hướng, trang mặc định sau đăng nhập | Dashboard tháng: tổng, theo danh mục, danh sách khoản, chuyển tháng |
+| Chi tiêu · Tổng hợp | Tab "Tổng hợp" | Bảng theo tháng (thu, chi, tiết kiệm, tỷ lệ, chi trung bình ngày), thanh so sánh, chi theo danh mục × tháng (bảng kéo ngang, cột đầu đứng yên), chi theo ngày của tháng chọn |
+| Nhập Excel | Nút "Nhập Excel" ở Tổng quan và Tổng hợp | Chọn file, xem trước (khoản mới, đã có, dòng lỗi, tổng từng tháng), "Nhập N khoản" mới ghi |
 | Chi tiêu · Danh mục | Tab "Danh mục" trong Chi tiêu | Tạo, đổi tên, lưu trữ, bỏ lưu trữ danh mục |
 | Ghi hoặc sửa khoản | Nút "Thêm khoản" hoặc "Sửa" ở một dòng | Hộp thoại (máy tính) hoặc ngăn kéo dưới (điện thoại) |
 | Tài khoản | Menu cuối thanh bên (máy tính) hoặc mục cuối thanh tab (điện thoại) | Email đang đăng nhập, Đăng xuất |
@@ -56,10 +58,10 @@ Hành vi. Hình ảnh nằm ở `DESIGN.md#components`.
 | Thành phần | Dùng ở | Quy tắc hành vi |
 |---|---|---|
 | Thanh chọn tháng | Tổng quan | Nút trước, tên tháng, nút sau. Giữ tháng đang xem khi ghi, sửa, xóa. Mở trang luôn là tháng hiện tại. Phím mũi tên trái và phải đổi tháng khi thanh có focus. |
-| Ba thẻ tổng | Tổng quan | Tổng thu, Tổng chi, Chênh lệch, luôn theo thứ tự đó. Số đổi ngay sau mỗi thao tác. |
+| Thẻ tổng | Tổng quan | Tổng thu, Tổng chi, Chênh lệch (thu − chi), Tiết kiệm (gửi − rút) kèm % thu nhập khi có thu, luôn theo thứ tự đó. Số đổi ngay sau mỗi thao tác. |
 | Danh sách theo danh mục | Tổng quan | Hai khối "Chi theo danh mục" và "Thu theo danh mục", danh mục lớn ở trên, mỗi dòng có tên, số tiền, phần trăm và thanh tỷ lệ. Khối không có dữ liệu thì ẩn. |
 | Dòng khoản | Tổng quan | Mới nhất ở trên. Máy tính: hover hoặc focus hiện Sửa và Xóa. Điện thoại: menu ba chấm. Bấm vào dòng mở hộp thoại sửa. |
-| Hộp thoại ghi/sửa khoản | Toàn cục | Trường theo thứ tự: Loại (Chi mặc định, hai nút chọn), Số tiền (focus sẵn), Danh mục, Ngày (mặc định hôm nay), Ghi chú. Enter gửi, Esc đóng. Lưu thành công thì đóng và hiện thông báo ngắn; nút "Lưu và thêm tiếp" giữ hộp mở, xóa số tiền và ghi chú. |
+| Hộp thoại ghi/sửa khoản | Toàn cục | Trường theo thứ tự: Loại (Chi mặc định; Chi, Thu, Gửi tiết kiệm, Rút tiết kiệm), Số tiền (focus sẵn), Danh mục, Ngày (mặc định hôm nay), Ghi chú. Enter gửi, Esc đóng. Lưu thành công thì đóng và hiện thông báo ngắn; nút "Lưu và thêm tiếp" giữ hộp mở, xóa số tiền và ghi chú. |
 | Xóa khoản | Dòng khoản | Bước xác nhận ngay trong dòng hoặc hộp nhỏ: "Xóa khoản này? Không khôi phục được." với Xóa (nguy hiểm) và Hủy. Hủy là mặc định khi nhấn Esc. |
 | Danh mục | Tab Danh mục | Ô "Tên danh mục mới" + nút Tạo ở đầu. Mỗi dòng: tên, huy hiệu "Đã lưu trữ" nếu có, nút Đổi tên (sửa tại chỗ, Enter lưu, Esc hủy), nút Lưu trữ hoặc Bỏ lưu trữ. Danh mục lưu trữ nằm cuối, màu chữ phụ. |
 | Ô chọn danh mục | Hộp thoại khoản | Chỉ danh mục chưa lưu trữ; khi sửa khoản đã thuộc danh mục lưu trữ thì giữ danh mục đó, kèm huy hiệu. Có lối tắt "Tạo danh mục mới" ở cuối danh sách. |
@@ -68,9 +70,9 @@ Hành vi. Hình ảnh nằm ở `DESIGN.md#components`.
 
 | Trạng thái | Bề mặt | Cách xử lý |
 |---|---|---|
-| Đang tải lần đầu | Tổng quan | Khung xương (skeleton) cho ba thẻ và vài dòng; không hiện số 0 giả. |
+| Đang tải lần đầu | Tổng quan | Khung xương (skeleton) cho bốn thẻ và vài dòng; không hiện số 0 giả. |
 | Đang tải khi đổi tháng | Tổng quan | Giữ nội dung cũ mờ 60% cùng thanh tiến trình mảnh trên đầu; thay khi có dữ liệu. |
-| Tháng chưa có khoản | Tổng quan | Ba thẻ hiện 0 ₫ (chênh lệch màu chữ phụ), khối danh mục ẩn, giữa trang: "Chưa có khoản nào trong tháng này." và nút "Thêm khoản". |
+| Tháng chưa có khoản | Tổng quan | Bốn thẻ hiện 0 ₫ (chênh lệch màu chữ phụ), khối danh mục ẩn, giữa trang: "Chưa có khoản nào trong tháng này." và nút "Thêm khoản". |
 | Chưa có danh mục | Hộp thoại khoản | Ô chọn danh mục hiện "Chưa có danh mục. Tạo danh mục đầu tiên" dẫn vào ô tạo danh mục nhanh ngay trong hộp. |
 | Lỗi nhập liệu | Hộp thoại, tạo danh mục | Dòng lỗi dưới đúng trường, vùng thông báo `aria-live`, focus nhảy tới trường lỗi đầu tiên; dữ liệu đã nhập được giữ. |
 | Lỗi tải | Tổng quan | Băng báo lỗi trên đầu nội dung: "Không tải được dữ liệu." + nút "Thử lại"; số cũ (nếu có) giữ nguyên, mờ. |
@@ -110,7 +112,7 @@ Chỉ mức dễ đọc cơ bản (chưa theo chuẩn WCAG chính thức):
 - Lỗi: số tiền 0 hoặc bỏ trống → dòng lỗi dưới ô, focus ở ô đó, dữ liệu giữ nguyên.
 
 **Xem tháng và so sánh (UJ-1)** — Cuối tháng Thắng muốn biết tiền đi đâu.
-1. Ở Tổng quan, xem ba thẻ tổng và khối "Chi theo danh mục".
+1. Ở Tổng quan, xem bốn thẻ tổng và khối "Chi theo danh mục".
 2. Bấm nút tháng trước để so với tháng 11; số và danh sách đổi theo, tên tháng đổi.
 3. Climax: nhìn thanh tỷ lệ biết ngay danh mục nào tốn nhất.
 - Trống: tháng chưa có khoản hiện trạng thái trống với nút "Thêm khoản".

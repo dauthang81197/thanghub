@@ -8,3 +8,11 @@
 - source_plan: `/Users/darius/project/thanghub/_bmad-output/initiative-thanghub/plan-chat-chung-dot-1-chi-tieu.md`
   summary: Một câu SQL phân tích tạo giá trị cực lớn vẫn có thể làm PostgreSQL hết bộ nhớ.
   evidence: `maxResultBuffer` chỉ chặn phía backend; `select repeat('x', 300000000)` vẫn được cấp phát trong tiến trình database (giới hạn 384Mi). Câu SQL do model viết nên khó xảy ra; cách chặn cần giới hạn phía database.
+
+- source_plan: none
+  summary: Thêm vào module Chi tiêu các màn tương ứng sheet Kế hoạch tiết kiệm, Quỹ dự phòng, Dự báo đến Tết và Cảnh báo của sổ Excel theo dõi tiết kiệm.
+  evidence: Tách khỏi yêu cầu đưa toàn bộ Excel vào Chi tiêu; người dùng chọn làm đợt 1 (nhập giao dịch và tổng quan) trước.
+
+- source_plan: none
+  summary: Mỗi khi dữ liệu Chi tiêu thay đổi thì cập nhật ra file Excel và sao lưu file đó lên Cloudflare R2 hoặc Google Drive.
+  evidence: Tách khỏi yêu cầu đưa toàn bộ Excel vào Chi tiêu; người dùng chọn làm đợt 1 trước.
