@@ -111,14 +111,15 @@ Hướng phụ thuộc: các module nghiệp vụ chỉ phụ thuộc `core`, kh
 | Concern | Convention |
 |---|---|
 | Đặt tên | Java: package `com.thanghub.<module>`; REST path `/api/v1/<module>/...`; bảng snake_case có tiền tố module |
-| ID | UUID v7 cho mọi bản ghi; riêng `expense_chat_message` dùng UUID do trình duyệt sinh (v4) để gửi lại không ghi trùng |
+| ID | UUID v7 cho mọi bản ghi; riêng `core_chat_message` dùng UUID do trình duyệt sinh (v4) để gửi lại không ghi trùng |
 | Thời gian | Lưu UTC (`timestamptz`), hiển thị theo múi giờ người dùng (mặc định `Asia/Ho_Chi_Minh`) |
 | Tiền | `numeric(14,2)` + mã tiền tệ, không dùng float; mặc định VND |
 | Lỗi API | RFC 9457 Problem Details |
 | Cấu hình | Biến môi trường 12-factor; không secret trong repo |
 | Log | JSON, không ghi dữ liệu tài chính chi tiết |
 | Test | JUnit + Testcontainers (PostgreSQL thật); frontend Vitest + Playwright cho luồng chính |
-| Mutation | Mọi ghi dữ liệu qua service của module sở hữu |
+| Mutation | Mọi ghi dữ liệu qua service của module sở hữu; trợ lý chat chỉ ghi sau khi người dùng xác nhận |
+| Phân tích bằng SQL | Chỉ đọc view trong schema `ai` bằng role `thanghub_ro`; module sở hữu tự thêm view |
 
 ## Stack
 
@@ -134,7 +135,7 @@ Hướng phụ thuộc: các module nghiệp vụ chỉ phụ thuộc `core`, kh
 ## Structural seed and operations
 
 **Môi trường:** `local` (docker compose: app + PostgreSQL) và `prod` (k3s). Không có staging, chạy kiểm thử trong CI.
-**Vận hành:** backup `pg_dump` hằng ngày, giữ 14 ngày (không gồm file PDF của sách, nằm trên R2: [ADR](../../../docs/decisions/adr-file-sach-tren-r2.md)); health check qua Actuator; chi phí là một server Linux, cộng Claude API tính phí theo lượt cho chat ghi chi tiêu ([ADR](../../../docs/decisions/adr-ai-ghi-chi-tieu-qua-claude.md)).
+**Vận hành:** backup `pg_dump` hằng ngày, giữ 14 ngày (không gồm file PDF của sách, nằm trên R2: [ADR](../../../docs/decisions/adr-file-sach-tren-r2.md)); health check qua Actuator; chi phí là một server Linux, cộng Claude API tính phí theo lượt cho trợ lý chat ([ADR](../../../docs/decisions/adr-ai-ghi-chi-tieu-qua-claude.md), [công cụ và xác nhận](../../../docs/decisions/adr-chat-chung-cong-cu-va-xac-nhan.md)).
 **Cấu trúc thư mục (monorepo):**
 
 ```

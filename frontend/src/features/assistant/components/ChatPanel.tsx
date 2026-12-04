@@ -1,24 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, CloseIcon, ErrorBanner } from "../../../../shared/ui";
-import type { Entry } from "../../api";
+import { Button, CloseIcon, ErrorBanner } from "../../../shared/ui";
+import { ChangeCard } from "./ChangeCard";
 import { ChatImage } from "./ChatImage";
 import { Composer, dataUrl, type Pending } from "./Composer";
-import { EntryCard } from "./EntryCard";
 import { useChat } from "./useChat";
 
 export type ChatPanelProps = {
   open: boolean;
-  /** The entry last saved through the page's edit dialog, so its card follows. */
-  edited: Entry | null;
   onClose: () => void;
-  onEdit: (entry: Entry) => void;
-  /** Entries were recorded or removed: the page behind should reload. */
+  /** Data may have changed: the page behind should reload. */
   onChanged: () => void;
 };
 
 /** The conversation. It stays mounted while closed so a half-typed message or one on its way is not lost. */
-export function ChatPanel({ open, edited, onClose, onEdit, onChanged }: ChatPanelProps) {
-  const chat = useChat(open, edited);
+export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
+  const chat = useChat(open);
   const [pending, setPending] = useState<Pending | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const newest = chat.messages.at(-1)?.id;
@@ -44,12 +40,12 @@ export function ChatPanel({ open, edited, onClose, onEdit, onChanged }: ChatPane
       ref={panel}
       className="chat-panel card"
       role="dialog"
-      aria-label="Trợ lý ghi chi tiêu"
+      aria-label="Trợ lý ThangHub"
       hidden={!open}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
     >
       <header className="chat-head">
-        <strong>Trợ lý ghi chi tiêu</strong>
+        <strong>Trợ lý ThangHub</strong>
         <Button variant="ghost" aria-label="Đóng chat" onClick={onClose}>
           <CloseIcon fontSize="small" />
         </Button>
@@ -64,8 +60,9 @@ export function ChatPanel({ open, edited, onClose, onEdit, onChanged }: ChatPane
         )}
         {chat.loaded && chat.messages.length === 0 && !pending && (
           <p className="chat-intro">
-            Nhắn khoản vừa chi, ví dụ "ăn phở 45k", hoặc chụp bill. Mình ghi ngay, bạn sửa hoặc hoàn tác được. Nội
-            dung gửi ở đây được chuyển tới Claude (Anthropic) để đọc.
+            Ghi, sửa, xóa hay hỏi về chi tiêu, ví dụ "ăn phở 45k", "tháng này ăn uống hết bao nhiêu", hoặc chụp bill.
+            Mọi thay đổi chờ bạn xác nhận. Nội dung gửi ở đây và dữ liệu chi tiêu liên quan được chuyển tới Claude
+            (Anthropic) để xử lý.
           </p>
         )}
         {chat.messages.map((m) => (
@@ -73,20 +70,18 @@ export function ChatPanel({ open, edited, onClose, onEdit, onChanged }: ChatPane
             {m.hasImage && <ChatImage id={m.id} />}
             {m.text && <p className="chat-bubble mine">{m.text}</p>}
             <p className="chat-bubble">{m.reply}</p>
-            {m.entries.length > 0 && (
-              <ul className="chat-cards">
-                {m.entries.map((r) => (
-                  <EntryCard
-                    key={r.id}
-                    recorded={r}
-                    onEdit={onEdit}
-                    onDeleted={(id) => {
-                      chat.setEntry(id, null);
-                      onChanged();
-                    }}
-                  />
-                ))}
-              </ul>
+            {m.changes.length > 0 && (
+              <ChangeCard
+                message={m}
+                onSettled={(settled) => {
+                  chat.add(settled);
+                  if (settled.status === "done") onChanged();
+                }}
+                onUnknown={() => {
+                  void chat.load();
+                  onChanged();
+                }}
+              />
             )}
           </div>
         ))}
@@ -103,15 +98,9 @@ export function ChatPanel({ open, edited, onClose, onEdit, onChanged }: ChatPane
 
       <Composer
         onPending={setPending}
-        onSent={(message) => {
-          chat.add(message);
-          if (message.entries.length > 0) onChanged();
-        }}
-        // The answer may have been lost after the server recorded it.
-        onFailed={() => {
-          void chat.load();
-          onChanged();
-        }}
+        onSent={chat.add}
+        // The answer may have been lost after the server stored it.
+        onFailed={() => void chat.load()}
       />
     </section>
   );

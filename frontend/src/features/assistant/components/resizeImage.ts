@@ -1,4 +1,4 @@
-import type { Picture } from "../../api";
+import type { Picture } from "../api";
 
 const MAX_SIDE = 1568;
 

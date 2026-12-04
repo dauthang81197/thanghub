@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { type ChatMessage, type Entry, listMessages } from "../../api";
+import { type ChatMessage, listMessages } from "../api";
 
 const merge = (a: ChatMessage[], b: ChatMessage[]) =>
   [...new Map([...a, ...b].map((m) => [m.id, m])).values()].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
 
-/** The history as shown: refreshed each time the chat opens, kept up to date with edits made elsewhere. */
-export function useChat(open: boolean, edited: Entry | null) {
+/** The history as shown, refreshed each time the chat opens. */
+export function useChat(open: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -30,15 +30,8 @@ export function useChat(open: boolean, edited: Entry | null) {
     if (open) void load();
   }, [open, load]);
 
-  const setEntry = useCallback((id: string, entry: Entry | null) => {
-    setMessages((now) => now.map((m) => ({ ...m, entries: m.entries.map((r) => (r.id === id ? { id, entry } : r)) })));
-  }, []);
-
-  useEffect(() => {
-    if (edited) setEntry(edited.id, edited);
-  }, [edited, setEntry]);
-
+  /** Adds an exchange, or replaces the one with the same id. */
   const add = useCallback((message: ChatMessage) => setMessages((now) => merge(now, [message])), []);
 
-  return { messages, hasMore, loaded, loadError, load, add, setEntry };
+  return { messages, hasMore, loaded, loadError, load, add };
 }

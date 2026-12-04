@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { messageImage } from "../../api";
+import { messageImage } from "../api";
 
 export function ChatImage({ id }: { id: string }) {
   const [src, setSrc] = useState<string>();

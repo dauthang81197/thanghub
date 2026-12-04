@@ -1,7 +1,7 @@
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, useRef, useState } from "react";
-import { errorMessage } from "../../../../shared/api";
-import { Button, CameraIcon, CloseIcon, FormError, ImageIcon, SendIcon } from "../../../../shared/ui";
-import { type ChatMessage, type Picture, sendMessage } from "../../api";
+import { errorMessage } from "../../../shared/api";
+import { Button, CameraIcon, CloseIcon, FormError, ImageIcon, SendIcon } from "../../../shared/ui";
+import { type ChatMessage, type Picture, sendMessage } from "../api";
 import { resizeImage } from "./resizeImage";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";

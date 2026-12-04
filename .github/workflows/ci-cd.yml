@@ -92,6 +92,7 @@ jobs:
           ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          DB_RO_PASSWORD: ${{ secrets.DB_RO_PASSWORD }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -111,6 +112,7 @@ jobs:
             --from-literal=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
             --from-literal=ALLOWED_EMAIL="$ALLOWED_EMAIL" \
             --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+            --from-literal=DB_RO_PASSWORD="$DB_RO_PASSWORD" \
             --from-literal=R2_ENDPOINT="$R2_ENDPOINT" \
             --from-literal=R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
             --from-literal=R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \

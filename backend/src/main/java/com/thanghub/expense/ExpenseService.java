@@ -71,6 +71,15 @@ class ExpenseService {
         entries.delete(require(id));
     }
 
+    ExpenseEntry get(UUID id) {
+        return require(id);
+    }
+
+    /** Newest first. */
+    List<ExpenseEntry> between(LocalDate from, LocalDate to) {
+        return entries.findByOccurredOnBetweenOrderByOccurredOnDescCreatedAtDesc(from, to);
+    }
+
     private ExpenseEntry require(UUID id) {
         return entries.findById(id).orElseThrow(() -> ApiProblem.notFound("Khoản không còn tồn tại"));
     }

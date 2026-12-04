@@ -1,28 +1,27 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChatMessage, Entry } from "./api";
-import { fitWithin } from "./components/chat/resizeImage";
-import * as resize from "./components/chat/resizeImage";
-import { ExpensePage } from "./ExpensePage";
-
-const entry: Entry = {
-  id: "e1",
-  kind: "expense",
-  amount: "45000.00",
-  currency: "VND",
-  date: "2026-12-04",
-  categoryId: "c1",
-  categoryName: "Ăn uống",
-  note: "ăn phở",
-};
+import type { ChatMessage } from "./api";
+import { ChatBubble } from "./components/ChatBubble";
+import { fitWithin } from "./components/resizeImage";
+import * as resize from "./components/resizeImage";
 
 const message = (over: Partial<ChatMessage> = {}): ChatMessage => ({
   id: "m1",
   text: "ăn phở 45k",
   hasImage: false,
-  reply: "Đã ghi 1 khoản. Đã tạo danh mục mới: Ăn uống.",
-  entries: [{ id: "e1", entry }],
+  reply: "Bạn xem rồi xác nhận.",
+  changes: [
+    {
+      title: "Ghi khoản mới",
+      lines: [
+        { label: "Số tiền", before: null, after: "45.000 ₫" },
+        { label: "Ghi chú", before: null, after: null },
+      ],
+    },
+  ],
+  status: "pending",
+  statusNote: null,
   createdAt: "2026-12-04T05:00:00Z",
   ...over,
 });
@@ -32,20 +31,18 @@ const json = (body: unknown, status = 200) =>
 
 type Send = (body: Record<string, string>) => Response | Promise<Response>;
 
-function backend({ history = [] as ChatMessage[], send = ((b) => json(message({ id: b.id }), 201)) as Send, gone = false } = {}) {
+function backend({
+  history = [] as ChatMessage[],
+  send = ((b) => json(message({ id: b.id }), 201)) as Send,
+  settle = (action: string) => json(message({ status: action === "confirm" ? "done" : "cancelled" })),
+} = {}) {
   const mock = vi.fn(async (url: string, init?: RequestInit) => {
     const path = new URL(url, "http://localhost").pathname;
-    if (path === "/api/v1/expense/assistant/messages") {
+    if (path === "/api/v1/assistant/messages") {
       return init?.method === "POST" ? send(JSON.parse(String(init.body))) : json({ messages: history, hasMore: false });
     }
-    if (path.endsWith("/image")) return new Response(new Blob(["x"]), { status: 200 });
-    if (init?.method === "DELETE") return gone ? json({ detail: "Khoản không còn tồn tại" }, 404) : new Response(null, { status: 204 });
-    if (init?.method === "PUT") return json({ ...entry, amount: "50000.00" });
-    if (path === "/api/v1/categories") return json([{ id: "c1", name: "Ăn uống", archived: false }]);
-    if (path === "/api/v1/expense/entries") return json([]);
-    if (path === "/api/v1/expense/summary") {
-      return json({ month: "2026-12", totalIncome: "0.00", totalExpense: "0.00", balance: "0.00", expenseByCategory: [], incomeByCategory: [] });
-    }
+    const action = /\/(confirm|cancel)$/.exec(path)?.[1];
+    if (action) return settle(action);
     return json({}, 404);
   });
   vi.stubGlobal("fetch", mock);
@@ -59,24 +56,74 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function openChat() {
-  render(<ExpensePage />);
-  await userEvent.click(await screen.findByRole("button", { name: "Mở trợ lý ghi chi tiêu" }));
-  return screen.getByRole("dialog", { name: "Trợ lý ghi chi tiêu" });
+async function openChat(onChanged = vi.fn()) {
+  render(<ChatBubble onChanged={onChanged} />);
+  await userEvent.click(screen.getByRole("button", { name: "Mở trợ lý" }));
+  return screen.getByRole("dialog", { name: "Trợ lý ThangHub" });
 }
 const type = (text: string) => userEvent.type(screen.getByRole("textbox", { name: "Tin nhắn" }), text);
+const photo = () =>
+  fireEvent.change(screen.getByTestId("chat-gallery"), { target: { files: [new File(["x"], "bill.jpg", { type: "image/jpeg" })] } });
 
-describe("expense chat", () => {
-  it("sends on Enter, shows the recorded card and reloads the month", async () => {
-    const api = backend();
-    const chat = await openChat();
-    const before = api.calls("GET", "/summary").length;
+describe("assistant chat", () => {
+  it("sends on Enter and shows a card that has changed nothing yet", async () => {
+    const changed = vi.fn();
+    backend();
+    const chat = await openChat(changed);
     await type("ăn phở 45k{Enter}");
 
-    expect(await within(chat).findByText(/Đã tạo danh mục mới/)).toBeInTheDocument();
-    expect(within(chat).getByText(/45\.000/)).toBeInTheDocument();
+    expect(await within(chat).findByText("45.000 ₫")).toBeInTheDocument();
+    expect(within(chat).getByRole("button", { name: "Xác nhận" })).toBeEnabled();
+    expect(within(chat).queryByText("Ghi chú")).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Tin nhắn" })).toHaveValue("");
-    await waitFor(() => expect(api.calls("GET", "/summary").length).toBeGreaterThan(before));
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("confirming writes and tells the page to reload", async () => {
+    const changed = vi.fn();
+    const api = backend({ history: [message()] });
+    const chat = await openChat(changed);
+    await userEvent.click(await within(chat).findByRole("button", { name: "Xác nhận" }));
+
+    expect(await within(chat).findByText("Đã thực hiện")).toBeInTheDocument();
+    expect(within(chat).queryByRole("button", { name: "Xác nhận" })).not.toBeInTheDocument();
+    expect(api.calls("POST", "/m1/confirm")).toHaveLength(1);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancelling changes nothing", async () => {
+    const changed = vi.fn();
+    backend({ history: [message()] });
+    const chat = await openChat(changed);
+    await userEvent.click(await within(chat).findByRole("button", { name: "Hủy" }));
+
+    expect(await within(chat).findByText(/Đã hủy/)).toBeInTheDocument();
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("shows old and new values, several changes, and why one failed", async () => {
+    const edit = { title: "Sửa khoản", lines: [{ label: "Số tiền", before: "45.000 ₫", after: "50.000 ₫" }] };
+    backend({
+      history: [message({ changes: [edit, { title: "Xóa khoản", lines: [{ label: "Ghi chú", before: "bún", after: null }] }] })],
+      settle: () => json(message({ changes: [edit], status: "failed", statusNote: "Dữ liệu đã đổi." })),
+    });
+    const chat = await openChat();
+    expect(await within(chat).findByText("45.000 ₫")).toBeInTheDocument();
+    expect(within(chat).getByText("50.000 ₫")).toBeInTheDocument();
+    expect(within(chat).getByText("bún")).toBeInTheDocument();
+    await userEvent.click(within(chat).getByRole("button", { name: "Xác nhận 2 thay đổi" }));
+    expect(await within(chat).findByText("Dữ liệu đã đổi.")).toBeInTheDocument();
+  });
+
+  it("keeps the card and reports when the confirmation answer is lost", async () => {
+    const changed = vi.fn();
+    backend({ history: [message()], settle: () => json({ detail: "Lỗi máy chủ" }, 500) });
+    const chat = await openChat(changed);
+    await userEvent.click(await within(chat).findByRole("button", { name: "Xác nhận" }));
+
+    expect(await within(chat).findByText("Lỗi máy chủ")).toBeInTheDocument();
+    expect(within(chat).getByRole("button", { name: "Xác nhận" })).toBeEnabled();
+    expect(changed).toHaveBeenCalled();
   });
 
   it("does not send a second request while the first is on its way", async () => {
@@ -106,40 +153,8 @@ describe("expense chat", () => {
     expect(await within(chat).findByText(/không trả lời được/)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Tin nhắn" })).toHaveValue("ăn phở 45k");
     await userEvent.click(screen.getByRole("button", { name: "Gửi" }));
-    expect(await within(chat).findByText(/Đã ghi 1 khoản/)).toBeInTheDocument();
+    expect(await within(chat).findByText("Bạn xem rồi xác nhận.")).toBeInTheDocument();
     expect(ids[1]).toBe(ids[0]);
-  });
-
-  it("undo deletes the entry and the card says so", async () => {
-    const api = backend({ history: [message()] });
-    const chat = await openChat();
-    await userEvent.click(await within(chat).findByRole("button", { name: "Hoàn tác" }));
-
-    expect(await within(chat).findByText("Khoản đã xóa")).toBeInTheDocument();
-    expect(api.calls("DELETE", "/entries/e1")).toHaveLength(1);
-  });
-
-  it("undo of an entry already gone marks the card", async () => {
-    backend({ history: [message()], gone: true });
-    const chat = await openChat();
-    await userEvent.click(await within(chat).findByRole("button", { name: "Hoàn tác" }));
-    expect(await within(chat).findByText("Khoản đã xóa")).toBeInTheDocument();
-  });
-
-  it("shows history, including a deleted entry", async () => {
-    backend({ history: [message({ entries: [{ id: "e9", entry: null }] })] });
-    const chat = await openChat();
-    expect(await within(chat).findByText("ăn phở 45k")).toBeInTheDocument();
-    expect(within(chat).getByText("Khoản đã xóa")).toBeInTheDocument();
-  });
-
-  it("edits through the page's dialog and the card follows", async () => {
-    backend({ history: [message()] });
-    const chat = await openChat();
-    await userEvent.click(await within(chat).findByRole("button", { name: "Sửa" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sửa khoản" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu" }));
-    expect(await within(chat).findByText(/50\.000/)).toBeInTheDocument();
   });
 
   it("sends an attached picture without any text", async () => {
@@ -152,7 +167,7 @@ describe("expense chat", () => {
       },
     });
     await openChat();
-    fireEvent.change(screen.getByTestId("chat-gallery"), { target: { files: [new File(["x"], "bill.jpg", { type: "image/jpeg" })] } });
+    photo();
     expect(await screen.findByAltText("Ảnh sắp gửi")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Gửi" }));
     await waitFor(() => expect(sent).toMatchObject({ imageType: "image/jpeg", imageData: "AQID", text: "" }));
@@ -163,7 +178,7 @@ describe("expense chat", () => {
     vi.spyOn(resize, "resizeImage").mockReturnValue(new Promise((r) => (ready = r)));
     const api = backend();
     await openChat();
-    fireEvent.change(screen.getByTestId("chat-gallery"), { target: { files: [new File(["x"], "bill.jpg", { type: "image/jpeg" })] } });
+    photo();
     await type("bill{Enter}");
     expect(screen.getByRole("button", { name: "Gửi" })).toBeDisabled();
     expect(api.calls("POST", "/assistant")).toHaveLength(0);
@@ -175,7 +190,7 @@ describe("expense chat", () => {
     backend();
     await openChat();
     await userEvent.keyboard("{Escape}");
-    const bubble = screen.getByRole("button", { name: "Mở trợ lý ghi chi tiêu" });
+    const bubble = screen.getByRole("button", { name: "Mở trợ lý" });
     expect(bubble).toHaveFocus();
     await userEvent.click(bubble);
     expect(screen.getByRole("textbox", { name: "Tin nhắn" })).toHaveFocus();

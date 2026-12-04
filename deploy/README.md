@@ -8,8 +8,10 @@ to Docker Hub, then deploy to the `thanghub` namespace over SSH.
 Secrets (Settings → Secrets and variables → Actions): `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`,
 `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS`, `DB_PASSWORD`, `JWT_SECRET`,
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAIL`, `ANTHROPIC_API_KEY` (optional: without
-it the expense chat answers "not configured"). Optional variable `ANTHROPIC_MODEL` (default
-`claude-sonnet-5-5`) picks another model.
+it the assistant chat answers "not configured"). Optional variable `ANTHROPIC_MODEL` (default
+`claude-sonnet-5-5`) picks another model. Optional secret `DB_RO_PASSWORD`: a long random password for
+the read-only database login the assistant runs analysis queries with (`thanghub_ro`, sees only schema
+`ai`); without it everything else in the chat still works.
 Optional secrets for book PDFs: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
 `R2_BUCKET` (see below; with any of them missing, the PDF calls answer 503).
 Variable: `APP_URL` (e.g. `https://hub.example.com`, no trailing slash).

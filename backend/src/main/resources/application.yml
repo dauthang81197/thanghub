@@ -42,6 +42,8 @@ app:
     # Without a key the app runs; only the expense chat answers 503.
     api-key: ${ANTHROPIC_API_KEY:}
     model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+    # Password for the read-only login analysis queries use; empty = no SQL analysis.
+    query-password: ${DB_RO_PASSWORD:}
 
   r2:
     # Cloudflare R2 for book PDFs. Without all four the app runs; only the file calls answer 503.
