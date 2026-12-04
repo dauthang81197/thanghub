@@ -22,8 +22,8 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 
 ## Requirements
 
-- R1 (parent R3; ảnh Notion 2026-12-03): Chủ dự án tạo, sửa ngay trong bảng và xóa task trong một bảng task chung với các cột Task name, Status, Tags, Start date, Due date (ngày, giờ tùy chọn), Priority, Task type, Description (chữ), Effort level; task mới có Status Not started và còn nguyên sau khi tải lại.
-- R2 (parent R3): Chủ dự án thêm, đổi tên, đổi màu và xóa giá trị của mọi cột chọn, kể cả Status, và chọn trạng thái nào tính là xong; xóa giá trị đang có task dùng thì phải chọn giá trị thay thế trước; giá trị khởi đầu như ảnh: Not started, In progress, Done (xong); Low, Medium, High; Small, Medium, Large; Feature request.
+- R1 (parent R3; ảnh Notion 2026-12-03): Chủ dự án tạo, sửa ngay trong bảng và xóa task trong một bảng task chung với các cột Task name, Status, Tags, Start date, Due date (ngày, giờ tùy chọn), Priority, Task type, Description (chữ), Effort level; task mới nhận trạng thái đứng đầu danh sách Status (khởi đầu là Not started) và còn nguyên sau khi tải lại.
+- R2 (parent R3): Chủ dự án thêm, đổi tên, đổi màu và xóa giá trị của mọi cột chọn, kể cả Status, sắp lại thứ tự chúng, và đánh dấu những trạng thái nào tính là xong; xóa giá trị đang có task dùng thì phải chọn giá trị thay thế trước, cột được để trống thì chọn "để trống" cũng được; giá trị khởi đầu như ảnh: Not started, In progress, Done (xong); Low, Medium, High; Small, Medium, Large; Feature request.
 - R3 (parent R3): Chủ dự án thêm cột riêng kiểu chữ, số, chọn một, chọn nhiều, ngày giờ, checkbox hoặc link, đổi tên và xóa chúng; mọi cột trừ Task name ẩn hoặc hiện được, cột có sẵn không đổi tên, không xóa.
 - R4 (parent R3): Chủ dự án lọc, sắp xếp và tìm task trong bảng; app nhớ lựa chọn gần nhất.
 - R5 (parent R3): Chủ dự án xem board nhóm theo Status và kéo thả thẻ để đổi trạng thái.
@@ -74,5 +74,10 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - Decision: 2026-12-03 nhắc hạn chọn riêng từng task; một lưới lịch tháng chung ở trang Lịch hiện sự kiện và task; task nằm ở ngày hạn.
 - Decision: 2026-12-03 xóa giá trị đang có task dùng thì bắt chọn giá trị thay thế rồi mới xóa.
 - Decision: 2026-12-03 chủ dự án duyệt cách chia 5 story trong một epic, sửa lỗi nhắc dùng chung nằm trong story nhắc hạn.
+- Decision: 2026-12-04 tách story sửa giá trị cột khỏi story cột riêng và ẩn hiện; epic còn 6 story.
+- Decision: 2026-12-04 sửa giá trị và cột bằng cách bấm tiêu đề cột; điện thoại có nút trên trang Task.
+- Decision: 2026-12-04 nhiều trạng thái tính là xong được, kể cả không trạng thái nào.
+- Decision: 2026-12-04 task mới nhận trạng thái đứng đầu danh sách; đổi thứ tự bằng nút lên, xuống.
+- Decision: 2026-12-04 xóa giá trị đang dùng ở cột được để trống thì chọn "để trống" được; Status phải chọn trạng thái khác.
 - Parked: trang và khối nội dung (phần còn lại của parent R3), nhiều dự án, view tự lưu, nhập từ Notion.
 - Source conflict: initiative R3 và PRD E03 ghi trang và khối nội dung — quyết định 2026-12-03 để phần đó lại sau.
