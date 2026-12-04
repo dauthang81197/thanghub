@@ -24,6 +24,7 @@ updated: 2026-12-02
 | Chi tiêu · Tổng quan | Mục "Chi tiêu" trên thanh điều hướng, trang mặc định sau đăng nhập | Dashboard tháng: tổng, theo danh mục, danh sách khoản, chuyển tháng |
 | Chi tiêu · Tổng hợp | Tab "Tổng hợp" | Bảng theo tháng (thu, chi, tiết kiệm, tỷ lệ, chi trung bình ngày), thanh so sánh, chi theo danh mục × tháng (bảng kéo ngang, cột đầu đứng yên), chi theo ngày của tháng chọn |
 | Nhập Excel | Nút "Nhập Excel" ở Tổng quan và Tổng hợp | Chọn file, xem trước (khoản mới, đã có, dòng lỗi, tổng từng tháng), "Nhập N khoản" mới ghi |
+| Chi tiêu · Số dư hiện tại | Đầu tab Tổng quan | Tổng tiền hôm nay, tiết kiệm trong đó, ngoài tiết kiệm; mốc và thu chi sau mốc; "Sửa mốc" sang tab Kế hoạch. Chưa có kế hoạch thì mời lập |
 | Xuất Excel | Nút "Xuất Excel" cạnh "Nhập Excel" | Hộp thoại: "Tải file Excel hiện tại" (nút chính), tình trạng sao lưu (bản mới nhất, còn thay đổi chưa sao lưu, lỗi gần nhất), "Sao lưu ngay", danh sách bản theo ngày có "Tải". Chưa cấu hình nơi lưu thì chỉ còn tải file hiện tại |
 | Chi tiêu · Kế hoạch | Tab "Kế hoạch" | Chưa có kế hoạch: "Điền từ Excel" hoặc "Nhập tay". Có rồi: hôm nay và kỳ lương này (trạng thái bằng chữ, màu chỉ phụ trợ), còn tiêu đến ngày lương, dự báo từng kỳ đến Tết (kỳ chưa bắt đầu ghi "–"), quỹ dự phòng 12 kỳ, quy tắc. "Sửa giả định" mở hộp thoại; đọc Excel chỉ điền vào form, "Lưu" mới ghi. Cảnh báo của kế hoạch hiện cùng băng cảnh báo ngân sách ở Tổng quan |
 | Chi tiêu · Danh mục | Tab "Danh mục" trong Chi tiêu | Tạo, đổi tên, lưu trữ, bỏ lưu trữ danh mục |

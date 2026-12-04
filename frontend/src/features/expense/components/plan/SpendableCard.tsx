@@ -13,7 +13,7 @@ export function SpendableCard({ spendable: s, dues }: { spendable: Spendable; du
       {s.outdated && <p className="plan-status above_usual">Ngày lương đó đã qua. Cập nhật số dư trong "Sửa giả định".</p>}
       <Figures
         rows={[
-          ["Tổng tiền hiện tại", money(s.totalMoney)],
+          ["Tổng tiền lúc ghi", money(s.totalMoney)],
           ["Tiết kiệm lúc ghi", money(s.savings)],
           ["Phải trả trước ngày lương", money(s.owed)],
           ["Còn tiêu được", money(s.amount)],

@@ -36,6 +36,13 @@ class PlanService {
     record Overview(PlanMath.Today today, PlanMath.Spendable spendable, PlanMath.Forecast forecast,
             PlanMath.Emergency emergency) {}
 
+    /**
+     * The money there is today: the recorded balance moved on by everything recorded after its day. {@code total} is
+     * the whole account, savings included.
+     */
+    record Balance(LocalDate asOf, LocalDate since, BigDecimal recorded, BigDecimal income, BigDecimal expense,
+            BigDecimal total, BigDecimal savings, BigDecimal free) {}
+
     record View(Plan.Assumptions assumptions, List<Plan.Due> dues, List<UUID> excluded, Overview overview) {}
 
     private final PlanRepository plans;
@@ -54,6 +61,20 @@ class PlanService {
     @Transactional(readOnly = true)
     Optional<View> view() {
         return plans.findById(Plan.ID).map(this::viewOf);
+    }
+
+    /** Nothing when there is no plan, so no recorded balance to start from. */
+    @Transactional(readOnly = true)
+    Optional<Balance> balance() {
+        return plans.findById(Plan.ID).map(plan -> {
+            Plan.Assumptions a = plan.getAssumptions();
+            LocalDate today = expenses.today();
+            Moved moved = movedSince(a.balanceDate(), today);
+            BigDecimal total = a.totalMoney().add(moved.income()).subtract(moved.expense());
+            BigDecimal savings = a.savingsBalance().add(moved.savings());
+            return new Balance(today, a.balanceDate(), a.totalMoney(), moved.income(), moved.expense(), total, savings,
+                    total.subtract(savings));
+        });
     }
 
     /** The pay period holding today, or nothing when there is no plan yet. */
@@ -102,21 +123,32 @@ class PlanService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** The recorded balance, plus what went into savings after its day and less what came out, up to today. */
+    /** Savings are the recorded ones, plus what went in after that day and less what came out, up to today. */
     private BigDecimal savings(Plan.Assumptions a, LocalDate today) {
-        BigDecimal savings = a.savingsBalance();
-        LocalDate first = a.balanceDate().plusDays(1);
-        if (first.isAfter(today)) {
-            return savings;
-        }
-        for (ExpenseEntryRepository.DayTotal t : entries.dayTotals(first, today)) {
-            if (t.getKind().equals("saving")) {
-                savings = savings.add(t.getTotal());
-            } else if (t.getKind().equals("withdraw")) {
-                savings = savings.subtract(t.getTotal());
+        return a.savingsBalance().add(movedSince(a.balanceDate(), today).savings());
+    }
+
+    /** {@code savings} is deposits less withdrawals. */
+    private record Moved(BigDecimal income, BigDecimal expense, BigDecimal savings) {}
+
+    /** What was recorded on the days after {@code day} up to today; that day itself is in the recorded balance. */
+    private Moved movedSince(LocalDate day, LocalDate today) {
+        BigDecimal income = BigDecimal.ZERO;
+        BigDecimal expense = BigDecimal.ZERO;
+        BigDecimal savings = BigDecimal.ZERO;
+        LocalDate first = day.plusDays(1);
+        if (!first.isAfter(today)) {
+            for (ExpenseEntryRepository.DayTotal t : entries.dayTotals(first, today)) {
+                switch (t.getKind()) {
+                    case "income" -> income = income.add(t.getTotal());
+                    case "expense" -> expense = expense.add(t.getTotal());
+                    case "saving" -> savings = savings.add(t.getTotal());
+                    case "withdraw" -> savings = savings.subtract(t.getTotal());
+                    default -> throw new IllegalStateException("Unknown kind " + t.getKind());
+                }
             }
         }
-        return savings;
+        return new Moved(income, expense, savings);
     }
 
     private Plan.Assumptions parse(Draft d) {

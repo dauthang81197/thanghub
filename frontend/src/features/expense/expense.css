@@ -159,3 +159,7 @@
 .export h3 { margin-top: 16px; }
 .backups { list-style: none; margin: 4px 0 0; padding: 0; max-height: 220px; overflow-y: auto; font-size: 14px; }
 .backups li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+
+/* Balance today */
+.balance { margin-bottom: 16px; }
+.balance-total { margin: 4px 0 8px; font-size: 28px; font-weight: 700; }

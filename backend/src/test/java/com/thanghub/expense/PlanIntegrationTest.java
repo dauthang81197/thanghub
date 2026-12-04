@@ -199,6 +199,27 @@ class PlanIntegrationTest {
     }
 
     @Test
+    void theBalanceIsTheRecordedOneMovedOnByWhatCameAfter() throws Exception {
+        getJson("/api/v1/expense/plan/balance").andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(nullValue()));
+        today("2026-12-10");
+        entries(); // after 1/12: 600k, 4m rent (counts here), 400k spent; 1m saved, 200k taken back
+        entry("income", cat, 5_000_000, "2026-12-02");
+        entry("income", cat, 9_000_000, "2026-12-01"); // the recorded day is already in the balance
+        entry("expense", cat, 7_000_000, "2026-12-11"); // not happened yet
+        save(plan()).andExpect(status().isOk());
+        getJson("/api/v1/expense/plan/balance")
+                .andExpect(jsonPath("$.balance.since").value("2026-12-01"))
+                .andExpect(jsonPath("$.balance.asOf").value("2026-12-10"))
+                .andExpect(jsonPath("$.balance.recorded").value("30000000.00"))
+                .andExpect(jsonPath("$.balance.income").value("5000000.00"))
+                .andExpect(jsonPath("$.balance.expense").value("5000000.00"))
+                .andExpect(jsonPath("$.balance.total").value("30000000.00"))
+                .andExpect(jsonPath("$.balance.savings").value("12800000.00"))
+                .andExpect(jsonPath("$.balance.free").value("17200000.00"));
+    }
+
+    @Test
     void withoutAPlanThereIsNothingToShowAndNothingToWarnOf() throws Exception {
         entry("expense", cat, 9_000_000, "2026-12-10");
         getJson("/api/v1/expense/plan").andExpect(status().isOk())

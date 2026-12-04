@@ -112,6 +112,16 @@ export const DOCUMENTATION: Section[] = [
         ],
       },
       {
+        title: "Số dư hiện tại",
+        summary: "Thẻ đầu tab Tổng quan: tổng tiền đang có hôm nay, trong đó tiết kiệm bao nhiêu, ngoài tiết kiệm bao nhiêu. Không phụ thuộc tháng đang xem.",
+        howTo: [
+          "Cần có kế hoạch: mốc là \"Ngày ghi nhận\", \"Tổng tiền trong tài khoản\" và \"Tiền tiết kiệm\" trong đó.",
+          "Tổng tiền = mốc + thu − chi sau ngày ghi nhận đến hôm nay, mọi danh mục chi đều trừ. Gửi hoặc rút tiết kiệm chỉ chuyển giữa hai phần.",
+          "Khoản ghi đúng ngày ghi nhận được coi là đã nằm trong mốc.",
+          "Lệch với ngân hàng thì bấm \"Sửa mốc\", rồi \"Sửa giả định\": nhập số đang có và đổi ngày ghi nhận.",
+        ],
+      },
+      {
         title: "Tổng hợp nhiều tháng",
         summary: "Tab \"Tổng hợp\": thu, chi, tiết kiệm và tỷ lệ theo tháng; chi theo danh mục từng tháng; chi theo ngày.",
         howTo: [

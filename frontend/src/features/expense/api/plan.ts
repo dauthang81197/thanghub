@@ -101,12 +101,16 @@ export type PlanOverview = { today: PlanToday; spendable: Spendable; forecast: {
 /** Both null until a plan is saved. */
 export type PlanResponse = { plan: Plan | null; overview: PlanOverview | null };
 
+/** The money there is today: the recorded balance moved on by what was recorded after its day. */
+export type Balance = { asOf: string; since: string; recorded: string; income: string; expense: string; total: string; savings: string; free: string };
+
 /** What was found in a workbook, keyed like the plan, and the labels that were not. */
 export type PlanFound = { values: Partial<Record<Exclude<keyof Plan, "excludedCategoryIds" | "dues">, string>>; missing: string[] };
 
 const url = "/api/v1/expense/plan";
 
 export const getPlan = () => requestJson<PlanResponse>(url);
+export const getBalance = () => requestJson<{ balance: Balance | null }>(`${url}/balance`);
 export const savePlan = (plan: Plan) => requestJson<PlanResponse>(url, jsonInit("PUT", plan));
 /** Reads only; nothing is written until the plan is saved. */
 export function readPlanWorkbook(file: File) {

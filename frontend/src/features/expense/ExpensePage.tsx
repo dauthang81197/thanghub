@@ -6,6 +6,7 @@ import { Button, Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } fro
 import { createEntry, type Entry, type NewEntry, updateEntry } from "./api";
 import { ExportDialog } from "./components/backup/ExportDialog";
 import { CategoriesTab } from "./components/categories/CategoriesTab";
+import { BalanceCard } from "./components/dashboard/BalanceCard";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { EntryForm } from "./components/dashboard/EntryForm";
 import { GoalsPanel } from "./components/goals/GoalsPanel";
@@ -115,6 +116,8 @@ export function ExpensePage({
 
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được dữ liệu, hãy thử lại.</ErrorBanner>}
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
+
+      {tab === "overview" && <BalanceCard version={dataVersion + changes} onPlan={() => setTab("plan")} />}
 
       {tab === "goals" ? (
         <GoalsPanel key={dataVersion} />

@@ -62,6 +62,12 @@ class PlanController {
     /** Both null until a plan is saved. */
     record Response(PlanView plan, OverviewView overview) {}
 
+    record BalanceView(LocalDate asOf, LocalDate since, String recorded, String income, String expense, String total,
+            String savings, String free) {}
+
+    /** Null until a plan gives a recorded balance to start from. */
+    record BalanceResponse(BalanceView balance) {}
+
     private final PlanService service;
 
     PlanController(PlanService service) {
@@ -71,6 +77,14 @@ class PlanController {
     @GetMapping
     Response get() {
         return service.view().map(PlanController::response).orElseGet(() -> new Response(null, null));
+    }
+
+    @GetMapping("/balance")
+    BalanceResponse balance() {
+        return new BalanceResponse(service.balance()
+                .map(b -> new BalanceView(b.asOf(), b.since(), money(b.recorded()), money(b.income()),
+                        money(b.expense()), money(b.total()), money(b.savings()), money(b.free())))
+                .orElse(null));
     }
 
     @PutMapping
