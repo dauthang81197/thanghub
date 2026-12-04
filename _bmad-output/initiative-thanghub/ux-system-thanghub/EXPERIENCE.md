@@ -25,7 +25,7 @@ updated: 2026-12-02
 | Chi tiêu · Danh mục | Tab "Danh mục" trong Chi tiêu | Tạo, đổi tên, lưu trữ, bỏ lưu trữ danh mục |
 | Ghi hoặc sửa khoản | Nút "Thêm khoản" hoặc "Sửa" ở một dòng | Hộp thoại (máy tính) hoặc ngăn kéo dưới (điện thoại) |
 | Tài khoản | Menu cuối thanh bên (máy tính) hoặc mục cuối thanh tab (điện thoại) | Email đang đăng nhập, Đăng xuất |
-| Sách | Mục "Sách" trên thanh điều hướng | Danh sách sách cần đọc; mỗi sách tối đa một loại gõ tự do (gợi ý loại đã dùng), nhãn loại trên dòng, ô "Lọc theo loại" chỉ hiện khi đã có loại, có mục "Chưa phân loại" |
+| Sách | Mục "Sách" trên thanh điều hướng | Danh sách sách cần đọc; mỗi sách tối đa một loại gõ tự do (gợi ý loại đã dùng), nhãn loại trên dòng, ô "Lọc theo loại" chỉ hiện khi đã có loại, có mục "Chưa phân loại". Nút "Import PDF" tạo sách từ file; dòng sách có "Gắn PDF"/"Thay PDF" (thay thì hỏi lại) và "Đọc": trình đọc thay chỗ danh sách, lật trang, nhảy trang, thu phóng, phím ← →, nhớ trang |
 | Lịch | Mục "Lịch" trên thanh điều hướng | Sự kiện trong 30 ngày tới theo ngày; thêm (một lần hoặc lặp), sửa, xóa có xác nhận trong dòng |
 | Chuông "Nhắc việc" | Đầu mọi trang sau đăng nhập | Nhắc chưa xem, mỗi nhắc có "Đã xem" và "Hoãn 10 phút"; Esc hoặc bấm ra ngoài thì đóng |
 | Task | Mục "Task" trên thanh điều hướng | Bảng chín cột như database Notion, bấm ô để sửa (Enter lưu, Esc bỏ), nút "New", xóa có xác nhận; điện thoại là danh sách thẻ, bấm thẻ mở hộp sửa đủ cột. Bấm tiêu đề cột chọn (điện thoại: nút "Cột") mở hộp giá trị của cột: thêm, đổi tên, màu, lên xuống, dấu "Xong" của Status, xóa kèm chọn thay thế; mỗi thao tác lưu ngay |

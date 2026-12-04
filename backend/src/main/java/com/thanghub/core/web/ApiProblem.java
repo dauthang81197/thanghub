@@ -16,6 +16,10 @@ public final class ApiProblem {
         return of(HttpStatus.CONFLICT, field, detail);
     }
 
+    public static ErrorResponseException tooLarge(String field, String detail) {
+        return of(HttpStatus.PAYLOAD_TOO_LARGE, field, detail);
+    }
+
     public static ErrorResponseException notFound(String detail) {
         return new ErrorResponseException(HttpStatus.NOT_FOUND,
                 ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, detail), null);

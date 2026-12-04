@@ -134,7 +134,7 @@ Hướng phụ thuộc: các module nghiệp vụ chỉ phụ thuộc `core`, kh
 ## Structural seed and operations
 
 **Môi trường:** `local` (docker compose: app + PostgreSQL) và `prod` (k3s). Không có staging, chạy kiểm thử trong CI.
-**Vận hành:** backup `pg_dump` hằng ngày, giữ 14 ngày; health check qua Actuator; chi phí là một server Linux, cộng Claude API tính phí theo lượt cho chat ghi chi tiêu ([ADR](../../../docs/decisions/adr-ai-ghi-chi-tieu-qua-claude.md)).
+**Vận hành:** backup `pg_dump` hằng ngày, giữ 14 ngày (không gồm file PDF của sách, nằm trên R2: [ADR](../../../docs/decisions/adr-file-sach-tren-r2.md)); health check qua Actuator; chi phí là một server Linux, cộng Claude API tính phí theo lượt cho chat ghi chi tiêu ([ADR](../../../docs/decisions/adr-ai-ghi-chi-tieu-qua-claude.md)).
 **Cấu trúc thư mục (monorepo):**
 
 ```
@@ -164,7 +164,7 @@ erDiagram
 | E01 Nền tảng, SSO, CI/CD | `core`, `deploy/`, `.github/` | AD-2, AD-3, AD-6, AD-7 |
 | E02 Chi tiêu | module `expense` | AD-1, AD-3, quy ước tiền và thời gian |
 | E03 Task kiểu Notion | module `task` | AD-1, AD-3, AD-5 |
-| E04 Sách | module `book` | AD-1, AD-3 |
+| E04 Sách | module `book`; file PDF trên Cloudflare R2 ([ADR](../../../docs/decisions/adr-file-sach-tren-r2.md)) | AD-1, AD-3 |
 | E05 Lịch và nhắc việc | module `calendar` + `core/reminder` | AD-4, AD-5 |
 
 ## Explicitly deferred decisions

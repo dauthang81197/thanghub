@@ -1,3 +1,19 @@
+.book-import { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; }
+.book-import .err { margin: 0; }
+.book-file { color: var(--ink-muted); font-size: 12px; overflow-wrap: anywhere; }
+.book-replace { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reader { min-width: 0; }
+.reader-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.reader-title { min-width: 0; margin: 0; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px 0; background: var(--canvas); }
+.reader-bar button { min-width: 44px; }
+.reader-page { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
+.reader-page .field { width: 76px; margin: 0; }
+.reader-note { margin: 0 0 8px; color: var(--ink-muted); font-size: 13px; text-align: center; }
+.reader-scroll { overflow-x: auto; }
+/* A zoomed page scrolls from its left edge; a smaller one sits in the middle. */
+.reader-sheet { width: max-content; margin: 0 auto; }
+.reader-sheet canvas { display: block; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); }
 .booklist { list-style: none; margin: 0; padding: 0; }
 .bookrow { display: grid; grid-template-columns: 1fr 140px auto; gap: 12px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
 .bookrow:last-child { border-bottom: 0; }
@@ -13,4 +29,8 @@
   .bookrow { grid-template-columns: 1fr; }
   .bookrow .acts { flex-wrap: wrap; }
   .book-filters .field { max-width: none; }
+  .reader-bar { gap: 4px; flex-wrap: nowrap; }
+  .reader-bar button { min-height: 44px; padding-inline: 4px; }
+  .reader-page { gap: 4px; }
+  .reader-page .field { width: 56px; }
 }

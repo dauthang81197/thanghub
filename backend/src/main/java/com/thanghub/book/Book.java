@@ -30,6 +30,19 @@ public class Book {
     @Column(length = 50)
     private String category;
 
+    /** Where the PDF is in the file store; null (with name and size) when the book has none. */
+    @Column(name = "file_key", length = 200)
+    private String fileKey;
+
+    @Column(name = "file_name", length = 255)
+    private String fileName;
+
+    @Column(name = "file_size")
+    private Long fileSize;
+
+    @Column(name = "last_page")
+    private Integer lastPage;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -53,6 +66,18 @@ public class Book {
         this.category = category;
     }
 
+    /** A new file starts again from the first page. */
+    void attach(String key, String name, long size) {
+        this.fileKey = key;
+        this.fileName = name;
+        this.fileSize = size;
+        this.lastPage = null;
+    }
+
+    String getFileKey() { return fileKey; }
+    String getFileName() { return fileName; }
+    Long getFileSize() { return fileSize; }
+    Integer getLastPage() { return lastPage; }
     UUID getId() { return id; }
     String getTitle() { return title; }
     String getAuthor() { return author; }

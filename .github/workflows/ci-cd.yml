@@ -92,6 +92,10 @@ jobs:
           ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           test -n "$APP_URL" || { echo "Set repository variable APP_URL"; exit 1; }
           K="ssh target kubectl"
@@ -107,6 +111,10 @@ jobs:
             --from-literal=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
             --from-literal=ALLOWED_EMAIL="$ALLOWED_EMAIL" \
             --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+            --from-literal=R2_ENDPOINT="$R2_ENDPOINT" \
+            --from-literal=R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" \
+            --from-literal=R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+            --from-literal=R2_BUCKET="$R2_BUCKET" \
             --from-literal=ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-claude-sonnet-5-5}" \
             --dry-run=client -o yaml | $K -n thanghub apply -f -
 

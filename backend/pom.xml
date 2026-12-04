@@ -19,6 +19,7 @@
     <java.version>21</java.version>
     <archunit.version>1.4.1</archunit.version>
     <anthropic.version>3.8.0</anthropic.version>
+    <awssdk.version>2.54.1</awssdk.version>
   </properties>
 
   <dependencies>
@@ -58,6 +59,31 @@
       <groupId>com.anthropic</groupId>
       <artifactId>anthropic-java</artifactId>
       <version>${anthropic.version}</version>
+    </dependency>
+    <!-- Book files live on Cloudflare R2, which speaks the S3 API. The small JDK HTTP client is enough. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+      <version>${awssdk.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>netty-nio-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache5-client</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>url-connection-client</artifactId>
+      <version>${awssdk.version}</version>
     </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>

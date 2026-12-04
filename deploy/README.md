@@ -10,17 +10,31 @@ Secrets (Settings → Secrets and variables → Actions): `DOCKERHUB_USERNAME`, 
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAIL`, `ANTHROPIC_API_KEY` (optional: without
 it the expense chat answers "not configured"). Optional variable `ANTHROPIC_MODEL` (default
 `claude-sonnet-5-5`) picks another model.
+Optional secrets for book PDFs: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+`R2_BUCKET` (see below; with any of them missing, the PDF calls answer 503).
 Variable: `APP_URL` (e.g. `https://hub.example.com`, no trailing slash).
 
 Nothing secret lives in this repository (it is public).
 
 ## One-time server step
 
-The expense chat uploads photos: if the proxy in front limits request bodies, allow at least 6 MB.
+Book PDFs are uploaded through the app: if the proxy in front limits request bodies, allow at least
+52 MB (the expense chat alone needs 6 MB).
 
 HTTPS is terminated by nginx-proxy-manager (ports 80/443 are taken): add a Proxy Host for your
 domain → `http://127.0.0.1:30180`, enable SSL, tick *Websockets support* off, *Force SSL* on.
 The Google OAuth client must list `<APP_URL>/login/oauth2/code/google` as an authorized redirect URI.
+
+## Book PDFs on Cloudflare R2
+
+1. In Cloudflare → R2, create a bucket. Leave public access off.
+2. Create an R2 API token with *Object Read & Write*, limited to that bucket.
+3. Set `R2_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`, without the bucket name),
+   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` in `.env` locally, and as GitHub
+   secrets for the server.
+
+The database backup does **not** contain the PDF files. A file that was deleted or replaced in the
+app is gone, and restoring an old dump can bring back books that point at files no longer there.
 
 ## Restore a backup
 

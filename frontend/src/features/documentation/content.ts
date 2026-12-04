@@ -199,7 +199,7 @@ export const DOCUMENTATION: Section[] = [
     id: "sach",
     title: "Sách cần đọc",
     status: "done",
-    intro: "Danh sách sách muốn đọc, đang đọc và đã đọc, mỗi sách có loại và một ô ghi chú.",
+    intro: "Danh sách sách muốn đọc, đang đọc và đã đọc, mỗi sách có loại, một ô ghi chú và có thể kèm file PDF để đọc ngay trong app.",
     features: [
       {
         title: "Thêm sách",
@@ -209,6 +209,26 @@ export const DOCUMENTATION: Section[] = [
           "Nhập tên; chọn Muốn đọc, Đang đọc hoặc Đã đọc (mặc định là Muốn đọc). Hai sách cùng tên vẫn được lưu.",
         ],
         story: "3.1",
+      },
+      {
+        title: "Import và gắn file PDF",
+        summary: "Đưa sách PDF vào thư viện, tối đa 50 MB mỗi file.",
+        howTo: [
+          "Mở mục \"Sách\", bấm \"Import PDF\" và chọn file: một cuốn mới được tạo ở trạng thái Muốn đọc, tên lấy theo tên file (sửa được).",
+          "Sách đã có thì bấm \"Gắn PDF\". \"Thay PDF\" hỏi lại trước, vì file cũ không khôi phục được; trang đang đọc quay về 1.",
+          "Xóa sách thì file PDF cũng bị xóa. Bản sao lưu hằng ngày không gồm file PDF.",
+          "Cần cấu hình Cloudflare R2 trên máy chủ; chưa có thì app báo chưa cấu hình nơi lưu file.",
+        ],
+      },
+      {
+        title: "Đọc sách trong app",
+        summary: "Mở PDF ngay trong ThangHub trên máy tính và điện thoại, nhớ trang đang đọc.",
+        howTo: [
+          "Bấm \"Đọc\" ở dòng sách có PDF; bấm \"‹ Danh sách\" để quay lại.",
+          "Lật bằng nút ‹ › hoặc phím mũi tên, hoặc gõ số trang rồi Enter. Dùng − và + để thu phóng, bấm số phần trăm để về vừa bề ngang.",
+          "Lần sau mở lại đúng trang đã dừng, kể cả trên thiết bị khác.",
+          "Chưa tìm chữ, bôi đậm hay copy chữ trong sách; PDF có mật khẩu chưa mở được.",
+        ],
       },
       {
         title: "Đổi trạng thái và ghi chú",
