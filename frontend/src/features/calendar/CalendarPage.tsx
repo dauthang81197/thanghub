@@ -105,6 +105,7 @@ export function CalendarPage({
     setSaved(null);
     setGone(false);
     void reloadEvents();
+    void tasks.reload();
   });
 
   /** Shows the grid again and says what the person should know about what they just saved. */

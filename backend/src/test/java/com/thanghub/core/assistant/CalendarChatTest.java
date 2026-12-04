@@ -100,7 +100,7 @@ class CalendarChatTest {
                 .doesNotContain("sẽ không nhắc");
         assertThat(count("cal_event")).isZero();
         assertThat(count("core_reminder")).isZero();
-        assertThat(CLAUDE.sent.get(0)).contains("Bây giờ (giờ Việt Nam)", "task chưa hỗ trợ", "ai.calendar_events",
+        assertThat(CLAUDE.sent.get(0)).contains("Bây giờ (giờ Việt Nam)", "Việc phải làm không xin nhắc", "ai.calendar_events",
                 "ai.reminders", "amount là tiền VND");
 
         assertThat(confirm(card).row().getStatus()).isEqualTo("done");
@@ -124,8 +124,8 @@ class CalendarChatTest {
         assertThat(CLAUDE.sent.get(2)).contains("Thiếu time");
 
         CLAUDE.reset();
-        CLAUDE.says("Task chưa hỗ trợ, đặt vào lịch nhé?");
-        assertThat(send("mai nộp báo cáo").row().getStatus()).isEqualTo("none");
+        CLAUDE.says("Bạn cần mấy giờ?");
+        assertThat(send("họp mai").row().getStatus()).isEqualTo("none");
     }
 
     @Test

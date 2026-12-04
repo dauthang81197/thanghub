@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsPhone } from "../../shared/hooks/useIsPhone";
+import { useOnBump } from "../../shared/hooks/useOnBump";
 import { Button, Dialog, EmptyState, ErrorBanner, PageHeader, Skeleton } from "../../shared/ui";
 import { ColumnDialog } from "./components/ColumnDialog";
 import { TaskCards } from "./components/TaskCards";
@@ -8,8 +9,11 @@ import { TaskTable } from "./components/TaskTable";
 import { useTasks } from "./useTasks";
 import "./tasks.css";
 
-/** `openId` is a task to show straight away, as asked for from elsewhere in the app. */
-export function TasksPage({ openId }: { openId?: string } = {}) {
+/**
+ * `openId` is a task to show straight away, as asked for from elsewhere in the app. `dataVersion` goes up when
+ * data was changed from outside the page.
+ */
+export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVersion?: number } = {}) {
   const actions = useTasks();
   const { tasks, options, loadError, notice, reload } = actions;
   const phone = useIsPhone();
@@ -17,6 +21,8 @@ export function TasksPage({ openId }: { openId?: string } = {}) {
   const [open, setOpen] = useState<string>();
   const opened = tasks?.find((t) => t.id === open);
   const asked = useRef(openId);
+  // The task and the view being looked at stay.
+  useOnBump(dataVersion, () => void reload());
 
   useEffect(() => {
     const id = asked.current;

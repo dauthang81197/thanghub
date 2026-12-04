@@ -361,3 +361,18 @@ describe("a task asked for from elsewhere", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+describe("TasksPage after a change made elsewhere", () => {
+  it("loads again and keeps the task that is open", async () => {
+    const backend = fakeTasks([task("t1", "Báo cáo")]);
+    phone();
+    const { rerender } = render(<TasksPage openId="t1" dataVersion={0} />);
+    await screen.findByRole("dialog", { name: "Sửa task" });
+
+    backend.current().push(task("t2", "Việc mới từ chat"));
+    rerender(<TasksPage openId="t1" dataVersion={1} />);
+
+    expect(await screen.findByText("Việc mới từ chat")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Sửa task" })).toBeInTheDocument();
+  });
+});

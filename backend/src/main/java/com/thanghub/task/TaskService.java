@@ -68,6 +68,15 @@ class TaskService {
         return all;
     }
 
+    /** One task with every cell, kept from other writes until the running transaction ends. */
+    @Transactional
+    TaskItem get(UUID id) {
+        TaskItem task = require(id);
+        task.tags.size(); // load while the row is held
+        task.values = values.read(id).getOrDefault(id, Map.of());
+        return task;
+    }
+
     /** A task with the status that stands first; empty, or already carrying the title and due of {@code body}. */
     @Transactional
     TaskItem create(JsonNode body) {

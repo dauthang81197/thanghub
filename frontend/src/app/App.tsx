@@ -41,7 +41,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       case "documentation":
         return <DocumentationPage />;
       case "tasks":
-        return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} />;
+        return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} />;
       case "books":
         return <BooksPage />;
       case "calendar":

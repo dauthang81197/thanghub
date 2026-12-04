@@ -46,9 +46,7 @@ class CalendarAssistant implements AssistantModule {
         return """
                 Lịch (mọi ngày giờ là giờ Việt Nam):
                 - Cuộc hẹn rõ ràng ("thứ 6 9h họp nhóm") và câu có chữ "nhắc" kèm giờ ("nhắc tôi 8h mai nộp báo cáo")
-                  là sự kiện lịch có nhắc.
-                - Câu chỉ là việc phải làm, không xin nhắc ("mai nộp báo cáo"): nói task chưa hỗ trợ và hỏi có muốn
-                  đặt vào lịch không, chưa gọi công cụ ghi.
+                  là sự kiện lịch có nhắc. Việc phải làm không xin nhắc là task, không phải sự kiện.
                 - Thiếu giờ thì hỏi giờ.
                 - Mức nhắc chỉ có 0 (đúng giờ), 10, 30, 60 phút và 1440 phút (1 ngày). Người dùng muốn mức khác thì nói
                   các mức đang có, đừng tự chọn.

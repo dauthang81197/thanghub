@@ -127,8 +127,8 @@ export const DOCUMENTATION: Section[] = [
           "Thêm, sửa, xóa hiện thành thẻ xem trước (giá trị cũ và mới). Chưa có gì đổi cho tới khi bấm \"Xác nhận\"; nhiều thay đổi trong một tin xác nhận một lần. Dữ liệu đã đổi từ lúc xem trước thì thẻ báo lại và không ghi.",
           "Làm được: khoản thu chi, danh mục (tạo, đổi tên, lưu trữ), ngân sách, mục tiêu thu nhập, mục tiêu tiết kiệm và tiền đã dành. Mỗi bill thành một khoản theo tổng thanh toán.",
           "Hỏi và phân tích thì trả lời ngay. Câu khó dùng SQL chỉ đọc qua tài khoản database riêng (cần DB_RO_PASSWORD trên máy chủ).",
-          "Trợ lý nhớ 10 lượt gần nhất. Lịch và nhắc việc xem ở mục Lịch; task và sách chưa hỗ trợ qua chat.",
-          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu, lịch trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
+          "Trợ lý nhớ 10 lượt gần nhất. Task xem ở mục Task, lịch và nhắc việc ở mục Lịch; sách chưa hỗ trợ qua chat.",
+          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu, task, lịch trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
           "Cần ANTHROPIC_API_KEY trên máy chủ; thiếu thì chat báo chưa cấu hình, phần còn lại của app vẫn chạy.",
         ],
       },
@@ -300,7 +300,7 @@ export const DOCUMENTATION: Section[] = [
           "Bấm nút chat tròn. Nhắn ví dụ \"thứ 6 9h họp nhóm, nhắc trước 30 phút\", \"dời họp mai sang 10h\", \"tuần sau có gì\", \"hoãn nhắc uống thuốc\".",
           "Mọi thay đổi, kể cả đánh dấu đã xem và hoãn 10 phút, chờ bấm \"Xác nhận\". Sự kiện lặp chỉ sửa, xóa được cả chuỗi.",
           "Nhắc mới luôn là một sự kiện lịch. Mức nhắc: đúng giờ, trước 10, 30, 60 phút hoặc 1 ngày. Thiếu giờ thì trợ lý hỏi lại.",
-          "Câu có chữ \"nhắc\" và giờ thì vào lịch; việc phải làm không xin nhắc (\"mai nộp báo cáo\") thì trợ lý hỏi có đặt vào lịch không, vì task chưa làm được qua chat.",
+          "Câu có chữ \"nhắc\" và giờ thì vào lịch; việc phải làm không xin nhắc (\"mai nộp báo cáo\") thành task.",
         ],
       },
       {
@@ -386,6 +386,17 @@ export const DOCUMENTATION: Section[] = [
     status: "done",
     intro: "Một bảng việc cần làm với các cột như database của Notion. Trên điện thoại là danh sách thẻ.",
     features: [
+      {
+        title: "Task qua chat",
+        summary: "Nhắn cho trợ lý để thêm, sửa, xóa, tìm và phân tích task.",
+        howTo: [
+          "Bấm nút chat tròn. Nhắn ví dụ \"mai nộp báo cáo, ưu tiên cao\", \"báo cáo xong rồi\", \"dời hạn sang thứ 6\", \"task nào quá hạn\", \"xóa task báo cáo\".",
+          "Mọi thay đổi chờ bấm \"Xác nhận\"; sửa nhiều task trong một tin xác nhận một lần, tối đa 30.",
+          "Tag và loại task chưa có được tạo khi xác nhận, thẻ ghi \"(mới)\". Trạng thái, ưu tiên, effort và giá trị cột riêng chỉ chọn cái đang có. Cột và giá trị vẫn quản lý ở mục Task.",
+          "Task không làm chuông reo: muốn được nhắc thì nói \"nhắc\" kèm giờ để tạo sự kiện lịch.",
+          "App không lưu ngày hoàn thành, nên hỏi \"tuần này xong mấy việc\" được đếm theo hạn.",
+        ],
+      },
       {
         title: "Ghi và sửa task",
         summary: "Bảng gồm Task name, Status, Tags, Start date, Due date, Priority, Task type, Description và Effort level.",
