@@ -146,6 +146,7 @@ export const DOCUMENTATION: Section[] = [
         summary: "Nhắn một câu hoặc chụp bill: trợ lý AI (Claude) thêm, sửa, xóa, tra cứu và phân tích chi tiêu. Mọi thay đổi chờ bạn xác nhận.",
         howTo: [
           "Ở bất kỳ màn nào, bấm nút chat tròn ở góc. Nhắn ví dụ \"ăn phở 45k\", \"sửa khoản phở hôm qua thành 50k\", \"đặt ngân sách ăn uống 3tr\", \"tháng này ăn uống hết bao nhiêu\", hoặc bấm \"Chụp bill\" / \"Chọn ảnh\".",
+          "Bấm Enter là gửi (Shift+Enter xuống dòng), ô nhập xóa ngay. Gửi lỗi thì nội dung và ảnh quay lại ô nhập để gửi lại.",
           "Thêm, sửa, xóa hiện thành thẻ xem trước (giá trị cũ và mới). Chưa có gì đổi cho tới khi bấm \"Xác nhận\"; nhiều thay đổi trong một tin xác nhận một lần. Dữ liệu đã đổi từ lúc xem trước thì thẻ báo lại và không ghi.",
           "Làm được: khoản thu chi, danh mục (tạo, đổi tên, lưu trữ), ngân sách, mục tiêu thu nhập, mục tiêu tiết kiệm và tiền đã dành. Mỗi bill thành một khoản theo tổng thanh toán.",
           "Hỏi và phân tích thì trả lời ngay. Câu khó dùng SQL chỉ đọc qua tài khoản database riêng (cần DB_RO_PASSWORD trên máy chủ).",

@@ -11,8 +11,9 @@ export type Pending = { text: string; picture: Picture | null };
 export const dataUrl = (p: Picture) => `data:${p.type};base64,${p.data}`;
 
 /**
- * What is being typed and the picture attached. A failed message stays here, with the same id, so sending it
- * again cannot record it twice if the first try did reach the server.
+ * What is being typed and the picture attached. Both leave the composer as soon as they are sent. A failed
+ * message comes back, with the same id, so sending it again cannot record it twice if the first try did reach
+ * the server.
  */
 export function Composer({
   onPending,
@@ -65,13 +66,15 @@ export function Composer({
     id.current ??= crypto.randomUUID();
     const message = { id: id.current, text: text.trim(), picture };
     onPending(message);
+    setText("");
+    setPicture(null);
     try {
       const sent = await sendMessage(message);
       id.current = null;
-      setText("");
-      setPicture(null);
       onSent(sent);
     } catch (err) {
+      setText(text);
+      setPicture(picture);
       setError(errorMessage(err, "Không gửi được, hãy thử lại."));
       onFailed();
     } finally {

@@ -133,6 +133,7 @@ describe("assistant chat", () => {
     await type("ăn phở 45k{Enter}{Enter}");
 
     expect(within(chat).getByText("Đang đọc…")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Tin nhắn" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Gửi" })).toBeDisabled();
     expect(api.calls("POST", "/assistant")).toHaveLength(1);
     answer(json(message(), 201));
