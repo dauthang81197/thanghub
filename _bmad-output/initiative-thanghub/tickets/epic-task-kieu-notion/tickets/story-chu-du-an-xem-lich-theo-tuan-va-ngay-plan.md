@@ -3,7 +3,7 @@ title: 'Chủ dự án xem lịch theo tuần và ngày'
 type: feature
 ticket: '7'
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: '90042ff7a13dc25fac1f14a304dc3c5d6db37115'
 route: full
 route_source: auto
