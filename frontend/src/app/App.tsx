@@ -29,7 +29,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
   const [version, setVersion] = useState(0);
 
   return (
-    <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell />}>
+    <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
       {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
       {page(section)}
       <ChatBubble onChanged={() => setVersion((v) => v + 1)} />
@@ -45,7 +45,9 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       case "books":
         return <BooksPage />;
       case "calendar":
-        return <CalendarPage tasks={calendarTasks} onOpenTask={(id) => navigate("tasks", `?task=${encodeURIComponent(id)}`)} />;
+        return (
+          <CalendarPage tasks={calendarTasks} onOpenTask={(id) => navigate("tasks", `?task=${encodeURIComponent(id)}`)} dataVersion={version} />
+        );
       case "account":
         return (
           <AccountPage

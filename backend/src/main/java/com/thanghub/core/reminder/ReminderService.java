@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The one place reminders are made, cancelled and delivered; other modules go through it (AD-5). */
@@ -63,9 +64,19 @@ public class ReminderService {
         return reminders.retitleNeverShown(sourceType, sourceId, title) > 0;
     }
 
+    /**
+     * Makes the scan wait until the caller's transaction ends. For a source about to lock its own row, which the
+     * scan's listeners would otherwise find locked and pass over. Take it before locking that row.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void holdDelivery() {
+        reminders.holdDelivery();
+    }
+
     /** Shows everything that has come due. Safe to run twice or from two places at once. */
     @Transactional
     public int deliverDue() {
+        reminders.joinDelivery();
         Instant now = Instant.now(clock);
         List<Reminder> due = reminders.lockDue(now);
         for (Reminder reminder : due) {
@@ -82,6 +93,12 @@ public class ReminderService {
 
     List<Reminder> showing() {
         return reminders.findByDeliveredAtIsNotNullAndSeenAtIsNullOrderByDueAtDesc();
+    }
+
+    /** A reminder that is showing now, held until the transaction ends. */
+    @Transactional
+    Reminder showingOne(UUID id) {
+        return requireShowing(id);
     }
 
     @Transactional

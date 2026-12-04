@@ -100,8 +100,8 @@ export const DOCUMENTATION: Section[] = [
           "Thêm, sửa, xóa hiện thành thẻ xem trước (giá trị cũ và mới). Chưa có gì đổi cho tới khi bấm \"Xác nhận\"; nhiều thay đổi trong một tin xác nhận một lần. Dữ liệu đã đổi từ lúc xem trước thì thẻ báo lại và không ghi.",
           "Làm được: khoản thu chi, danh mục (tạo, đổi tên, lưu trữ), ngân sách, mục tiêu thu nhập, mục tiêu tiết kiệm và tiền đã dành. Mỗi bill thành một khoản theo tổng thanh toán.",
           "Hỏi và phân tích thì trả lời ngay. Câu khó dùng SQL chỉ đọc qua tài khoản database riêng (cần DB_RO_PASSWORD trên máy chủ).",
-          "Trợ lý nhớ 10 lượt gần nhất. Task, lịch và sách chưa hỗ trợ qua chat.",
-          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
+          "Trợ lý nhớ 10 lượt gần nhất. Lịch và nhắc việc xem ở mục Lịch; task và sách chưa hỗ trợ qua chat.",
+          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu, lịch trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
           "Cần ANTHROPIC_API_KEY trên máy chủ; thiếu thì chat báo chưa cấu hình, phần còn lại của app vẫn chạy.",
         ],
       },
@@ -266,6 +266,16 @@ export const DOCUMENTATION: Section[] = [
     status: "done",
     intro: "Xem sự kiện và task trên lịch tháng theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
+      {
+        title: "Lịch và nhắc việc qua chat",
+        summary: "Nhắn cho trợ lý để thêm, sửa, xóa, tìm sự kiện và xử lý nhắc đang hiện.",
+        howTo: [
+          "Bấm nút chat tròn. Nhắn ví dụ \"thứ 6 9h họp nhóm, nhắc trước 30 phút\", \"dời họp mai sang 10h\", \"tuần sau có gì\", \"hoãn nhắc uống thuốc\".",
+          "Mọi thay đổi, kể cả đánh dấu đã xem và hoãn 10 phút, chờ bấm \"Xác nhận\". Sự kiện lặp chỉ sửa, xóa được cả chuỗi.",
+          "Nhắc mới luôn là một sự kiện lịch. Mức nhắc: đúng giờ, trước 10, 30, 60 phút hoặc 1 ngày. Thiếu giờ thì trợ lý hỏi lại.",
+          "Câu có chữ \"nhắc\" và giờ thì vào lịch; việc phải làm không xin nhắc (\"mai nộp báo cáo\") thì trợ lý hỏi có đặt vào lịch không, vì task chưa làm được qua chat.",
+        ],
+      },
       {
         title: "Lịch tháng",
         summary: "Lưới tháng như Google Calendar, tuần bắt đầu thứ Hai, gồm cả sự kiện và task.",

@@ -147,3 +147,14 @@ describe("ReminderBell", () => {
     expect(screen.queryByRole("region", { name: "Danh sách nhắc" })).not.toBeInTheDocument();
   });
 });
+
+describe("ReminderBell after a change elsewhere", () => {
+  it("asks again at once", async () => {
+    const state = fakeReminders([reminder("r1", "Uống thuốc")]);
+    const bell = render(<ReminderBell dataVersion={0} />);
+    expect(await screen.findByText("1")).toBeInTheDocument();
+    state.items = [];
+    bell.rerender(<ReminderBell dataVersion={1} />);
+    await waitFor(() => expect(screen.queryByText("1")).not.toBeInTheDocument());
+  });
+});

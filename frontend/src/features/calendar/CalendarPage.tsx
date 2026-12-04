@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isGone } from "../../shared/api";
 import { useIsPhone } from "../../shared/hooks/useIsPhone";
+import { useOnBump } from "../../shared/hooks/useOnBump";
 import { useResource } from "../../shared/hooks/useResource";
 import { Button, Card, Dialog, ErrorBanner, PageHeader, SegmentedControl, Skeleton } from "../../shared/ui";
 import { type CalendarEvent, createEvent, type EventInput, listEvents, updateEvent } from "./api";
@@ -30,7 +31,16 @@ type Open =
 
 const TASK_LISTS = { today: "Task đến hạn hôm nay", overdue: "Task quá hạn" };
 
-export function CalendarPage({ tasks: source, onOpenTask }: { tasks: TaskSource; onOpenTask: (id: string) => void }) {
+export function CalendarPage({
+  tasks: source,
+  onOpenTask,
+  dataVersion = 0,
+}: {
+  tasks: TaskSource;
+  onOpenTask: (id: string) => void;
+  /** Goes up when data was changed from outside the page. */
+  dataVersion?: number;
+}) {
   const today = todayInVietnam();
   const phone = useIsPhone();
   const [view, setView] = useState(() => remembered(today));
@@ -90,6 +100,12 @@ export function CalendarPage({ tasks: source, onOpenTask }: { tasks: TaskSource;
   }
 
   const reloadEvents = () => Promise.all([range.reload(), now.reload()]);
+  useOnBump(dataVersion, () => {
+    // What was said about the last save may no longer be true. The view and day looked at stay.
+    setSaved(null);
+    setGone(false);
+    void reloadEvents();
+  });
 
   /** Shows the grid again and says what the person should know about what they just saved. */
   async function afterSave(event: CalendarEvent, replanned = true) {

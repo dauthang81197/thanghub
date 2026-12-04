@@ -719,3 +719,20 @@ describe("week and day views", () => {
     expect(performance.now() - began).toBeLessThan(3000);
   }, 20000);
 });
+
+describe("calendar data changed from outside the page", () => {
+  it("is loaded again without leaving the month being viewed", async () => {
+    const api = fakeEvents();
+    const { source } = fakeTasks();
+    const page = render(<CalendarPage tasks={source} onOpenTask={() => {}} dataVersion={0} />);
+    await grid();
+    await userEvent.click(screen.getByRole("button", { name: "Tháng sau" }));
+    await waitFor(() => expect(api.asked.some((url) => url.includes("to=2027-01"))).toBe(true));
+    const before = api.asked.length;
+    const heading = screen.getByRole("heading", { level: 2 }).textContent;
+
+    page.rerender(<CalendarPage tasks={source} onOpenTask={() => {}} dataVersion={1} />);
+    await waitFor(() => expect(api.asked.slice(before).some((url) => url.includes("to=2027-01"))).toBe(true));
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(heading!);
+  });
+});

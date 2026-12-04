@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { useOnBump } from "../../shared/hooks/useOnBump";
 import { BellIcon, Button, Card, FormError } from "../../shared/ui";
 import { ReminderList } from "./ReminderList";
 import { useReminders } from "./useReminders";
 import "./reminders.css";
 
-export function ReminderBell() {
-  const { items, error, loadFailed, act, clearError } = useReminders();
+export function ReminderBell({ dataVersion = 0 }: { /** Goes up when reminders may have changed elsewhere. */ dataVersion?: number }) {
+  const { items, error, loadFailed, act, clearError, reload } = useReminders();
+  useOnBump(dataVersion, () => void reload());
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 

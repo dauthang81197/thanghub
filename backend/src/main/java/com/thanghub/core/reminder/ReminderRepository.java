@@ -41,4 +41,12 @@ interface ReminderRepository extends JpaRepository<Reminder, UUID> {
     @Modifying
     @Query("delete from Reminder r where r.sourceType = :sourceType and r.sourceId = :sourceId and r.firstDeliveredAt is null")
     int deleteNeverShown(String sourceType, UUID sourceId);
+
+    /** Held by every scan until it commits; scans share it, so they still run side by side. */
+    @Query(value = "select count(*) from (select pg_advisory_xact_lock_shared(727100)) held", nativeQuery = true)
+    long joinDelivery();
+
+    /** Held by whoever must not overlap a scan, until its transaction ends. */
+    @Query(value = "select count(*) from (select pg_advisory_xact_lock(727100)) held", nativeQuery = true)
+    long holdDelivery();
 }

@@ -88,6 +88,19 @@ class CalendarService {
         events.delete(event);
     }
 
+    /** One event or series, held until the transaction ends so what is previewed is what gets changed. */
+    @Transactional
+    CalendarEvent get(UUID id) {
+        return locked(id);
+    }
+
+    /** Every event and series, by first date. */
+    List<CalendarEvent> all() {
+        return events.findAll().stream()
+                .sorted(Comparator.comparing(CalendarEvent::getStartsAt).thenComparing(CalendarEvent::getTitle))
+                .toList();
+    }
+
     /** What happens from now to 30 days ahead, soonest first. */
     List<Occurrence> upcoming() {
         Instant now = Instant.now(clock);
@@ -137,7 +150,9 @@ class CalendarService {
                 reminders.schedule(REMINDER_SOURCE, event.getId(), event.getTitle(), at, at.minus(lead)));
     }
 
+    /** The scan is held off first, or it would skip a row held here and a rolled-back hold would end the series. */
     private CalendarEvent locked(UUID id) {
+        reminders.holdDelivery();
         return events.findForUpdate(id).orElseThrow(() -> ApiProblem.notFound("Sự kiện này không còn nữa"));
     }
 

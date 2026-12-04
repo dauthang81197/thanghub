@@ -44,7 +44,13 @@ class ExpenseAssistant implements AssistantModule {
     public String context() {
         String names = categories.list().stream().filter(c -> !c.isArchived()).map(Category::getName)
                 .collect(Collectors.joining("; "));
-        return "Danh mục đang dùng: " + (names.isEmpty() ? "(chưa có)" : names)
+        return """
+                Chi tiêu:
+                - amount là tiền VND viết bằng chữ số, không dấu phân cách: "45k" là "45000", "1tr2" là "1200000".
+                  Không đoán số tiền; tiền không phải VND thì không ghi.
+                - Một hóa đơn là đúng một khoản chi: số tiền là tổng phải thanh toán, ngày là ngày trên hóa đơn, ghi chú
+                  là tên quán hoặc cửa hàng.
+                """ + "- Danh mục đang dùng: " + (names.isEmpty() ? "(chưa có)" : names)
                 + ". Ghi khoản thì dùng đúng tên có sẵn nếu hợp, không thì đặt tên mới ngắn gọn.";
     }
 

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { isGone } from "../../shared/api";
+import { useOnBump } from "../../shared/hooks/useOnBump";
 import { money } from "../../shared/lib/format";
 import { Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
 import { createEntry, type Entry, type NewEntry, updateEntry } from "./api";
@@ -45,12 +46,7 @@ export function ExpensePage({
   const [dialog, setDialog] = useState<DialogState>(null);
   const add = () => setDialog({ mode: "create" });
 
-  const seenVersion = useRef(dataVersion);
-  useEffect(() => {
-    if (seenVersion.current === dataVersion) return;
-    seenVersion.current = dataVersion;
-    void reload(); // the month shown stays
-  }, [dataVersion, reload]);
+  useOnBump(dataVersion, () => void reload()); // the month shown stays
 
   // `n` opens the add-entry dialog unless the person is typing somewhere.
   useEffect(() => {

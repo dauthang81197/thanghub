@@ -49,5 +49,5 @@ export function useReminders() {
     await reload();
   }
 
-  return { items, error, loadFailed, act, clearError: () => setError(null) };
+  return { items, error, loadFailed, act, reload, clearError: () => setError(null) };
 }
