@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isGone } from "../../shared/api";
 import { money } from "../../shared/lib/format";
 import { Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
@@ -26,7 +26,14 @@ export function ExpensePage({
   tab: controlledTab,
   onTab,
   onAlerts,
-}: { tab?: ExpenseTab; onTab?: (tab: ExpenseTab) => void; onAlerts?: (count: number) => void } = {}) {
+  dataVersion = 0,
+}: {
+  tab?: ExpenseTab;
+  onTab?: (tab: ExpenseTab) => void;
+  onAlerts?: (count: number) => void;
+  /** Goes up when data was changed from outside the page. */
+  dataVersion?: number;
+} = {}) {
   const [innerTab, setInnerTab] = useState<ExpenseTab>("overview");
   const tab = controlledTab ?? innerTab;
   const setTab = onTab ?? setInnerTab;
@@ -37,6 +44,13 @@ export function ExpensePage({
   const [toast, setToast] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
   const add = () => setDialog({ mode: "create" });
+
+  const seenVersion = useRef(dataVersion);
+  useEffect(() => {
+    if (seenVersion.current === dataVersion) return;
+    seenVersion.current = dataVersion;
+    void reload(); // the month shown stays
+  }, [dataVersion, reload]);
 
   // `n` opens the add-entry dialog unless the person is typing somewhere.
   useEffect(() => {
@@ -86,7 +100,7 @@ export function ExpensePage({
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
 
       {tab === "goals" ? (
-        <GoalsPanel />
+        <GoalsPanel key={dataVersion} />
       ) : tab === "categories" ? (
         // The summary arrives with the categories: without it an empty list means "not loaded".
         <CategoriesTab categories={categories} loaded={summary !== null} loadError={loadError} onChanged={reload} />

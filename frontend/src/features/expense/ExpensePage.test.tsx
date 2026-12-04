@@ -763,3 +763,22 @@ describe("budgets and alerts", () => {
   });
 });
 
+
+describe("data changed from outside the page", () => {
+  it("is loaded again without leaving the month being viewed", async () => {
+    const mock = vi.fn(async (url: string) => {
+      const parsed = new URL(url, "http://localhost");
+      const month = parsed.searchParams.get("month") ?? "2026-12";
+      const body = parsed.pathname === "/api/v1/expense/summary" ? summaryOf(month, []) : [];
+      return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    vi.stubGlobal("fetch", mock);
+    const asked = (month: string) => mock.mock.calls.filter(([url]) => url.includes(`/summary?month=${month}`)).length;
+
+    const page = render(<ExpensePage dataVersion={0} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Tháng trước" }));
+    await waitFor(() => expect(asked("2026-11")).toBe(1));
+    page.rerender(<ExpensePage dataVersion={1} />);
+    await waitFor(() => expect(asked("2026-11")).toBe(2));
+  });
+});

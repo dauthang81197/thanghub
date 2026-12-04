@@ -8,9 +8,9 @@ baseline_revision: '0cebfbdd6fa49c15171b3d035a584341d81a18fc'
 route: full
 route_source: auto
 risk: high
-review: none
+review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-thanghub.md'
@@ -94,7 +94,22 @@ context:
 
 ## Review Triage Log
 
-Chủ dự án chọn bỏ qua review (2026-12-04): chưa có lens nào chạy.
+Lúc build chủ dự án bỏ qua review; sau khi deploy đã yêu cầu chạy (2026-12-04).
+
+| # | Phát hiện | Mức | Xử lý | Bằng chứng |
+|---|-----------|-----|-------|------------|
+| 1 | Giới hạn 50 giây bị SDK retry vượt qua | medium | patch | Timeout áp cho từng lần thử; nay tự retry trong thời gian còn lại, có test |
+| 2 | Đổi tên danh mục sau xem trước làm `add_entry` lặng lẽ tạo danh mục | medium | patch | `target` rỗng; nay gồm trạng thái danh mục đích, có test |
+| 3 | `update_entry` tạo danh mục mới mà thẻ không nói "(mới)" | medium | patch | Cùng gốc với 2 |
+| 4 | Tìm chỉ có `to` cũ hơn 90 ngày trả về 0 | medium | patch | `from` mặc định vượt `to`; có test |
+| 5 | Lịch sử gửi model chứa chữ "null" | low | patch | Lọc dòng trống |
+| 6 | Không bỏ được hạn mục tiêu, thẻ vẫn báo đã làm | medium | patch | Chữ rỗng nghĩa là giữ nguyên; thêm giá trị `none`, có test |
+| 7 | Một ô kết quả quá lớn làm đầy bộ nhớ backend | medium | patch, defer phần database | Thêm `maxResultBuffer`, có test; bộ nhớ phía PostgreSQL ghi vào deferred-work |
+| 8 | Bỏ `DB_RO_PASSWORD` thì login cũ vẫn dùng được | low | patch | Chuyển `nologin`, có test |
+| 9 | PostgreSQL ghi log câu SQL lỗi | medium | patch | `log_min_error_statement = panic` cho role đọc |
+| 10 | Xác nhận xong trang bị tạo lại, mất tháng đang xem | medium | patch | Nay chỉ nạp lại dữ liệu trang Chi tiêu, có test |
+| 11 | Migration không ghi lại khoản đã xóa, dùng giá trị hiện tại | low | reject | V16 đã chạy trên production, không sửa được; chữ và câu trả lời gốc còn nguyên, giao diện cũ cũng hiện giá trị hiện tại |
+| 12 | Thiếu test thời gian, thiếu key, thiếu mật khẩu đọc, model không có fallback | low | patch | `ClaudeClientTest`, `ChatWithoutExtrasTest` |
 
 ## Design Notes
 

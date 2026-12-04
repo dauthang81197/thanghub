@@ -295,7 +295,7 @@ class ChatIntegrationTest {
                 "with d as (delete from core_category returning *) select * from d",
                 "with d as (delete from ai.categories returning *) select * from d",
                 "select * from core_user", "select * from public.expense_entry", "select * from core_chat_message",
-                "select pg_sleep(8)", "select lo_create(0)")) {
+                "select pg_sleep(8)", "select lo_create(0)", "select repeat('x', 5000000)")) {
             assertThatThrownBy(() -> query.query(sql)).as(sql).isInstanceOf(ToolError.class);
         }
         assertThat(count("core_category")).isOne();
@@ -304,6 +304,46 @@ class ChatIntegrationTest {
         assertThat(many.get("truncated")).isEqualTo(true);
         assertThat(jdbc.queryForObject("select rolsuper or rolcreaterole or rolcreatedb from pg_roles where rolname = ?",
                 Boolean.class, QueryTool.ROLE)).isFalse();
+    }
+
+    @Test
+    void aCardGoesStaleWhenItsDestinationCategoryIsRenamed() throws Exception {
+        String entry = recordPho();
+        CLAUDE.calls("add_entry", args("kind", "expense", "amount", "1000", "category", "ăn uống"));
+        CLAUDE.says("Ok.");
+        String added = sent("thêm 1k");
+        CLAUDE.calls("update_entry", args("entry_id", entry, "category", "Quà"));
+        CLAUDE.says("Ok.");
+        String moved = sent("chuyển sang quà");
+        assertThat(moved).contains("Quà (mới)");
+        jdbc.update("update core_category set name = 'Ăn ngoài'");
+        assertThat(state(act(added, "confirm"))).isEqualTo("failed");
+        jdbc.update("insert into core_category (id, name, created_at) values (gen_random_uuid(), 'Quà', now())");
+        assertThat(state(act(moved, "confirm"))).isEqualTo("failed");
+        assertThat(count("core_category")).isEqualTo(2);
+        assertThat(count("expense_entry")).isOne();
+    }
+
+    @Test
+    void anEndDateAloneReachesBackAndADeadlineCanBeRemoved() throws Exception {
+        recordPho();
+        jdbc.update("update expense_entry set occurred_on = '2020-01-15'");
+        jdbc.update("insert into expense_goal (id, name, target, deadline, created_at) "
+                + "values (gen_random_uuid(), 'Xe', 1000, '2030-01-01', now())");
+        String goal = jdbc.queryForObject("select id::text from expense_goal", String.class);
+        CLAUDE.calls("search_entries", args("to", "2020-12-31"));
+        CLAUDE.calls("update_goal", args("goal_id", goal, "deadline", "none"));
+        CLAUDE.says("Ok.");
+        String message = sent("bỏ hạn");
+        assertThat(CLAUDE.sent.get(1)).contains("count\\\":1");
+        act(message, "confirm");
+        assertThat(jdbc.queryForObject("select deadline from expense_goal", java.sql.Date.class)).isNull();
+    }
+
+    @Test
+    void theReadOnlyLoginKeepsFailedStatementsOutOfTheLog() {
+        assertThat(jdbc.queryForObject("select array_to_string(rolconfig, ',') from pg_roles where rolname = ?",
+                String.class, QueryTool.ROLE)).contains("log_min_error_statement=panic");
     }
 
     @Test

@@ -63,7 +63,7 @@ class ExpenseAssistant implements AssistantModule {
     public List<AssistantTool> tools() {
         List<AssistantTool> tools = new ArrayList<>();
         tools.add(new AssistantTool.Read("search_entries",
-                "Tìm khoản thu chi, trả về mã, tổng số khoản khớp và tổng tiền. Không nói ngày thì tìm 90 ngày gần nhất trở đi.",
+                "Tìm khoản thu chi, trả về mã, tổng số khoản khớp và tổng tiền. Không nói ngày nào thì tìm từ 90 ngày trước.",
                 List.of(param("from", "Từ ngày YYYY-MM-DD"), param("to", "Đến ngày YYYY-MM-DD"),
                         param("kind", "expense hoặc income"), param("category", "Tên danh mục"),
                         param("text", "Chữ có trong ghi chú")),
@@ -133,7 +133,8 @@ class ExpenseAssistant implements AssistantModule {
                 in -> goals.create(new GoalService.Draft(in.require("name"), in.dong("target"), in.text("deadline")))));
         tools.add(new AssistantTool.Write("update_goal", "Đề xuất sửa mục tiêu; chỉ gửi trường cần đổi.",
                 List.of(param("goal_id*", "Mã từ list_goals"), param("name", "Tên mới"),
-                        param("target", "Số tiền đích mới, chỉ chữ số"), param("deadline", "Hạn mới YYYY-MM-DD")),
+                        param("target", "Số tiền đích mới, chỉ chữ số"),
+                        param("deadline", "Hạn mới YYYY-MM-DD, hoặc none để bỏ hạn")),
                 this::previewGoal, this::updateGoal));
         tools.add(new AssistantTool.Write("delete_goal", "Đề xuất xóa mục tiêu cùng mọi khoản đã dành của nó.",
                 List.of(param("goal_id*", "Mã từ list_goals")),
@@ -165,7 +166,8 @@ class ExpenseAssistant implements AssistantModule {
     }
 
     private Object search(ToolInput in) {
-        LocalDate from = date(in, "from", expenses.today().minusDays(90));
+        // The 90-day window is only for a search with no dates at all: "before March" reaches back as far as there is.
+        LocalDate from = date(in, "from", in.text("to") == null ? expenses.today().minusDays(90) : LocalDate.of(1900, 1, 1));
         LocalDate to = date(in, "to", LocalDate.of(9999, 12, 31));
         Map<UUID, String> names = names();
         String wanted = lower(in.text("category"));
@@ -212,13 +214,13 @@ class ExpenseAssistant implements AssistantModule {
 
     private Preview previewAdd(ToolInput in) {
         in.defaultTo("date", expenses.today().toString());
-        Category existing = find(in.require("category"));
+        String category = in.require("category");
         return new Preview("Ghi khoản mới", List.of(
                 line("Loại", null, kind(in.require("kind"))),
                 line("Số tiền", null, money(in.dong("amount"))),
                 line("Ngày", null, shown(in.text("date"))),
-                line("Danh mục", null, existing == null ? in.require("category") + " (mới)" : existing.getName()),
-                line("Ghi chú", null, in.text("note"))), "");
+                line("Danh mục", null, destination(category)),
+                line("Ghi chú", null, in.text("note"))), destinationState(category));
     }
 
     private void add(ToolInput in) {
@@ -234,9 +236,10 @@ class ExpenseAssistant implements AssistantModule {
         lines.add(changed("Số tiền", money(e.getAmount()), in.text("amount") == null ? null : money(in.dong("amount"))));
         lines.add(changed("Ngày", shown(e.getOccurredOn().toString()),
                 in.text("date") == null ? null : shown(in.text("date"))));
-        lines.add(changed("Danh mục", current, in.text("category")));
+        lines.add(changed("Danh mục", current, in.text("category") == null ? null : destination(in.text("category"))));
         lines.add(changed("Ghi chú", e.getNote(), in.has("note") ? Objects.toString(in.text("note"), "") : null));
-        return new Preview("Sửa khoản", lines, snapshot(e));
+        String target = snapshot(e) + (in.text("category") == null ? "" : "|" + destinationState(in.text("category")));
+        return new Preview("Sửa khoản", lines, target);
     }
 
     private void update(ToolInput in) {
@@ -302,19 +305,23 @@ class ExpenseAssistant implements AssistantModule {
     private Preview previewGoal(ToolInput in) {
         GoalService.Progress p = goals.get(in.id("goal_id"));
         Goal g = p.goal();
+        String before = shown(Objects.toString(g.getDeadline(), null));
+        String after = in.text("deadline") == null ? before
+                : "none".equals(in.text("deadline")) ? "(không hạn)" : shown(in.text("deadline"));
         return new Preview("Sửa mục tiêu", List.of(
                 changed("Tên", g.getName(), in.text("name")),
                 changed("Đích", money(g.getTarget()), in.text("target") == null ? null : money(in.dong("target"))),
-                changed("Hạn", shown(Objects.toString(g.getDeadline(), null)),
-                        in.text("deadline") == null ? null : shown(in.text("deadline")))), snapshot(p));
+                new Preview.Line("Hạn", before, after)), snapshot(p));
     }
 
     private void updateGoal(ToolInput in) {
         Goal g = goals.get(in.id("goal_id")).goal();
+        String deadline = in.text("deadline") == null ? Objects.toString(g.getDeadline(), null)
+                : "none".equals(in.text("deadline")) ? null : in.text("deadline");
         goals.update(g.getId(), new GoalService.Draft(
                 in.text("name") == null ? g.getName() : in.text("name"),
                 in.text("target") == null ? g.getTarget().toPlainString() : in.dong("target"),
-                in.text("deadline") == null ? Objects.toString(g.getDeadline(), null) : in.text("deadline")));
+                deadline));
     }
 
     private Preview previewDeposit(ToolInput in, String title, String after) {
@@ -349,6 +356,18 @@ class ExpenseAssistant implements AssistantModule {
             throw ApiProblem.badRequest("category", "Không có danh mục \"" + name + "\"");
         }
         return c;
+    }
+
+    /** How a card names the category an entry will go to, saying so when confirming would create it. */
+    private String destination(String name) {
+        Category c = find(name);
+        return c == null ? name + " (mới)" : c.getName();
+    }
+
+    /** Part of a card's snapshot: renaming or creating the destination after the preview makes the card stale. */
+    private String destinationState(String name) {
+        Category c = find(name);
+        return c == null ? "new" : snapshot(c);
     }
 
     /** The category an entry is filed under, created if there is none by that name. */

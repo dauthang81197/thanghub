@@ -309,6 +309,7 @@ class ChatService {
             List<Action> actions = read(row.getActions());
             String card = actions.isEmpty() ? "" : "\n[Thẻ " + state(row.getStatus()) + ": " + actions.stream()
                     .map(a -> a.preview().title() + " (" + a.preview().lines().stream()
+                            .filter(l -> l.before() != null || l.after() != null)
                             .map(l -> l.label() + " " + (l.after() == null ? l.before() : l.after())).collect(Collectors.joining(", ")) + ")")
                     .collect(Collectors.joining("; ")) + "]";
             String answered = row.getReply() + card;

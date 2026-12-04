@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
@@ -33,6 +34,8 @@ class QueryTool implements ApplicationRunner {
     static final int MAX_ROWS = 200;
     private static final int MAX_CHARS = 20_000;
     private static final int TIMEOUT_SECONDS = 5;
+    /** The driver stops reading past this, so one huge value cannot fill the app's memory. */
+    private static final String MAX_BYTES = "2M";
 
     private final String password;
     private final DataSource main;
@@ -53,16 +56,19 @@ class QueryTool implements ApplicationRunner {
      */
     @Override
     public void run(ApplicationArguments args) {
+        JdbcTemplate jdbc = new JdbcTemplate(main);
         if (password.isBlank()) {
+            disable(jdbc);
             return;
         }
         try (Connection c = main.getConnection()) {
-            JdbcTemplate jdbc = new JdbcTemplate(main);
             if (jdbc.queryForObject("select count(*) from pg_roles where rolname = ?", Integer.class, ROLE) == 0) {
                 jdbc.execute("create role " + ROLE + " nologin");
             }
             jdbc.execute("alter role " + ROLE + " set default_transaction_read_only = on");
             jdbc.execute("alter role " + ROLE + " set statement_timeout = '" + TIMEOUT_SECONDS + "s'");
+            // PostgreSQL logs the text of a failed statement by default; a query may quote notes or amounts.
+            jdbc.execute("alter role " + ROLE + " set log_min_error_statement = 'panic'");
             jdbc.execute("grant usage on schema ai to " + ROLE);
             jdbc.execute("grant select on all tables in schema ai to " + ROLE);
             jdbc.execute(jdbc.queryForObject("select format('alter role " + ROLE + " login password %L', ?::text)",
@@ -71,6 +77,15 @@ class QueryTool implements ApplicationRunner {
         } catch (SQLException | DataAccessException e) { // the message could quote the password
             LOG.warn("Analysis queries are off: the read-only role could not be set up ({})",
                     e.getClass().getSimpleName());
+        }
+    }
+
+    /** Without a configured password, a login set up earlier must stop working. */
+    private static void disable(JdbcTemplate jdbc) {
+        try {
+            jdbc.execute("alter role " + ROLE + " nologin password null");
+        } catch (DataAccessException e) {
+            LOG.warn("The read-only role could not be disabled ({})", e.getClass().getSimpleName());
         }
     }
 
@@ -92,7 +107,11 @@ class QueryTool implements ApplicationRunner {
         if (sql.contains(";") || !sql.matches("(?is)^(select|with)\\b.*")) {
             throw new ToolError("Chỉ nhận đúng một câu SELECT hoặc WITH");
         }
-        try (Connection c = DriverManager.getConnection(url, ROLE, password)) {
+        Properties login = new Properties();
+        login.setProperty("user", ROLE);
+        login.setProperty("password", password);
+        login.setProperty("maxResultBuffer", MAX_BYTES);
+        try (Connection c = DriverManager.getConnection(url, login)) {
             c.setAutoCommit(false);
             c.setReadOnly(true);
             try (PreparedStatement statement = c.prepareStatement(sql)) {
@@ -102,7 +121,9 @@ class QueryTool implements ApplicationRunner {
                     return read(rows);
                 }
             } finally {
-                c.rollback();
+                if (!c.isClosed()) { // the driver drops the connection when a result is too big
+                    c.rollback();
+                }
             }
         } catch (SQLException e) {
             throw new ToolError("Truy vấn lỗi: " + e.getMessage());

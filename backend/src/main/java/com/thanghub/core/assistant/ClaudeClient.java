@@ -40,7 +40,7 @@ class ClaudeClient {
         this.model = model;
         this.timeout = timeout;
         this.client = apiKey.isBlank() ? null
-                : AnthropicOkHttpClient.builder().apiKey(apiKey).baseUrl(baseUrl).maxRetries(1).build();
+                : AnthropicOkHttpClient.builder().apiKey(apiKey).baseUrl(baseUrl).maxRetries(0).build(); // retried here, inside the time limit
     }
 
     boolean configured() {
@@ -61,18 +61,30 @@ class ClaudeClient {
         return params;
     }
 
+    /** One request, retried once if the failure may pass. Both attempts together stay within {@code remaining}. */
     BetaMessage send(MessageCreateParams params, Duration remaining) {
-        Duration limit = remaining.compareTo(timeout) < 0 ? remaining : timeout;
-        try {
-            BetaMessage message = client.beta().messages().create(params, RequestOptions.builder().timeout(limit).build());
-            // Token counts only, to watch what a message costs.
-            LOG.info("Claude used {} input and {} output tokens", message.usage().inputTokens(),
-                    message.usage().outputTokens());
-            return message;
-        } catch (AnthropicServiceException e) {
-            LOG.warn("Claude request failed with status {}", e.statusCode());
-        } catch (AnthropicException e) {
-            LOG.warn("Claude request failed: {}", e.getClass().getSimpleName());
+        long end = System.nanoTime() + remaining.toNanos();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            Duration left = Duration.ofNanos(end - System.nanoTime());
+            if (left.toMillis() <= 0) {
+                break;
+            }
+            Duration limit = left.compareTo(timeout) < 0 ? left : timeout;
+            try {
+                BetaMessage message = client.beta().messages()
+                        .create(params, RequestOptions.builder().timeout(limit).build());
+                // Token counts only, to watch what a message costs.
+                LOG.info("Claude used {} input and {} output tokens", message.usage().inputTokens(),
+                        message.usage().outputTokens());
+                return message;
+            } catch (AnthropicServiceException e) {
+                LOG.warn("Claude request failed with status {}", e.statusCode());
+                if (e.statusCode() != 429 && e.statusCode() < 500) {
+                    break;
+                }
+            } catch (AnthropicException e) {
+                LOG.warn("Claude request failed: {}", e.getClass().getSimpleName());
+            }
         }
         throw new ChatService.Unavailable();
     }

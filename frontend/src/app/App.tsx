@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { ChatBubble } from "../features/assistant";
 import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, useSession } from "../features/auth";
 import { BooksPage } from "../features/books";
@@ -25,13 +25,13 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
   const [section, navigate] = useSection();
   // Budget alerts not hidden yet; the app keeps the count so the nav can show a dot.
   const [alertCount, setAlertCount] = useState(0);
-  // Raised when the assistant changes data: the page and the bell start over and load it again.
+  // Raised when the assistant may have changed data: the page loads it again, keeping what it was showing.
   const [version, setVersion] = useState(0);
 
   return (
-    <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell key={version} />}>
+    <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell />}>
       {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
-      <Fragment key={version}>{page(section)}</Fragment>
+      {page(section)}
       <ChatBubble onChanged={() => setVersion((v) => v + 1)} />
     </AppLayout>
   );
@@ -65,7 +65,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
           />
         );
       default:
-        return <ExpensePage tab={current} onTab={navigate} onAlerts={setAlertCount} />;
+        return <ExpensePage tab={current} onTab={navigate} onAlerts={setAlertCount} dataVersion={version} />;
     }
   }
 }
