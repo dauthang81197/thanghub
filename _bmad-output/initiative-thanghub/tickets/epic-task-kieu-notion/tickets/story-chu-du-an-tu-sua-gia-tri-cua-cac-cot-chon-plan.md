@@ -3,7 +3,7 @@ title: 'Chủ dự án tự sửa giá trị của các cột chọn'
 type: feature
 ticket: '2'
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: 'cafbb9efab8883784de824561a21fced85de25d3'
 route: full
 route_source: auto
