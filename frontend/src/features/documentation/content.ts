@@ -294,11 +294,23 @@ export const DOCUMENTATION: Section[] = [
         story: "5.1",
       },
       {
+        title: "Sửa giá trị của cột",
+        summary: "Thêm, đổi tên, đổi màu, sắp thứ tự và xóa giá trị của Status, Tags, Priority, Task type và Effort level.",
+        howTo: [
+          "Bấm tiêu đề cột trong bảng; trên điện thoại bấm \"Cột\" rồi chọn cột. Mỗi thay đổi được lưu ngay.",
+          "Sửa tên rồi Enter hoặc rời ô; chọn màu; bấm mũi tên để đổi thứ tự. Tên đã có trong cột thì không dùng lại được.",
+          "Trạng thái đứng đầu danh sách (ghi \"Mặc định\") là trạng thái của task mới.",
+          "Đánh dấu \"Xong\" cho những trạng thái tính là đã xong; có thể nhiều hoặc không cái nào.",
+          "Xóa giá trị đang có task dùng thì phải chọn giá trị thay thế; cột được để trống thì chọn \"Để trống\" cũng được. Status luôn còn ít nhất một. Không hoàn tác được.",
+        ],
+        story: "5.2",
+      },
+      {
         title: "Xóa task",
         summary: "Xóa có bước xác nhận và không khôi phục được.",
         howTo: [
           "Bấm \"Xóa\" ở cuối dòng (hoặc \"Xóa task\" trong hộp sửa trên điện thoại) rồi xác nhận.",
-          "Chưa đổi tên, đổi màu hay xóa được giá trị của cột; chưa thêm cột, lọc, board, nhắc hạn.",
+          "Chưa thêm hay ẩn được cột; chưa lọc, board, nhắc hạn.",
         ],
         story: "5.1",
       },

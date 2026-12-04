@@ -208,9 +208,7 @@ class TaskIntegrationTest {
         addOption("tags", "   ").andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("name"));
         addOption("tags", "a".repeat(51)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("name"));
         addOption("tags", "a".repeat(50)).andExpect(status().isCreated());
-        for (String property : List.of("status", "priority", "effort", "nope")) {
-            addOption(property, "x").andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("property"));
-        }
+        addOption("nope", "x").andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("property"));
     }
 
     @Test

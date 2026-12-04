@@ -210,6 +210,7 @@ describe("budget alert dot", () => {
     expect(within(bar).getByRole("link", { name: "Chi tiêu" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(screen.getAllByRole("link", { name: "Tài liệu" })[0]);
     expect(await screen.findByText("Ghi và sửa task")).toBeInTheDocument();
+    expect(screen.getByText("Sửa giá trị của cột")).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
 

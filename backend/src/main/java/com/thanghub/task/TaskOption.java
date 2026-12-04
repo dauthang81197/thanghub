@@ -38,6 +38,11 @@ public class TaskOption {
         this.position = position;
     }
 
+    void rename(String name) { this.name = name; }
+    void recolor(String color) { this.color = color; }
+    void markDone(boolean done) { this.done = done; }
+    void moveTo(int position) { this.position = position; }
+
     UUID getId() { return id; }
     String getProperty() { return property; }
     String getName() { return name; }

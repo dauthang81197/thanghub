@@ -46,10 +46,10 @@ class TaskService {
         return tasks.findAllWithTags();
     }
 
-    /** An empty task with the first status. */
+    /** An empty task with the status that stands first. */
     @Transactional
     TaskItem create() {
-        UUID status = options.findByPropertyOrderByPositionAsc("status").getFirst().getId();
+        UUID status = options.findByPropertyOrderByPositionAscIdAsc("status").getFirst().getId();
         TaskItem task = tasks.save(new TaskItem(UuidV7.next(), status, Instant.now(clock)));
         creations.save(new TaskCreation(task.getId(), task.getCreatedAt()));
         return task;
@@ -58,10 +58,11 @@ class TaskService {
     /** Changes only the members present in {@code patch}; null clears a cell. */
     @Transactional
     TaskItem update(UUID id, JsonNode patch) {
-        TaskItem task = require(id);
         if (patch == null || !patch.isObject()) {
             throw ApiProblem.badRequest("body", "Dữ liệu gửi lên không đúng dạng");
         }
+        holdValuesOf(patch);
+        TaskItem task = require(id);
         task.tags.size(); // load before the response is built outside the transaction
         apply(patch, "title", v -> task.title = text(v, "title", "Tên task", MAX_TITLE, ""));
         apply(patch, "description", v -> task.description = text(v, "description", "Mô tả", MAX_DESCRIPTION, null));
@@ -100,6 +101,23 @@ class TaskService {
 
     private TaskItem require(UUID id) {
         return tasks.findForUpdate(id).orElseThrow(() -> ApiProblem.notFound("Task không còn tồn tại"));
+    }
+
+    private void holdValuesOf(JsonNode patch) {
+        Set<UUID> ids = new HashSet<>();
+        for (String name : List.of("status", "priority", "effort", "type", "tags")) {
+            JsonNode value = patch.path(name);
+            for (JsonNode item : value.isArray() ? value : List.of(value)) {
+                try {
+                    ids.add(UUID.fromString(item.asText()));
+                } catch (IllegalArgumentException ignored) {
+                    // Not a value id; it is judged with its cell.
+                }
+            }
+        }
+        if (!ids.isEmpty()) {
+            options.hold(ids);
+        }
     }
 
     private static void apply(JsonNode patch, String name, Consumer<JsonNode> change) {

@@ -28,4 +28,10 @@ export const createTask = () => requestJson<Task>(tasks, { method: "POST" });
 export const updateTask = (id: string, patch: TaskPatch) => requestJson<Task>(`${tasks}/${id}`, jsonInit("PATCH", patch));
 export const deleteTask = (id: string) => requestVoid(`${tasks}/${id}`, { method: "DELETE" });
 export const listOptions = () => requestJson<Option[]>(options);
+export type OptionPatch = { name?: string; color?: string; done?: boolean; move?: "up" | "down" };
+export const updateOption = (id: string, patch: OptionPatch) => requestJson<Option>(`${options}/${id}`, jsonInit("PATCH", patch));
+export const optionUsage = (id: string) => requestJson<{ tasks: number }>(`${options}/${id}/usage`);
+/** `replacement` is another value of the column, or "none" to empty the cells; leave it out when unused. */
+export const deleteOption = (id: string, replacement?: string) =>
+  requestVoid(`${options}/${id}${replacement ? `?replacement=${replacement}` : ""}`, { method: "DELETE" });
 export const addOption = (property: Property, name: string) => requestJson<Option>(options, jsonInit("POST", { property, name }));

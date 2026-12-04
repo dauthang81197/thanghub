@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage, FieldError, isGone } from "../../shared/api";
-import { addOption, createTask, deleteTask, listOptions, listTasks, type Option, type Property, type Task, type TaskPatch, updateTask, type When } from "./api";
+import {
+  addOption,
+  createTask,
+  deleteOption,
+  deleteTask,
+  listOptions,
+  listTasks,
+  type Option,
+  type OptionPatch,
+  optionUsage,
+  type Property,
+  type Task,
+  type TaskPatch,
+  updateOption,
+  updateTask,
+  type When,
+} from "./api";
 
 const GONE = "Task này không còn nữa; bảng đã được nạp lại.";
 export const NOT_SENT = "Không gửi được thay đổi, hãy thử lại.";
@@ -112,7 +128,41 @@ export function useTasks() {
     return option.id;
   }
 
-  return { tasks, options, loadError, notice, reload, save, add, remove, createOption: create };
+  /**
+   * A change to the values of a column. Whatever happens, what is shown is then read again from the server, so
+   * a refusal or a value deleted elsewhere leaves nothing stale; the reason is thrown for the panel to show.
+   */
+  async function onValues<T>(change: () => Promise<T>, after: () => Promise<unknown>) {
+    let result: T;
+    try {
+      result = await change();
+    } catch (e) {
+      await reload();
+      throw e instanceof FieldError ? e : new FieldError(undefined, NOT_SENT);
+    }
+    // The change is stored by now; a failed re-read is a loading problem, which reload reports as one.
+    await after().catch(reload);
+    return result;
+  }
+
+  const rereadValues = async () => setOptions(await listOptions());
+
+  const addValue = (property: Property, name: string) => {
+    const known = new Set(options.map((o) => o.id));
+    return onValues(
+      async () => {
+        const option = await addOption(property, name);
+        if (known.has(option.id)) throw new FieldError("name", `"${option.name}" đã có trong cột này`);
+      },
+      rereadValues,
+    );
+  };
+  const changeValue = (id: string, patch: OptionPatch) => onValues(() => updateOption(id, patch), rereadValues);
+  const valueUsage = (id: string) => onValues(async () => (await optionUsage(id)).tasks, async () => {});
+  // Deleting moves tasks between values, so both are read again.
+  const removeValue = (id: string, replacement?: string) => onValues(() => deleteOption(id, replacement), reload);
+
+  return { tasks, options, loadError, notice, reload, save, add, remove, createOption: create, addValue, changeValue, valueUsage, removeValue };
 }
 
 export type TaskActions = ReturnType<typeof useTasks>;

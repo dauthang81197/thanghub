@@ -7,6 +7,8 @@ import type { Task, TaskPatch } from "../api";
 import { choicesOf, nameOf, showWhen, whenOf } from "../labels";
 import { NOT_SENT, type TaskActions } from "../useTasks";
 
+const FIELDS = ["title", "description", "status", "priority", "effort", "type", "tags", "start", "due"];
+
 /** Every column of one task, for the phone. Only what was changed is sent. */
 export function TaskForm({ task, actions, onClose }: { task: Task; actions: TaskActions; onClose: () => void }) {
   const [initial] = useState(task);
@@ -71,7 +73,8 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
       <ChoiceField label="Task type" error={form.errorFor("type")} options={choicesOf(options, "type")} value={type} onValueChange={setType} onCreate={(n) => actions.createOption("type", n)} />
       <TextField label="Description" error={form.errorFor("description")} rows={4} value={description} onValueChange={setDescription} />
       <SelectField label="Effort level" error={form.errorFor("effort")} options={list("effort")} value={effort} onValueChange={setEffort} />
-      <FormError message={form.formError} />
+      {/* A reason that belongs to no input here, such as a value deleted while saving, still has to be told. */}
+      <FormError message={form.error && !FIELDS.includes(form.error.field ?? "") ? form.error.message : undefined} />
       <div className="task-form-delete">
         <ConfirmActions
           confirm={confirm}

@@ -16,6 +16,7 @@ export * from "./PageHeader";
 export * from "./ProgressBar";
 export * from "./Skeleton";
 export * from "./Toast";
+export * from "./form/CheckField";
 export * from "./form/ChoiceField";
 export * from "./form/Field";
 export * from "./form/FormActions";

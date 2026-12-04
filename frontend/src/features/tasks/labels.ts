@@ -1,6 +1,16 @@
 import type { Option, Property, When } from "./api";
 
 export const COLUMNS = ["Task name", "Status", "Tags", "Start date", "Due date", "Priority", "Task type", "Description", "Effort level"] as const;
+/** The columns whose values the owner can edit. */
+export const VALUE_COLUMNS: Partial<Record<(typeof COLUMNS)[number], Property>> = {
+  Status: "status",
+  Tags: "tags",
+  Priority: "priority",
+  "Task type": "type",
+  "Effort level": "effort",
+};
+export const COLOR_NAMES: Record<string, string> = { gray: "Xám", purple: "Tím", blue: "Lam", green: "Lục", amber: "Hổ phách", pink: "Hồng" };
+
 export const UNNAMED = "(Chưa đặt tên)";
 export const nameOf = (title: string) => title || UNNAMED;
 

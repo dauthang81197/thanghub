@@ -22,7 +22,18 @@ const contentOf = (node: HTMLElement | null) =>
  * Modal dialog on top of MUI's (which keeps Tab inside). Focus starts on `data-autofocus` and returns to the opener.
  * Esc and a click on the backdrop ask first when something was changed; the form's own cancel button does not.
  */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({
+  title,
+  onClose,
+  unsaved,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  /** For a dialog whose controls save by themselves: says whether closing would lose anything. */
+  unsaved?: (box: HTMLElement) => boolean;
+  children: ReactNode;
+}) {
   const titleId = useId();
   const box = useRef<HTMLDivElement | null>(null);
   const [asking, setAsking] = useState(false);
@@ -59,7 +70,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       if (reason === "escapeKeyDown") keepEditing();
       return;
     }
-    if (contentOf(box.current) === untouched.current) return onClose();
+    const changed = unsaved ? !!box.current && unsaved(box.current) : contentOf(box.current) !== untouched.current;
+    if (!changed) return onClose();
     typingAt.current = document.activeElement as HTMLElement | null;
     setAsking(true);
   }

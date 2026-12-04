@@ -30,3 +30,21 @@ textarea.cell-input { resize: vertical; }
 .taskcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); }
 .date-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .task-form-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.column-head { border: 0; background: transparent; color: inherit; font: inherit; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; cursor: pointer; }
+.column-head:hover { background: var(--primary-tint); color: var(--ink); }
+.column-open { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.column-list, .values ul { list-style: none; margin: 0; padding: 0; }
+.column-list { display: flex; flex-direction: column; gap: 8px; }
+.column-list button { width: 100%; }
+.values li { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.value-main, .value-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.value-default { font-size: 12px; color: var(--ink-muted); }
+.value-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.value-edit .field { margin: 0; width: auto; }
+.value-edit .value-name { flex: 1 1 160px; min-width: 0; }
+.value-edit .value-color { flex: 0 1 130px; }
+.value-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 100%; }
+.value-delete .field { margin: 0; flex: 1 1 100%; }
+.value-add { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
+.value-add .field { margin: 0; flex: 1; min-width: 0; }

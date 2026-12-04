@@ -1,21 +1,40 @@
 import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { Card, ConfirmActions } from "../../../shared/ui";
-import type { Task, TaskPatch } from "../api";
-import { COLUMNS, nameOf } from "../labels";
+import type { Property, Task, TaskPatch } from "../api";
+import { COLUMNS, nameOf, VALUE_COLUMNS } from "../labels";
 import type { TaskActions } from "../useTasks";
 import { ChoiceCell, DateCell, SelectCell, TextCell } from "./cells";
 
-export function TaskTable({ actions, tasks, fresh }: { actions: TaskActions; tasks: Task[]; fresh?: string }) {
+export function TaskTable({
+  actions,
+  tasks,
+  fresh,
+  onColumn,
+}: {
+  actions: TaskActions;
+  tasks: Task[];
+  fresh?: string;
+  onColumn: (column: Property) => void;
+}) {
   return (
     <Card className="task-scroll">
       <table className="tasktable" aria-label="Bảng task">
         <thead>
           <tr>
-            {COLUMNS.map((c) => (
-              <th key={c} scope="col">
-                {c}
-              </th>
-            ))}
+            {COLUMNS.map((c) => {
+              const property = VALUE_COLUMNS[c];
+              return (
+                <th key={c} scope="col">
+                  {property ? (
+                    <button type="button" className="column-head" aria-haspopup="dialog" title="Sửa giá trị của cột" onClick={() => onColumn(property)}>
+                      {c}
+                    </button>
+                  ) : (
+                    c
+                  )}
+                </th>
+              );
+            })}
             <th scope="col">
               <span className="sr">Thao tác</span>
             </th>
