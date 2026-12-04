@@ -237,6 +237,7 @@ describe("budget alert dot", () => {
     await userEvent.click(screen.getAllByRole("link", { name: "Tài liệu" })[0]);
     expect(await screen.findByText("Ghi và sửa task")).toBeInTheDocument();
     expect(screen.getByText("Sửa giá trị của cột")).toBeInTheDocument();
+    expect(screen.getByText("Xem theo tuần và ngày")).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
 

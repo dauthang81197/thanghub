@@ -18,7 +18,7 @@ export const WEEKDAYS = [
 // Dates are already Vietnam days; UTC arithmetic keeps the machine's own zone out of them.
 const at = (date: string) => new Date(`${date}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-const plusDays = (date: string, n: number) => {
+export const addDays = (date: string, n: number) => {
   const d = at(date);
   d.setUTCDate(d.getUTCDate() + n);
   return iso(d);
@@ -32,18 +32,29 @@ export const addMonths = (month: string, n: number) => {
 };
 export const monthLabel = (month: string) => `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
 
+const mondayIndex = (date: string) => (at(date).getUTCDay() + 6) % 7;
+/** T2 … CN. */
+export const weekdayOf = (date: string) => WEEKDAYS[mondayIndex(date)][0];
+/** The seven days, Monday first, of the week holding `date`. */
+export const weekOf = (date: string) => {
+  const monday = addDays(date, -mondayIndex(date));
+  return [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(monday, i));
+};
+
 /** The weeks, Monday first, that hold the whole month, with the neighbouring days that fill them. */
 export function weeksOf(month: string) {
   const first = `${month}-01`;
-  const last = plusDays(`${addMonths(month, 1)}-01`, -1);
+  const last = addDays(`${addMonths(month, 1)}-01`, -1);
   const weeks: string[][] = [];
-  for (let day = plusDays(first, -((at(first).getUTCDay() + 6) % 7)); day <= last; day = plusDays(day, 7)) {
-    weeks.push([0, 1, 2, 3, 4, 5, 6].map((i) => plusDays(day, i)));
+  for (let day = weekOf(first)[0]; day <= last; day = addDays(day, 7)) {
+    weeks.push(weekOf(day));
   }
   return weeks;
 }
 
 const timeOf = (item: Item) => (item.kind === "event" ? item.event.time : (item.task.time ?? ""));
+/** The hour row an item stands in; null when it has no time. */
+export const hourOf = (item: Item) => (timeOf(item) ? Number(timeOf(item).slice(0, 2)) : null);
 export const titleOf = (item: Item) => (item.kind === "event" ? item.event.title : item.task.title || "(Chưa đặt tên)");
 
 /** What an item is called aloud, kind first, so it does not rest on its looks. */

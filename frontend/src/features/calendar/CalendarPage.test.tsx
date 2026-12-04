@@ -61,10 +61,10 @@ function fakeTasks(seed: CalendarTask[] = [], opts: { fail?: boolean; refuse?: b
       if (state.fail) throw new Error("down");
       return [...tasks];
     },
-    create: async (title, date) => {
+    create: async (title, date, time) => {
       if (opts.refuse) throw new Error("down");
-      created.push([title, date]);
-      tasks.push(task(`n${created.length}`, title, date));
+      created.push(time ? [title, date, time] : [title, date]);
+      tasks.push(task(`n${created.length}`, title, date, { time: time ?? null }));
     },
   };
   return { source, created, state };
@@ -91,6 +91,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.history.replaceState({}, "", "/");
+  window.localStorage.clear();
 });
 
 describe("the month grid", () => {
@@ -282,7 +283,7 @@ describe("making things from a day", () => {
     await userEvent.type(within(form).getByLabelText("Tên sự kiện"), "Đã học");
     await userEvent.type(within(form).getByLabelText("Giờ"), "08:00");
     await userEvent.click(within(form).getByRole("button", { name: "Lưu sự kiện" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/không thuộc lưới đang xem.*sẽ không có nhắc/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/Không có lần nào trong những ngày đang xem.*sẽ không có nhắc/);
   });
 
   it("names the wrong field and keeps the dialog open", async () => {
@@ -456,4 +457,265 @@ describe("when something cannot be loaded", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.getByRole("button", { name: "Sự kiện 08:00 Tháng hai" })).toBeInTheDocument();
   });
+});
+
+const choose = (mode: "Tháng" | "Tuần" | "Ngày") => userEvent.click(screen.getByRole("button", { name: mode }));
+const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
+const hourCell = (date: string, hour: number | null) =>
+  document.querySelector<HTMLElement>(`.time-grid ${hour === null ? "tr.all-day" : `tr[data-hour="${hour}"]`} td[data-date="${date}"]`)!;
+const slot = (what: string) => screen.getByRole("button", { name: new RegExp(`^Tạo ${what}`) });
+
+describe("week and day views", () => {
+  it("switch while keeping the picked day, and step by their own unit across years", async () => {
+    const { asked } = fakeEvents();
+    show();
+    await grid();
+    await userEvent.click(dayButton("2026-12-31"));
+    await userEvent.click(screen.getByRole("button", { name: "Đóng" }));
+    await choose("Tuần");
+    expect(heading()).toBe("28/12/2026 – 03/01/2027");
+    await waitFor(() => expect(asked).toContain("/api/v1/calendar/events?from=2026-12-28&to=2027-01-03"));
+    await userEvent.click(screen.getByRole("button", { name: "Tuần sau" }));
+    expect(heading()).toBe("04/01 – 10/01/2027");
+    await choose("Ngày");
+    expect(heading()).toMatch(/07\/01\/2027/);
+    await userEvent.click(screen.getByRole("button", { name: "Ngày trước" }));
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(heading()).toMatch(/05\/01\/2027/);
+    await choose("Tháng");
+    expect(heading()).toBe("Tháng 1/2027");
+    await choose("Tuần");
+    await userEvent.click(screen.getByRole("button", { name: "Hôm nay" }));
+    expect(heading()).toBe("07/12 – 13/12/2026");
+  });
+
+  it("remember the way of looking on this machine, and fall back to the month", async () => {
+    fakeEvents();
+    window.localStorage.setItem("thanghub.calendar.mode", "year");
+    const first = show();
+    await grid();
+    expect(heading()).toBe("Tháng 12/2026");
+    await choose("Ngày");
+    first.unmount();
+    window.history.replaceState({}, "", "/");
+    show();
+    expect(await screen.findByRole("table", { name: "Lịch ngày theo giờ" })).toBeInTheDocument();
+  });
+
+  it("still work when the storage is closed to the page", async () => {
+    fakeEvents();
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); }, clear: () => {} });
+    show();
+    await grid();
+    await choose("Tuần");
+    expect(screen.getByRole("table", { name: "Lịch tuần theo giờ" })).toBeInTheDocument();
+  });
+
+  it("put each item in its hour or in the all-day row, all of them visible, today marked", async () => {
+    fakeEvents([
+      event("1", "Họp", "2026-12-10", "09:00"),
+      event("2", "Cùng giờ", "2026-12-10", "09:30"),
+      event("3", "Nửa đêm", "2026-12-07", "00:00"),
+      event("4", "Cuối ngày", "2026-12-13", "23:59"),
+    ]);
+    show(fakeTasks([
+      task("a", "Chiều", "2026-12-10", { time: "14:30" }),
+      task("b", "Không giờ", "2026-12-10"),
+      task("c", "Đã xong", "2026-12-10", { time: "09:15", done: true }),
+    ]).source);
+    await grid();
+    await choose("Tuần");
+    await screen.findByRole("button", { name: "Sự kiện 09:00 Họp" });
+    expect(within(hourCell("2026-12-10", 9)).getAllByRole("button", { name: /^(Sự kiện|Task)/ })).toHaveLength(3);
+    expect(within(hourCell("2026-12-10", 14)).getByRole("button", { name: "Task 14:30 Chiều" })).toBeInTheDocument();
+    expect(within(hourCell("2026-12-10", null)).getByRole("button", { name: "Task Không giờ" })).toBeInTheDocument();
+    expect(within(hourCell("2026-12-07", 0)).getByRole("button", { name: "Sự kiện 00:00 Nửa đêm" })).toBeInTheDocument();
+    expect(within(hourCell("2026-12-13", 23)).getByRole("button", { name: "Sự kiện 23:59 Cuối ngày" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Task 09:15 Đã xong, đã xong" })).toHaveClass("cal-done");
+    expect(screen.getByRole("columnheader", { name: /10\/12\/2026/ })).toHaveAttribute("aria-current", "date");
+    expect(screen.getAllByRole("columnheader", { name: /\/20/ })).toHaveLength(7);
+  });
+
+  it("open a pressed event and send a pressed task on, coming back to the same view and day", async () => {
+    fakeEvents([event("1", "Họp", "2026-12-17", "09:00")]);
+    const source = fakeTasks([task("a", "Nộp", "2026-12-17", { time: "10:00" })]).source;
+    const first = show(source);
+    await grid();
+    await choose("Tuần");
+    await userEvent.click(screen.getByRole("button", { name: "Tuần sau" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Sự kiện 09:00 Họp" }));
+    expect(screen.getByRole("dialog", { name: "Sự kiện" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Đóng" }));
+    await userEvent.click(screen.getByRole("button", { name: "Task 10:00 Nộp" }));
+    expect(first.openTask).toHaveBeenCalledWith("a");
+    first.unmount();
+    window.localStorage.setItem("thanghub.calendar.mode", "month");
+    show(source);
+    expect(await screen.findByRole("table", { name: "Lịch tuần theo giờ" })).toBeInTheDocument();
+    expect(heading()).toBe("14/12 – 20/12/2026");
+  });
+
+  it("make an event or a task at the pressed hour", async () => {
+    const { calls } = fakeEvents();
+    const { source, created } = fakeTasks();
+    show(source);
+    await grid();
+    await choose("Ngày");
+    await userEvent.click(slot("lúc 14:00"));
+    expect(screen.getByRole("dialog", { name: /10\/12\/2026, 14:00/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Thêm sự kiện" }));
+    expect(screen.getByLabelText("Ngày")).toHaveValue("2026-12-10");
+    expect(screen.getByLabelText("Giờ")).toHaveValue("14:00");
+    await userEvent.type(screen.getByLabelText("Tên sự kiện"), "Gọi điện");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu sự kiện" }));
+    expect(await within(hourCell("2026-12-10", 14)).findByRole("button", { name: "Sự kiện 14:00 Gọi điện" })).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    await userEvent.click(hourCell("2026-12-10", 16));
+    await userEvent.click(screen.getByRole("button", { name: "Thêm task" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("10/12/2026, 16:00");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu task" }));
+    expect(await within(hourCell("2026-12-10", 16)).findByRole("button", { name: "Task 16:00 (Chưa đặt tên)" })).toBeInTheDocument();
+    expect(created).toEqual([["", "2026-12-10", "16:00"]]);
+  });
+
+  it("make things without a time from the all-day row", async () => {
+    fakeEvents();
+    const { source, created } = fakeTasks();
+    show(source);
+    await grid();
+    await choose("Ngày");
+    await userEvent.click(slot("việc cả ngày"));
+    await userEvent.click(screen.getByRole("button", { name: "Thêm sự kiện" }));
+    expect(screen.getByLabelText("Giờ")).toHaveValue("");
+    await userEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    await userEvent.click(slot("việc cả ngày"));
+    await userEvent.click(screen.getByRole("button", { name: "Thêm task" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu task" }));
+    await waitFor(() => expect(created).toEqual([["", "2026-12-10"]]));
+  });
+
+  it("say when a saved series has no time in the day looked at", async () => {
+    fakeEvents();
+    show();
+    await grid();
+    await choose("Ngày");
+    await userEvent.click(screen.getByRole("button", { name: "Thêm sự kiện" }));
+    await userEvent.clear(screen.getByLabelText("Ngày", { selector: "input" }));
+    await userEvent.type(screen.getByLabelText("Ngày", { selector: "input" }), "2026-12-04");
+    await userEvent.selectOptions(screen.getByLabelText("Lặp"), "Hằng tuần");
+    await userEvent.type(screen.getByLabelText("Giờ", { selector: "input" }), "09:00");
+    await userEvent.type(screen.getByLabelText("Tên sự kiện"), "Lớp");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu sự kiện" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Không có lần nào trong những ngày đang xem.");
+  });
+
+  it("keep the dialog when a task cannot be made at an hour", async () => {
+    fakeEvents();
+    show(fakeTasks([], { refuse: true }).source);
+    await grid();
+    await choose("Ngày");
+    await userEvent.click(slot("lúc 14:00"));
+    await userEvent.click(screen.getByRole("button", { name: "Thêm task" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu task" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Không tạo được task");
+    expect(screen.getByRole("dialog", { name: "Thêm task" })).toBeInTheDocument();
+  });
+
+  it("count many items without a time and keep room to create one", async () => {
+    fakeEvents();
+    show(fakeTasks(["a", "b", "c", "d"].map((x) => task(x, x, "2026-12-10"))).source);
+    await grid();
+    await choose("Ngày");
+    expect(await within(hourCell("2026-12-10", null)).findByText("4 việc")).toBeInTheDocument();
+    expect(slot("việc cả ngày").closest(".slot-items")).toBeNull();
+  });
+
+  describe("opening hour", () => {
+    // jsdom lays nothing out, so each hour row is given a place 100px below the one before.
+    beforeEach(() => {
+      Object.defineProperty(HTMLTableRowElement.prototype, "offsetTop", { configurable: true, get() { return Number((this as HTMLElement).dataset.hour ?? 0) * 100; } });
+    });
+    afterEach(() => {
+      delete (HTMLTableRowElement.prototype as { offsetTop?: number }).offsetTop;
+    });
+    const scrolled = () => document.querySelector<HTMLElement>(".time-scroll")!;
+
+    it("is seven, and loading again leaves the person where they are", async () => {
+      fakeEvents([event("1", "Họp", "2026-12-10", "09:00")]);
+      show(fakeTasks().source);
+      await grid();
+      await choose("Ngày");
+      await screen.findByRole("button", { name: "Sự kiện 09:00 Họp" });
+      expect(scrolled().scrollTop).toBe(700);
+      scrolled().scrollTop = 1500;
+      await userEvent.click(slot("lúc 16:00"));
+      await userEvent.click(screen.getByRole("button", { name: "Thêm task" }));
+      await userEvent.click(screen.getByRole("button", { name: "Lưu task" }));
+      await screen.findByRole("button", { name: "Task 16:00 (Chưa đặt tên)" });
+      expect(scrolled().scrollTop).toBe(1500);
+    });
+
+    it("still moves to an early item that arrives after the other side has failed", async () => {
+      const waiting: (() => void)[] = [];
+      vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((r) => waiting.push(() => r(respond([event("1", "Sớm", "2026-12-10", "05:00")]))))));
+      window.localStorage.setItem("thanghub.calendar.mode", "day");
+      show(fakeTasks([], { fail: true }).source);
+      await waitFor(() => expect(scrolled().scrollTop).toBe(700));
+      waiting.forEach((answer) => answer());
+      await waitFor(() => expect(scrolled().scrollTop).toBe(500));
+    });
+
+    it("is earlier when something is", async () => {
+      fakeEvents([event("1", "Sớm", "2026-12-10", "05:00")]);
+      show();
+      await grid();
+      await choose("Ngày");
+      await waitFor(() => expect(scrolled().scrollTop).toBe(500));
+    });
+  });
+
+  it("show a phone the week as seven days and the hours of the picked one", async () => {
+    phone();
+    fakeEvents([event("1", "Họp", "2026-12-12", "09:00")]);
+    const { openTask } = show(fakeTasks([task("a", "Nộp", "2026-12-12")]).source);
+    await grid();
+    await choose("Tuần");
+    const strip = screen.getByRole("group", { name: "Các ngày trong tuần" });
+    expect(within(strip).getAllByRole("button")).toHaveLength(7);
+    expect(screen.getAllByRole("columnheader", { name: /\/20/ })).toHaveLength(1);
+    await userEvent.click(await within(strip).findByRole("button", { name: "Thứ Bảy, 12/12/2026, 2 việc" }));
+    expect(within(hourCell("2026-12-12", 9)).getByRole("button", { name: "Sự kiện 09:00 Họp" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Task Nộp" }));
+    expect(openTask).toHaveBeenCalledWith("a");
+    await userEvent.click(slot("lúc 11:00"));
+    expect(screen.getByRole("dialog", { name: /12\/12\/2026, 11:00/ })).toBeInTheDocument();
+  });
+
+  it("say what is missing instead of looking free, and keep the other side", async () => {
+    const server = fakeEvents([event("1", "Họp", "2026-12-10", "09:00")], { fail: true });
+    show(fakeTasks([task("a", "Nộp", "2026-12-10")]).source);
+    await screen.findByRole("alert");
+    await choose("Tuần");
+    expect(await screen.findByRole("status")).toHaveTextContent("Chưa tải được đủ việc.");
+    expect(screen.getByRole("button", { name: "Task Nộp" })).toBeInTheDocument();
+    server.state.fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByRole("button", { name: "Sự kiện 09:00 Họp" })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(sum()).toHaveTextContent("1 sự kiện");
+  });
+
+  it("switch and turn with 500 tasks and 200 events in under three seconds", async () => {
+    fakeEvents(Array.from({ length: 200 }, (_, i) => event(`e${i}`, `E${i}`, `2026-12-${String(7 + (i % 7)).padStart(2, "0")}`, "09:00")));
+    show(fakeTasks(Array.from({ length: 500 }, (_, i) => task(`t${i}`, `T${i}`, `2026-12-${String(7 + (i % 14)).padStart(2, "0")}`))).source);
+    await grid();
+    let began = performance.now();
+    await choose("Tuần");
+    await waitFor(() => expect(document.querySelectorAll(".time-grid .cal-item").length).toBeGreaterThan(400));
+    expect(performance.now() - began).toBeLessThan(3000);
+    began = performance.now();
+    await userEvent.click(screen.getByRole("button", { name: "Tuần sau" }));
+    expect(heading()).toBe("14/12 – 20/12/2026");
+    expect(performance.now() - began).toBeLessThan(3000);
+  }, 20000);
 });

@@ -7,6 +7,6 @@ export async function listDatedTasks() {
   return tasks.map((t) => ({ id: t.id, title: t.title, start: t.start, due: t.due, done: done.has(t.status) }));
 }
 
-export const createDueTask = async (title: string, date: string) => {
-  await createTask({ title, due: { date, time: null } });
+export const createDueTask = async (title: string, date: string, time?: string) => {
+  await createTask({ title, due: { date, time: time ?? null } });
 };

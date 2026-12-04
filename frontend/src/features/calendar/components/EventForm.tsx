@@ -9,6 +9,7 @@ export function EventForm({
   submitLabel,
   initial,
   date,
+  time,
   onSubmit,
   onCancel,
 }: {
@@ -17,6 +18,8 @@ export function EventForm({
   initial?: CalendarEvent;
   /** The day a new event starts out on; today when left out. */
   date?: string;
+  /** And its time of day, empty when left out. */
+  time?: string;
   onSubmit: (input: EventInput) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -24,7 +27,7 @@ export function EventForm({
   const [input, setInput] = useState<EventInput>(() => ({
     title: initial?.title ?? "",
     date: initial?.startDate ?? date ?? todayInVietnam(),
-    time: initial?.time ?? "",
+    time: initial?.time ?? time ?? "",
     note: initial?.note ?? "",
     lead: initial ? String(initial.lead) : "10",
     repeat: initial?.repeat ?? "none",

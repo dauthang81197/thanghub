@@ -13,6 +13,6 @@ export type CalendarTask = {
 export type TaskSource = {
   /** Must keep the same identity between renders. */
   list: () => Promise<CalendarTask[]>;
-  /** A new task due on `date`. */
-  create: (title: string, date: string) => Promise<void>;
+  /** A new task due on `date`, at `time` (HH:mm) when one is given. */
+  create: (title: string, date: string, time?: string) => Promise<void>;
 };

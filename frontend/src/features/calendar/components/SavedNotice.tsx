@@ -10,7 +10,7 @@ export function SavedNotice({ saved, unlisted }: { saved: Saved; unlisted: boole
   return (
     <p role="status" className="muted">
       Đã lưu "{saved.event.title}" ({dayLabel(saved.event.date)}, {saved.event.time}).
-      {unlisted && " Ngày này không thuộc lưới đang xem."}
+      {unlisted && " Không có lần nào trong những ngày đang xem."}
       {saved.noReminder && " Giờ nhắc đã qua nên sẽ không có nhắc."}
     </p>
   );
