@@ -12,6 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
@@ -82,10 +84,22 @@ class BookFileService {
         books.savePage(id, requireWithFile(id).getFileKey(), page);
     }
 
-    /** The book goes first; a file that cannot be removed is only left behind, and logged. */
+    /**
+     * The book goes first; a file that cannot be removed is only left behind, and logged. Inside a larger
+     * transaction the file waits for the commit, so a deletion that is rolled back never loses it.
+     */
     void deleteBook(UUID id) {
         String key = service.delete(id);
-        discard(key);
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            discard(key);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                discard(key);
+            }
+        });
     }
 
     private Book requireWithFile(UUID id) {

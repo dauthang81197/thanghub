@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useOnBump } from "../../shared/hooks/useOnBump";
 import { useResource } from "../../shared/hooks/useResource";
 import { Card, Dialog, EmptyState, ErrorBanner, NavTabs, PageHeader, SelectField, Skeleton, TextField } from "../../shared/ui";
 import { type BookStatus, createBook, listBooks, STATUS_LABEL, STATUSES } from "./api";
@@ -11,8 +12,11 @@ import "./books.css";
 
 type Filter = "all" | BookStatus;
 
-export function BooksPage() {
+/** `dataVersion` goes up when data was changed from outside the page. */
+export function BooksPage({ dataVersion = 0 }: { dataVersion?: number } = {}) {
   const { data: books, loadError, reload, loading } = useResource(listBooks);
+  // The filters and an open book stay.
+  useOnBump(dataVersion, () => void reload());
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ANY);

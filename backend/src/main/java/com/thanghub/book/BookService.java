@@ -89,6 +89,12 @@ class BookService {
         return found.stream().filter(b -> b.getTitle().toLowerCase(Locale.ROOT).contains(needle)).toList();
     }
 
+    /** The book, kept from other writes until the running transaction ends. */
+    @Transactional
+    Book get(UUID id) {
+        return lock(id);
+    }
+
     Book require(UUID id) {
         return books.findById(id).orElseThrow(BookService::gone);
     }

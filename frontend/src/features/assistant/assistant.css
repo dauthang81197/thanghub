@@ -18,7 +18,7 @@
 .chat-changes dl { margin: 2px 0 0; display: grid; gap: 2px; }
 .chat-changes dl > div { display: flex; gap: 8px; }
 .chat-changes dt { flex: 0 0 76px; color: var(--ink-muted); }
-.chat-changes dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.chat-changes dd { margin: 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .chat-card-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .chat-outcome { margin: 8px 0 0; font-size: 13px; color: var(--ink-muted); }
 .chat-card.failed .chat-outcome { color: var(--ink); font-weight: 500; }

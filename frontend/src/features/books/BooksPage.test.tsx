@@ -272,3 +272,18 @@ describe("BooksPage", () => {
     expect(screen.getByLabelText("Lọc theo loại")).toHaveDisplayValue("Mọi loại");
   });
 });
+
+describe("BooksPage after a change made elsewhere", () => {
+  it("loads again and keeps what is being filtered", async () => {
+    const backend = fakeBooks([book("1", "Dune")]);
+    const { rerender } = render(<BooksPage dataVersion={0} />);
+    await screen.findByText("Dune");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Tìm theo tên" }), "du");
+
+    backend.current().push(book("2", "Dubliners"));
+    rerender(<BooksPage dataVersion={1} />);
+
+    expect(await screen.findByText("Dubliners")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Tìm theo tên" })).toHaveValue("du");
+  });
+});

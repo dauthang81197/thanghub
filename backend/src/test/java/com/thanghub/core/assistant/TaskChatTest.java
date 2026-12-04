@@ -115,7 +115,7 @@ class TaskChatTest {
                 later.toString(), "tags", "gấp", "type", "Báo cáo", "values", "{\"số giờ\":\"3,50\",\"Nơi\":\"văn phòng\"}");
         assertThat(shown(card)).contains("Thêm task", "Nộp báo cáo", "High", "Not started", "gấp (mới)",
                 "Báo cáo (mới)", "after=3.5", "Văn phòng");
-        assertThat(CLAUDE.sent.get(0)).contains("Not started", "Số giờ (number)", "ai.tasks", "chi tiêu, task, lịch");
+        assertThat(CLAUDE.sent.get(0)).contains("Not started", "Số giờ (number)", "ai.tasks", "chi tiêu, task, lịch, nhắc việc và sách");
         assertThat(count("task_item")).isZero();
         assertThat(jdbc.queryForObject("select count(*) from task_option where name in ('gấp', 'Báo cáo')", Integer.class)).isZero();
 

@@ -138,8 +138,8 @@ export const DOCUMENTATION: Section[] = [
           "Thêm, sửa, xóa hiện thành thẻ xem trước (giá trị cũ và mới). Chưa có gì đổi cho tới khi bấm \"Xác nhận\"; nhiều thay đổi trong một tin xác nhận một lần. Dữ liệu đã đổi từ lúc xem trước thì thẻ báo lại và không ghi.",
           "Làm được: khoản thu chi, danh mục (tạo, đổi tên, lưu trữ), ngân sách, mục tiêu thu nhập, mục tiêu tiết kiệm và tiền đã dành. Mỗi bill thành một khoản theo tổng thanh toán.",
           "Hỏi và phân tích thì trả lời ngay. Câu khó dùng SQL chỉ đọc qua tài khoản database riêng (cần DB_RO_PASSWORD trên máy chủ).",
-          "Trợ lý nhớ 10 lượt gần nhất. Task xem ở mục Task, lịch và nhắc việc ở mục Lịch; sách chưa hỗ trợ qua chat.",
-          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu, task, lịch trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
+          "Trợ lý nhớ 10 lượt gần nhất. Task xem ở mục Task, lịch và nhắc việc ở mục Lịch, sách ở mục Sách.",
+          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu, task, lịch, sách trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
           "Cần ANTHROPIC_API_KEY trên máy chủ; thiếu thì chat báo chưa cấu hình, phần còn lại của app vẫn chạy.",
         ],
       },
@@ -248,6 +248,17 @@ export const DOCUMENTATION: Section[] = [
     status: "done",
     intro: "Danh sách sách muốn đọc, đang đọc và đã đọc, mỗi sách có loại, một ô ghi chú và có thể kèm file PDF để đọc ngay trong app.",
     features: [
+      {
+        title: "Sách qua chat",
+        summary: "Nhắn cho trợ lý để thêm, sửa, xóa, tìm và phân tích sách.",
+        howTo: [
+          "Bấm nút chat tròn. Nhắn ví dụ \"thêm sách Dune, loại văn\", \"đọc xong Dune\", \"ghi chú thêm cho Dune: chương 2 hay\", \"đang đọc cuốn nào\".",
+          "Mọi thay đổi chờ bấm \"Xác nhận\". Loại mới ghi \"(mới)\"; trợ lý chỉ ghi điều bạn nói. \"Ghi chú thêm\" nối thành dòng mới.",
+          "Xóa sách có PDF thì thẻ ghi tên file; xác nhận là file bị xóa hẳn, không khôi phục được.",
+          "Chat không đọc nội dung PDF, không tải file lên, không đổi trang đang đọc. App không lưu ngày đọc xong.",
+          "\"Mua sách 120k\" là khoản chi; muốn vào danh sách sách thì nói thêm.",
+        ],
+      },
       {
         title: "Thêm sách",
         summary: "Ghi tên sách, tác giả (không bắt buộc) và trạng thái.",

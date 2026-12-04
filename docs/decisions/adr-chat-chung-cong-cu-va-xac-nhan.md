@@ -7,3 +7,5 @@ Hệ quả: dữ liệu chi tiêu mà công cụ trả về cũng rời máy ch�
 Đợt 2 (2026-12-04): lịch (`calendar`) và nhắc việc (`core.reminder`) khai báo công cụ theo cùng cách; nhắc mới vẫn là sự kiện lịch (AD-5), không thêm loại nhắc. Tên, ghi chú và giờ sự kiện cũng được gửi tới Anthropic khi trợ lý tra cứu. Thêm view `ai.calendar_events`, `ai.reminders`.
 
 Đợt 3 (2026-12-04): task (`task`) khai báo công cụ. Model gọi giá trị và cột theo tên, công cụ đổi ra id; ảnh chụp đích ghi theo tên, vì giá trị tạo trong lúc chạy thử mang id khác lúc xác nhận. Chỉ tag và loại task được tạo mới qua chat (chủ dự án); cột không quản lý qua chat. Tên, mô tả và ô của task cũng được gửi tới Anthropic khi trợ lý tra cứu. Thêm view `ai.tasks`, `ai.task_values`, `ai.task_creations`.
+
+Đợt 4 (2026-12-04): sách (`book`) khai báo công cụ; chat xóa được cả sách có PDF (chủ dự án). Vì công cụ ghi được chạy thử rồi hoàn tác, việc xóa file trên R2 nay đợi giao dịch commit; công cụ nào sau này có tác động ngoài database cũng phải như vậy. Tên, tác giả, ghi chú và tên file được gửi tới Anthropic khi trợ lý tra cứu; nội dung PDF thì không. Thêm view `ai.books`.

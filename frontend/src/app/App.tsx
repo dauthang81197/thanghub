@@ -43,7 +43,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       case "tasks":
         return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} />;
       case "books":
-        return <BooksPage />;
+        return <BooksPage dataVersion={version} />;
       case "calendar":
         return (
           <CalendarPage tasks={calendarTasks} onOpenTask={(id) => navigate("tasks", `?task=${encodeURIComponent(id)}`)} dataVersion={version} />

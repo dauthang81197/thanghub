@@ -60,8 +60,8 @@ export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
         )}
         {chat.loaded && chat.messages.length === 0 && !pending && (
           <p className="chat-intro">
-            Ghi, sửa, xóa hay hỏi về chi tiêu, task và lịch, ví dụ "ăn phở 45k", "mai nộp báo cáo", "mai 9h họp, nhắc
-            trước 30 phút", hoặc chụp bill. Mọi thay đổi chờ bạn xác nhận. Nội dung gửi ở đây và dữ liệu liên quan được chuyển
+            Ghi, sửa, xóa hay hỏi về chi tiêu, task, lịch và sách, ví dụ "ăn phở 45k", "mai nộp báo cáo", "mai 9h họp,
+            nhắc trước 30 phút", "đọc xong Dune", hoặc chụp bill. Mọi thay đổi chờ bạn xác nhận. Nội dung gửi ở đây và dữ liệu liên quan được chuyển
             tới Claude (Anthropic) để xử lý.
           </p>
         )}
