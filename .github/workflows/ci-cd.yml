@@ -124,6 +124,9 @@ jobs:
           $K apply -f - < deploy/k8s/10-postgres.yaml
           $K apply -f - < deploy/k8s/40-backup.yaml
 
+          # Pods read the secret and config only when they start, and an unchanged image does not restart them.
+          $K -n thanghub rollout restart deployment/backend
+
           $K -n thanghub rollout status statefulset/postgres --timeout=180s
           $K -n thanghub rollout status deployment/backend --timeout=300s
           $K -n thanghub rollout status deployment/frontend --timeout=120s
