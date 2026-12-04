@@ -28,8 +28,9 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - R4 (parent R3): Chủ dự án lọc, sắp xếp và tìm task trong bảng; app nhớ lựa chọn gần nhất.
 - R5 (parent R3): Chủ dự án xem board nhóm theo Status và kéo thả thẻ để đổi trạng thái.
 - R6 (parent R3, R5; OKR-3): Mỗi task chọn mức nhắc riêng (không nhắc, đúng hạn, trước 10 phút, 30 phút, 1 giờ, 1 ngày); hạn không ghi giờ tính là 09:00; nhắc hiện trên chuông đúng giờ ±1 phút; task ở trạng thái xong không nhắc; đổi hạn, đổi mức, hoàn thành hay xóa task thì nhắc chưa đến đổi hoặc bỏ theo.
-- R7 (parent R3, R5): Danh sách sắp tới ở trang Lịch hiện task cạnh sự kiện, tại Due date (không có thì Start date); task đã xong gạch ngang; bấm vào task thì mở task đó.
+- R7 (parent R3, R5): Trang Lịch hiện task cạnh sự kiện (lưới thay danh sách sắp tới), tại Due date (không có thì Start date); task đã xong gạch ngang; bấm vào task thì mở task đó.
 - R8 (parent R5): Trang Lịch có lưới tháng hiện cả sự kiện và task theo cùng quy tắc ngày của R7, chuyển được giữa các tháng.
+- R10 (parent R5; yêu cầu 2026-12-04): Trang Lịch dùng kiểu xem giống Google Calendar với Tháng, Tuần, Ngày; có tóm tắt số sự kiện hôm nay, số task đến hạn hôm nay chưa xong và số task quá hạn chưa xong; bấm một ngày hay khung giờ thì tạo được sự kiện hoặc task; bấm task thì sang module Task.
 - R9 (OKR-1, OKR-3): Mỗi task lưu thời điểm tạo để đếm ngày có ghi nhận, kể cả khi task đã bị xóa; nhắc của task lưu giờ đáng nhắc và giờ hiện như nhắc lịch.
 
 ## Constraints
@@ -79,5 +80,7 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - Decision: 2026-12-04 nhiều trạng thái tính là xong được, kể cả không trạng thái nào.
 - Decision: 2026-12-04 task mới nhận trạng thái đứng đầu danh sách; đổi thứ tự bằng nút lên, xuống.
 - Decision: 2026-12-04 xóa giá trị đang dùng ở cột được để trống thì chọn "để trống" được; Status phải chọn trạng thái khác.
+- Decision: 2026-12-04 trang Lịch làm giống Google Calendar: Tháng, Tuần, Ngày; tạo được sự kiện hoặc task từ lịch; tóm tắt gồm hôm nay và quá hạn.
+- Decision: 2026-12-04 đưa story Lịch lên làm ngay sau story sửa giá trị cột, trước cột riêng, lọc, board và nhắc hạn.
 - Parked: trang và khối nội dung (phần còn lại của parent R3), nhiều dự án, view tự lưu, nhập từ Notion.
 - Source conflict: initiative R3 và PRD E03 ghi trang và khối nội dung — quyết định 2026-12-03 để phần đó lại sau.

@@ -27,6 +27,33 @@ refine = true
 plan_checkpoint = true
 
 [[entry]]
+id = 5
+type = "story"
+title = "Chủ dự án xem việc trong ngày và lưới tháng gồm sự kiện và task"
+description = "Trang Lịch thành lưới tháng kiểu Google Calendar hiện cả sự kiện và task, tóm tắt việc hôm nay và quá hạn, tạo sự kiện hoặc task từ một ngày, bấm task thì sang module Task."
+verify = "Một sự kiện và hai task (một đã xong) hiện đúng ngày trên lưới tháng; tóm tắt hôm nay đúng số; bấm một ngày tạo được task; bấm task thì mở nó ở trang Task."
+covers = ["R7", "R8", "R10"]
+after = [2, "4.2"]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Chủ dự án xem lịch theo tuần và ngày"
+description = "Trang Lịch thêm kiểu xem Tuần và Ngày chia theo khung giờ, với cùng sự kiện, task và thao tác như lưới tháng."
+verify = "Chuyển Tháng, Tuần, Ngày; một sự kiện 09:00 và một task cả ngày nằm đúng chỗ; bấm một khung giờ tạo được sự kiện đúng giờ đó."
+covers = ["R7", "R10"]
+after = [5]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+
+[[entry]]
 id = 6
 type = "story"
 title = "Chủ dự án thêm cột riêng và ẩn hiện cột"
@@ -66,16 +93,3 @@ risk = "high"
 references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
 refine = true
 plan_checkpoint = true
-
-[[entry]]
-id = 5
-type = "story"
-title = "Chủ dự án thấy task trên trang Lịch và lưới tháng"
-description = "Trang Lịch hiện task cạnh sự kiện trong danh sách sắp tới và trong lưới tháng chung."
-verify = "Một sự kiện và hai task (một đã xong) hiện đúng ngày ở danh sách và lưới tháng; task xong gạch ngang; bấm task thì mở task."
-covers = ["R7", "R8"]
-after = [4, "4.2"]
-hitl = false
-risk = "medium"
-references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
-refine = true
