@@ -1,12 +1,29 @@
 import { useOnBump } from "../../../../shared/hooks/useOnBump";
 import { useResource } from "../../../../shared/hooks/useResource";
 import { money, showDate } from "../../../../shared/lib/format";
+import { MASK, usePrivacy } from "../../../../shared/privacy";
 import { Button, Card, Skeleton } from "../../../../shared/ui";
 import { getBalance } from "../../api";
 import { Figures } from "../plan/Figures";
 
-/** The money there is today, whatever month is shown below. */
-export function BalanceCard({ version, onPlan }: { version: number; onPlan: () => void }) {
+type Props = { version: number; onPlan: () => void };
+
+/** The money there is today, whatever month is shown below. It grows with the salary, so it is covered with it. */
+export function BalanceCard(props: Props) {
+  const { covered, reveal } = usePrivacy();
+  if (!covered) return <Balance {...props} />;
+  return (
+    <Card component="section" aria-label="Số dư hiện tại" className="balance">
+      <div className="head-row">
+        <h3>Số dư hiện tại</h3>
+        <Button onClick={() => void reveal()}>Nhập mã để xem</Button>
+      </div>
+      <p className="balance-total money">{MASK}</p>
+    </Card>
+  );
+}
+
+function Balance({ version, onPlan }: Props) {
   const { data, loadError, reload, loading } = useResource(getBalance);
   useOnBump(version, () => void reload());
   const b = data?.balance ?? null;

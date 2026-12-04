@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { usePrivacy } from "../../../shared/privacy";
 import { Button, CloseIcon, ErrorBanner } from "../../../shared/ui";
 import { ChangeCard } from "./ChangeCard";
 import { ChatImage } from "./ChatImage";
@@ -15,6 +16,8 @@ export type ChatPanelProps = {
 /** The conversation. It stays mounted while closed so a half-typed message or one on its way is not lost. */
 export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
   const chat = useChat(open);
+  // Covered, the conversation is taken off the page; what is half typed stays.
+  const { covered } = usePrivacy();
   const [pending, setPending] = useState<Pending | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const newest = chat.messages.at(-1)?.id;
@@ -65,7 +68,7 @@ export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
             tới Claude (Anthropic) để xử lý.
           </p>
         )}
-        {chat.messages.map((m) => (
+        {!covered && chat.messages.map((m) => (
           <div className="chat-turn" key={m.id}>
             {m.hasImage && <ChatImage id={m.id} />}
             {m.text && <p className="chat-bubble mine">{m.text}</p>}
@@ -85,7 +88,7 @@ export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
             )}
           </div>
         ))}
-        {pending && (
+        {!covered && pending && (
           <div className="chat-turn">
             {pending.picture && <img className="chat-photo" src={dataUrl(pending.picture)} alt="Ảnh đang gửi" />}
             {pending.text && <p className="chat-bubble mine">{pending.text}</p>}

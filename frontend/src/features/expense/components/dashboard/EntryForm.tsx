@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useSubmit } from "../../../../shared/hooks/useSubmit";
 import { Button, FormActions, FormError, MoneyField, SegmentedControl, SelectField, TextField, useDialogSaved } from "../../../../shared/ui";
 import type { Category, Entry, Kind, NewEntry } from "../../api";
@@ -10,12 +10,15 @@ export function EntryForm({
   onSubmit,
   onCancel,
   onNeedCategory,
+  onKind,
 }: {
   categories: Category[];
   initial?: Entry;
   onSubmit: (entry: NewEntry, again: boolean) => Promise<void>;
   onCancel: () => void;
   onNeedCategory: () => void;
+  /** Told which kind is chosen: an income form shows the salary. */
+  onKind?: (kind: Kind) => void;
 }) {
   const label = initial ? "Sửa khoản" : "Ghi khoản";
   const [kind, setKind] = useState<Kind>(initial?.kind ?? "expense");
@@ -23,6 +26,7 @@ export function EntryForm({
   const [date, setDate] = useState(initial?.date ?? "");
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
+  useEffect(() => onKind?.(kind), [kind, onKind]);
   const form = useSubmit();
   const markSaved = useDialogSaved();
   // An archived category cannot be picked for new entries, but an entry already in one may keep it.

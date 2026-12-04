@@ -152,6 +152,17 @@ export const DOCUMENTATION: Section[] = [
         story: "2.3",
       },
       {
+        title: "Che số liệu lương",
+        summary: "Lương và các số suy ra được lương được che sẵn; mở bằng mã PIN.",
+        howTo: [
+          "Ở màn \"Chi tiêu\", bấm nút con mắt rồi nhập mã PIN. Bấm lần nữa để che.",
+          "Khi che: số dư hiện tại, tổng thu, chênh lệch, tỷ lệ tiết kiệm, khoản thu, mục tiêu thu nhập, thu ở tab Tổng hợp, trần chi theo kế hoạch và cả tab Kế hoạch. Tiền chi vẫn hiện.",
+          "Nhập, Xuất Excel và mở trợ lý chat cũng hỏi mã.",
+          "Tự che khi tải lại trang, chuyển sang màn khác, đổi tab hay ứng dụng, hoặc 5 phút không thao tác. Sai mã 5 lần phải đợi 5 phút.",
+          "Chỉ che mắt người xung quanh, không phải mã hóa dữ liệu. Mã đặt ở cấu hình máy chủ (EXPENSE_PIN).",
+        ],
+      },
+      {
         title: "Trợ lý chat",
         summary: "Nhắn một câu hoặc chụp bill: trợ lý AI (Claude) thêm, sửa, xóa, tra cứu và phân tích chi tiêu. Mọi thay đổi chờ bạn xác nhận.",
         howTo: [

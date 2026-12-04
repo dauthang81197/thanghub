@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { money } from "../../../../shared/lib/format";
+import { MASK, usePrivacy } from "../../../../shared/privacy";
 import { Button, FormError } from "../../../../shared/ui";
 import { type BudgetAlert, type Budgets, dismissAlert } from "../../api";
 import { Notice } from "./Notice";
@@ -15,6 +16,7 @@ const PLAN_ALERTS = {
 export function BudgetAlerts({ budgets, onChanged, onAdd }: { budgets: Budgets; onChanged: () => Promise<void>; onAdd: () => void }) {
   const [error, setError] = useState(false);
   const reminder = budgets.reminder ?? null;
+  const { covered } = usePrivacy();
   if (budgets.alerts.length === 0 && !error && !reminder) return null;
 
   async function hide(alert: BudgetAlert) {
@@ -46,7 +48,9 @@ export function BudgetAlerts({ budgets, onChanged, onAdd }: { budgets: Budgets; 
           >
             {ofPlan ? (
               <>
-                <strong>{ofPlan.title}</strong>: {ofPlan.spent} {money(a.spent)}, {ofPlan.limit} {money(a.amount)}
+                {/* The plan's ceilings are worked out from the salary; the usual day is not. */}
+                <strong>{ofPlan.title}</strong>: {ofPlan.spent} {money(a.spent)}, {ofPlan.limit}{" "}
+                {covered && a.level !== "dayusual" ? MASK : money(a.amount)}
               </>
             ) : unusual ? (
               <>

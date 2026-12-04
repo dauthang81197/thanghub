@@ -7,6 +7,7 @@ import { DocumentationPage } from "../features/documentation";
 import { ExpensePage } from "../features/expense";
 import { ReminderBell } from "../features/reminders";
 import { TasksPage } from "../features/tasks";
+import { PrivacyProvider } from "../shared/privacy";
 import { Button, ErrorBanner } from "../shared/ui";
 import { calendarTasks } from "./calendarTasks";
 import { AppLayout } from "./layout/AppLayout";
@@ -28,12 +29,17 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
   // Raised when the assistant may have changed data: the page loads it again, keeping what it was showing.
   const [version, setVersion] = useState(0);
 
+  // The expense tabs are one screen: moving between them does not cover the figures again.
+  const screen = section === "account" || section in PATHS ? section : "expense";
+
   return (
-    <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
-      {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
-      {page(section)}
-      <ChatBubble onChanged={() => setVersion((v) => v + 1)} />
-    </AppLayout>
+    <PrivacyProvider scope={screen}>
+      <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
+        {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
+        {page(section)}
+        <ChatBubble onChanged={() => setVersion((v) => v + 1)} />
+      </AppLayout>
+    </PrivacyProvider>
   );
 
   function page(current: Section) {

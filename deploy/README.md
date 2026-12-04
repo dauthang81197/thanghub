@@ -12,6 +12,8 @@ it the assistant chat answers "not configured"). Optional variable `ANTHROPIC_MO
 `claude-sonnet-5-5`) picks another model. Optional secret `DB_RO_PASSWORD`: a long random password for
 the read-only database login the assistant runs analysis queries with (`thanghub_ro`, sees only schema
 `ai`); without it everything else in the chat still works.
+Secret `EXPENSE_PIN`: the code that uncovers salary figures on screen (and opens the chat); without it
+they stay covered.
 Optional secrets for book PDFs: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
 `R2_BUCKET` (see below; with any of them missing, the PDF calls answer 503).
 Variable: `APP_URL` (e.g. `https://hub.example.com`, no trailing slash).

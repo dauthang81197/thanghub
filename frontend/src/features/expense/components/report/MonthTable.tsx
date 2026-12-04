@@ -1,4 +1,5 @@
 import { money, percent, signedMoney } from "../../../../shared/lib/format";
+import { MASK, usePrivacy } from "../../../../shared/privacy";
 import { Card } from "../../../../shared/ui";
 import type { Report, ReportRow } from "../../api";
 import { monthLabel } from "../../month";
@@ -36,13 +37,14 @@ export function MonthTable({ report }: { report: Report }) {
 }
 
 function Line({ label, row }: { label: string; row: ReportRow }) {
+  const { covered } = usePrivacy();
   return (
     <tr>
       <th scope="row">{label}</th>
-      <td className="money income">{money(row.income)}</td>
+      <td className="money income">{covered ? MASK : money(row.income)}</td>
       <td className="money expense">{money(row.expense)}</td>
       <td className="money saving">{signedMoney(row.netSaving)}</td>
-      <td>{row.savingRate === null ? "–" : percent(row.savingRate)}</td>
+      <td>{covered ? MASK : row.savingRate === null ? "–" : percent(row.savingRate)}</td>
       <td className="money">{money(row.dailyExpense)}</td>
       <td>{row.days}</td>
     </tr>

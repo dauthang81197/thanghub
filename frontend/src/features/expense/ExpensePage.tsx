@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isGone } from "../../shared/api";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { money } from "../../shared/lib/format";
-import { Button, Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
-import { createEntry, type Entry, type NewEntry, updateEntry } from "./api";
+import { usePrivacy } from "../../shared/privacy";
+import { Button, Card, Dialog, ErrorBanner, HiddenIcon, NavTabs, PageHeader, ShownIcon, Skeleton, Toast } from "../../shared/ui";
+import { createEntry, type Entry, type Kind, type NewEntry, updateEntry } from "./api";
 import { ExportDialog } from "./components/backup/ExportDialog";
 import { CategoriesTab } from "./components/categories/CategoriesTab";
 import { BalanceCard } from "./components/dashboard/BalanceCard";
@@ -54,6 +55,27 @@ export function ExpensePage({
   const [dialog, setDialog] = useState<DialogState>(null);
   const add = () => setDialog({ mode: "create" });
 
+  const { covered, reveal, cover } = usePrivacy();
+  /** Importing and exporting show the salary, so they ask for the code first. */
+  const openSheet = async (mode: "import" | "export") => {
+    if (await reveal()) setDialog({ mode });
+  };
+  const givesAway = (d: DialogState) =>
+    d?.mode === "import" || d?.mode === "export" || (d?.mode === "edit" && d.entry.kind === "income");
+  const shownDialog = covered && givesAway(dialog) ? null : dialog;
+  // The kind chosen in the open entry form.
+  const formKind = useRef<Kind>("expense");
+  const onKind = useCallback((kind: Kind) => void (formKind.current = kind), []);
+  // Read after a save has been answered, which may be after the figures were covered.
+  const coveredNow = useRef(covered);
+  coveredNow.current = covered;
+  useEffect(() => {
+    if (!covered) return;
+    // A form opened while covered stays: recording income then is the person's own typing.
+    setDialog((d) => (givesAway(d) || ((d?.mode === "create" || d?.mode === "edit") && formKind.current === "income") ? null : d));
+    setToast(null); // it may name an amount
+  }, [covered]);
+
   useOnBump(dataVersion, () => void reload()); // the month shown stays
   // Goes up when this page changes entries, so the several-month report loads them again.
   const [changes, setChanges] = useState(0);
@@ -96,7 +118,8 @@ export function ExpensePage({
     } else {
       await createEntry(entry);
       if (!again) setDialog(null);
-      setToast(`Đã ghi khoản ${KIND_NAME[entry.kind].toLowerCase()} ${money(entry.amount)}.`);
+      const amount = coveredNow.current && entry.kind === "income" ? "" : ` ${money(entry.amount)}`;
+      setToast(`Đã ghi khoản ${KIND_NAME[entry.kind].toLowerCase()}${amount}.`);
     }
     await changed();
   }
@@ -106,12 +129,21 @@ export function ExpensePage({
       <PageHeader title="Chi tiêu" action={{ label: "Thêm khoản", onClick: add }} />
       <div className="expense-bar">
         <NavTabs className="section-tabs" options={TABS} value={tab} onChange={setTab} />
-        {(tab === "overview" || tab === "report") && (
-          <div className="excel-actions">
-            <Button onClick={() => setDialog({ mode: "import" })}>Nhập Excel</Button>
-            <Button onClick={() => setDialog({ mode: "export" })}>Xuất Excel</Button>
-          </div>
-        )}
+        <div className="excel-actions">
+          <Button
+            variant="ghost"
+            aria-label={covered ? "Hiện số liệu lương" : "Che số liệu lương"}
+            onClick={() => (covered ? void reveal() : cover())}
+          >
+            {covered ? <HiddenIcon /> : <ShownIcon />}
+          </Button>
+          {(tab === "overview" || tab === "report") && (
+            <>
+              <Button onClick={() => void openSheet("import")}>Nhập Excel</Button>
+              <Button onClick={() => void openSheet("export")}>Xuất Excel</Button>
+            </>
+          )}
+        </div>
       </div>
 
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được dữ liệu, hãy thử lại.</ErrorBanner>}
@@ -127,7 +159,14 @@ export function ExpensePage({
       ) : tab === "report" ? (
         <ReportTab version={dataVersion + changes} />
       ) : tab === "plan" ? (
-        <PlanTab version={dataVersion + changes} categories={categories} onSaved={reload} />
+        covered ? (
+          <Card className="empty">
+            <p>Kế hoạch có số lương nên đang được che.</p>
+            <Button onClick={() => void reveal()}>Nhập mã để xem</Button>
+          </Card>
+        ) : (
+          <PlanTab version={dataVersion + changes} categories={categories} onSaved={reload} />
+        )
       ) : summary ? (
         <Dashboard
           summary={summary}
@@ -145,7 +184,7 @@ export function ExpensePage({
         !loadError && <DashboardSkeleton />
       )}
 
-      {dialog?.mode === "import" && (
+      {shownDialog?.mode === "import" && (
         <ImportDialog
           onClose={() => setDialog(null)}
           onImported={async (added) => {
@@ -156,13 +195,14 @@ export function ExpensePage({
         />
       )}
 
-      {dialog?.mode === "export" && <ExportDialog onClose={() => setDialog(null)} />}
+      {shownDialog?.mode === "export" && <ExportDialog onClose={() => setDialog(null)} />}
 
-      {dialog && (dialog.mode === "create" || dialog.mode === "edit") && (
-        <Dialog title={dialog.mode === "edit" ? "Sửa khoản" : "Thêm khoản"} onClose={() => setDialog(null)}>
+      {shownDialog && (shownDialog.mode === "create" || shownDialog.mode === "edit") && (
+        <Dialog title={shownDialog.mode === "edit" ? "Sửa khoản" : "Thêm khoản"} onClose={() => setDialog(null)}>
           <EntryForm
+            onKind={onKind}
             categories={categories}
-            initial={dialog.mode === "edit" ? dialog.entry : undefined}
+            initial={shownDialog.mode === "edit" ? shownDialog.entry : undefined}
             onSubmit={saveEntry}
             onCancel={() => setDialog(null)}
             onNeedCategory={() => {

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { money, plainAmount } from "../../../../shared/lib/format";
+import { MASK, usePrivacy } from "../../../../shared/privacy";
 import { AmountDialog, Button, Card, ProgressBar } from "../../../../shared/ui";
 import { type Budgets, clearIncomeGoal, setIncomeGoal } from "../../api";
 
@@ -7,6 +8,22 @@ import { type Budgets, clearIncomeGoal, setIncomeGoal } from "../../api";
 export function IncomeGoalCard({ budgets, onChanged }: { budgets: Budgets; onChanged: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const goal = budgets.income ?? null;
+  const { covered, reveal } = usePrivacy();
+  // A dialog left open when the figures were covered does not come back by itself.
+  useEffect(() => {
+    if (covered) setOpen(false);
+  }, [covered]);
+  if (covered) {
+    return (
+      <Card className="income-goal">
+        <div className="row">
+          <h3>Mục tiêu thu nhập</h3>
+          <Button onClick={() => void reveal()}>Nhập mã để xem</Button>
+        </div>
+        <p className="money">{MASK}</p>
+      </Card>
+    );
+  }
   return (
     <Card className="income-goal">
       <div className="row">
