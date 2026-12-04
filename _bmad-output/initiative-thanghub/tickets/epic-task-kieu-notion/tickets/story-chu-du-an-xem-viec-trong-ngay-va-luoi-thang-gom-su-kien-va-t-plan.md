@@ -3,7 +3,7 @@ title: 'Chủ dự án xem việc trong ngày và lưới tháng gồm sự ki�
 type: feature
 ticket: '5'
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: '0cebfbdd6fa49c15171b3d035a584341d81a18fc'
 route: full
 route_source: auto
