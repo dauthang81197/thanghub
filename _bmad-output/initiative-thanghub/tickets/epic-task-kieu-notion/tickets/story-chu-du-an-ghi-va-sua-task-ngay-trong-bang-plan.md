@@ -3,7 +3,7 @@ title: 'Chủ dự án ghi và sửa task ngay trong bảng'
 type: feature
 ticket: '1'
 created: '2026-12-03'
-status: built
+status: done
 baseline_revision: 'ca1d059e0880a15a5056c56330b70db8a98d4b6e'
 route: full
 route_source: auto
