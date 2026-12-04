@@ -62,7 +62,21 @@ verify = "Thêm một cột mỗi kiểu, nhập giá trị, ẩn rồi hiện l
 covers = ["R3"]
 after = [2]
 hitl = false
-risk = "medium"
+risk = "high"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Chủ dự án sắp lại thứ tự cột và đổi kiểu cột riêng"
+description = "Chủ dự án đưa cột sang trái, phải (trừ Task name) và đổi kiểu một cột riêng đã tạo; trước khi bỏ giá trị không chuyển được, app báo số task bị ảnh hưởng."
+verify = "Đưa Priority lên cạnh Task name, tải lại vẫn đúng; đổi cột chữ thành số thì giá trị là số được giữ, app báo số ô sẽ trống và chỉ đổi khi xác nhận."
+covers = ["R11"]
+after = [6]
+hitl = false
+risk = "high"
 references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
 refine = true
 plan_checkpoint = true

@@ -25,6 +25,7 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - R1 (parent R3; ảnh Notion 2026-12-03): Chủ dự án tạo, sửa ngay trong bảng và xóa task trong một bảng task chung với các cột Task name, Status, Tags, Start date, Due date (ngày, giờ tùy chọn), Priority, Task type, Description (chữ), Effort level; task mới nhận trạng thái đứng đầu danh sách Status (khởi đầu là Not started) và còn nguyên sau khi tải lại.
 - R2 (parent R3): Chủ dự án thêm, đổi tên, đổi màu và xóa giá trị của mọi cột chọn, kể cả Status, sắp lại thứ tự chúng, và đánh dấu những trạng thái nào tính là xong; xóa giá trị đang có task dùng thì phải chọn giá trị thay thế trước, cột được để trống thì chọn "để trống" cũng được; giá trị khởi đầu như ảnh: Not started, In progress, Done (xong); Low, Medium, High; Small, Medium, Large; Feature request.
 - R3 (parent R3): Chủ dự án thêm cột riêng kiểu chữ, số, chọn một, chọn nhiều, ngày giờ, checkbox hoặc link, đổi tên và xóa chúng; mọi cột trừ Task name ẩn hoặc hiện được, cột có sẵn không đổi tên, không xóa.
+- R11 (parent R3; yêu cầu 2026-12-04): Chủ dự án sắp lại thứ tự mọi cột trừ Task name, và đổi kiểu cột riêng đã tạo; giá trị không chuyển được thì app báo số task bị ảnh hưởng và chỉ bỏ sau khi chủ dự án xác nhận.
 - R4 (parent R3): Chủ dự án lọc, sắp xếp và tìm task trong bảng; app nhớ lựa chọn gần nhất.
 - R5 (parent R3): Chủ dự án xem board nhóm theo Status và kéo thả thẻ để đổi trạng thái.
 - R6 (parent R3, R5; OKR-3): Mỗi task chọn mức nhắc riêng (không nhắc, đúng hạn, trước 10 phút, 30 phút, 1 giờ, 1 ngày); hạn không ghi giờ tính là 09:00; nhắc hiện trên chuông đúng giờ ±1 phút; task ở trạng thái xong không nhắc; đổi hạn, đổi mức, hoàn thành hay xóa task thì nhắc chưa đến đổi hoặc bỏ theo.
@@ -82,5 +83,7 @@ Chủ dự án dùng được chuyên mục này hằng ngày.
 - Decision: 2026-12-04 xóa giá trị đang dùng ở cột được để trống thì chọn "để trống" được; Status phải chọn trạng thái khác.
 - Decision: 2026-12-04 trang Lịch làm giống Google Calendar: Tháng, Tuần, Ngày; tạo được sự kiện hoặc task từ lịch; tóm tắt gồm hôm nay và quá hạn.
 - Decision: 2026-12-04 đưa story Lịch lên làm ngay sau story sửa giá trị cột, trước cột riêng, lọc, board và nhắc hạn.
+- Decision: 2026-12-04 cột đã ẩn thì ẩn ở bảng, thẻ và hộp sửa; lựa chọn ẩn hiện chung cho mọi máy; xóa cột riêng có dữ liệu thì xác nhận rồi xóa hẳn.
+- Decision: 2026-12-04 thêm sắp thứ tự cột và đổi kiểu cột (R11), tách thành story 8 ngay sau story 6; giá trị không chuyển được thì báo số lượng rồi bỏ khi được xác nhận.
 - Parked: trang và khối nội dung (phần còn lại của parent R3), nhiều dự án, view tự lưu, nhập từ Notion.
 - Source conflict: initiative R3 và PRD E03 ghi trang và khối nội dung — quyết định 2026-12-03 để phần đó lại sau.
