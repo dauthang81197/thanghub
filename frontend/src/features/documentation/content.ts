@@ -92,6 +92,18 @@ export const DOCUMENTATION: Section[] = [
         ],
         story: "2.3",
       },
+      {
+        title: "Chat bot ghi chi tiêu",
+        summary: "Nhắn một câu hoặc chụp bill, trợ lý AI (Claude) đọc ra và ghi khoản ngay, không phải mở form.",
+        howTo: [
+          "Ở màn Chi tiêu, bấm nút chat tròn ở góc. Nhắn ví dụ \"ăn phở 45k\", \"hôm qua xăng 50k, cà phê 30k\", \"nhận lương 15tr\", hoặc bấm \"Chụp bill\" / \"Chọn ảnh\".",
+          "Mỗi bill thành một khoản theo tổng thanh toán. Không có danh mục hợp thì trợ lý tự tạo danh mục mới và nói tên.",
+          "Thẻ dưới câu trả lời có \"Sửa\" và \"Hoàn tác\" (xóa khoản vừa ghi; danh mục mới tạo vẫn còn).",
+          "Trợ lý không nhớ tin trước: nếu bị hỏi lại thì gửi đủ cả câu, ví dụ \"đi ăn 80k\". Chỉ nhận tiền VND; không sửa, xóa hay báo cáo qua chat.",
+          "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và tên danh mục được gửi tới Anthropic để đọc; API tính tiền theo lượt.",
+          "Cần ANTHROPIC_API_KEY trên máy chủ; thiếu thì chat báo chưa cấu hình, phần còn lại của app vẫn chạy.",
+        ],
+      },
     ],
   },
   {

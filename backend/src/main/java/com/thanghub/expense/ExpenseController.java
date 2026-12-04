@@ -95,7 +95,7 @@ class ExpenseController {
         return value.setScale(2).toPlainString();
     }
 
-    private static EntryView view(ExpenseEntry e, String categoryName) {
+    static EntryView view(ExpenseEntry e, String categoryName) {
         return new EntryView(e.getId(), e.getKind(), e.getAmount().toPlainString(), e.getCurrency(),
                 e.getOccurredOn(), e.getCategoryId(), categoryName, e.getNote(), e.getCreatedAt());
     }

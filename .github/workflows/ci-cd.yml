@@ -90,6 +90,8 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           ALLOWED_EMAIL: ${{ secrets.ALLOWED_EMAIL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
         run: |
           test -n "$APP_URL" || { echo "Set repository variable APP_URL"; exit 1; }
           K="ssh target kubectl"
@@ -104,6 +106,8 @@ jobs:
             --from-literal=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
             --from-literal=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
             --from-literal=ALLOWED_EMAIL="$ALLOWED_EMAIL" \
+            --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+            --from-literal=ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-claude-sonnet-5-5}" \
             --dry-run=client -o yaml | $K -n thanghub apply -f -
 
           # Manifests with the exact image tags of this commit.

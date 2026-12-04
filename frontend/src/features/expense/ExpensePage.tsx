@@ -4,6 +4,7 @@ import { money } from "../../shared/lib/format";
 import { Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
 import { createEntry, type Entry, type NewEntry, updateEntry } from "./api";
 import { CategoriesTab } from "./components/categories/CategoriesTab";
+import { ChatBubble } from "./components/chat/ChatBubble";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { EntryForm } from "./components/dashboard/EntryForm";
 import { GoalsPanel } from "./components/goals/GoalsPanel";
@@ -36,6 +37,7 @@ export function ExpensePage({
   const [notice, setNotice] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [edited, setEdited] = useState<Entry | null>(null);
   const add = () => setDialog({ mode: "create" });
 
   // `n` opens the add-entry dialog unless the person is typing somewhere.
@@ -59,7 +61,7 @@ export function ExpensePage({
   async function saveEntry(entry: NewEntry, again: boolean) {
     if (dialog?.mode === "edit") {
       try {
-        await updateEntry(dialog.entry.id, entry);
+        setEdited(await updateEntry(dialog.entry.id, entry));
       } catch (err) {
         if (!isGone(err)) throw err;
         setDialog(null);
@@ -124,6 +126,15 @@ export function ExpensePage({
           />
         </Dialog>
       )}
+
+      <ChatBubble
+        edited={edited}
+        onEdit={(entry) => setDialog({ mode: "edit", entry })}
+        onChanged={() => {
+          setNotice(null);
+          void reload();
+        }}
+      />
 
       {toast && <Toast message={toast} onDone={() => setToast(null)} />}
     </section>

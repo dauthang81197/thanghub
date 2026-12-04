@@ -111,7 +111,7 @@ Hướng phụ thuộc: các module nghiệp vụ chỉ phụ thuộc `core`, kh
 | Concern | Convention |
 |---|---|
 | Đặt tên | Java: package `com.thanghub.<module>`; REST path `/api/v1/<module>/...`; bảng snake_case có tiền tố module |
-| ID | UUID v7 cho mọi bản ghi |
+| ID | UUID v7 cho mọi bản ghi; riêng `expense_chat_message` dùng UUID do trình duyệt sinh (v4) để gửi lại không ghi trùng |
 | Thời gian | Lưu UTC (`timestamptz`), hiển thị theo múi giờ người dùng (mặc định `Asia/Ho_Chi_Minh`) |
 | Tiền | `numeric(14,2)` + mã tiền tệ, không dùng float; mặc định VND |
 | Lỗi API | RFC 9457 Problem Details |
@@ -134,7 +134,7 @@ Hướng phụ thuộc: các module nghiệp vụ chỉ phụ thuộc `core`, kh
 ## Structural seed and operations
 
 **Môi trường:** `local` (docker compose: app + PostgreSQL) và `prod` (k3s). Không có staging, chạy kiểm thử trong CI.
-**Vận hành:** backup `pg_dump` hằng ngày, giữ 14 ngày; health check qua Actuator; chi phí chỉ là một server Linux, không có dịch vụ có tính phí theo lượt.
+**Vận hành:** backup `pg_dump` hằng ngày, giữ 14 ngày; health check qua Actuator; chi phí là một server Linux, cộng Claude API tính phí theo lượt cho chat ghi chi tiêu ([ADR](../../../docs/decisions/adr-ai-ghi-chi-tieu-qua-claude.md)).
 **Cấu trúc thư mục (monorepo):**
 
 ```

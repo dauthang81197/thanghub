@@ -32,6 +32,10 @@ app:
   refresh:
     ttl: 30d
     cookie-secure: ${COOKIE_SECURE:true}
+  assistant:
+    # Without a key the app runs; only the expense chat answers 503.
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
 
 server:
   forward-headers-strategy: framework
