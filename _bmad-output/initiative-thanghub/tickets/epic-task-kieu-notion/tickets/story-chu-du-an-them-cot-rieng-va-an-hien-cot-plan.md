@@ -3,7 +3,7 @@ title: 'Chủ dự án thêm cột riêng và ẩn hiện cột'
 type: feature
 ticket: '6'
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: '1162a8d621c92f42022f794a7210aec7f527e7ca'
 route: full
 route_source: auto
