@@ -38,6 +38,14 @@ The Google OAuth client must list `<APP_URL>/login/oauth2/code/google` as an aut
 The database backup does **not** contain the PDF files. A file that was deleted or replaced in the
 app is gone, and restoring an old dump can bring back books that point at files no longer there.
 
+## Expense workbook backups
+
+With the same four `R2_*` settings the server uploads an Excel file of the expense data under
+`backup/expense/` a few minutes after it changes, one per day, keeping the newest 30 days. The
+cluster sets `EXPENSE_BACKUP_AUTO=true`; leave it unset elsewhere, so a developer's machine holding
+the same keys cannot overwrite those files. The file holds entries and the savings plan, not budgets,
+goals or other modules: it does not replace the database backup.
+
 ## Restore a backup
 
 ```bash

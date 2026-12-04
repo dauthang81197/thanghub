@@ -16,3 +16,7 @@
 - source_plan: none
   summary: Mỗi khi dữ liệu Chi tiêu thay đổi thì cập nhật ra file Excel và sao lưu file đó lên Cloudflare R2 hoặc Google Drive.
   evidence: Tách khỏi yêu cầu đưa toàn bộ Excel vào Chi tiêu; người dùng chọn làm đợt 1 trước.
+
+- source_plan: `_bmad-output/initiative-thanghub/plan-chi-tieu-xuat-excel-sao-luu.md`
+  summary: Khi có hơn 5000 khoản, file do app xuất (và mọi bản sao lưu) không nhập lại được vì "Nhập Excel" giới hạn 5000 dòng.
+  evidence: `ExportWorkbook` ghi mọi khoản, `WorkbookReader.MAX_ROWS` từ chối cả file; giới hạn này đã được duyệt trong plan-chi-tieu-nhap-excel.md nên chưa đổi. Còn nhiều năm mới tới ngưỡng.

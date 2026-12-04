@@ -21,6 +21,7 @@ spec:
             - { name: DB_USER, value: thanghub }
             - { name: FRONTEND_URL, valueFrom: { configMapKeyRef: { name: thanghub-config, key: APP_URL } } }
             - { name: COOKIE_SECURE, value: "true" }
+            - { name: EXPENSE_BACKUP_AUTO, value: "true" }
             - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=70" }
           envFrom:
             - secretRef: { name: thanghub-secrets }

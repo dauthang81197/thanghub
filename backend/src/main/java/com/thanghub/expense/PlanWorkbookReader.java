@@ -26,9 +26,9 @@ import org.springframework.web.ErrorResponseException;
  * What is not found is named, for the owner to type.
  */
 final class PlanWorkbookReader {
-    private static final String PLAN = "Kế hoạch tiết kiệm";
-    private static final String FUND = "Quỹ dự phòng";
-    private static final String FORECAST = "Dự báo đến Tết";
+    static final String PLAN = "Kế hoạch tiết kiệm";
+    static final String FUND = "Quỹ dự phòng";
+    static final String FORECAST = "Dự báo đến Tết";
     private static final Pattern TET = Pattern.compile("mùng 1 = (\\d{1,2})/(\\d{1,2})/(\\d{4})");
 
     /** {@code values} are keyed by the field names of the plan; {@code missing} says which labels were not read. */

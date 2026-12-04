@@ -101,6 +101,17 @@ export const DOCUMENTATION: Section[] = [
         ],
       },
       {
+        title: "Xuất Excel và sao lưu",
+        summary: "Tạo file Excel từ dữ liệu trong app: giao dịch, tổng hợp theo tháng, chi theo danh mục, kế hoạch và quỹ dự phòng. Server tự sao lưu lên Cloudflare R2 sau khi dữ liệu đổi.",
+        howTo: [
+          "Tab \"Tổng quan\" hoặc \"Tổng hợp\", bấm \"Xuất Excel\": tải file hiện tại, \"Sao lưu ngay\", hoặc tải lại bản của một ngày.",
+          "Server kiểm tra 5 phút một lần; dữ liệu đổi thì ghi bản của hôm nay (bản sau trong ngày ghi đè), giữ 30 ngày có sao lưu gần nhất. Không còn khoản nào thì không ghi đè bản cũ.",
+          "File là số đã tính sẵn, không có công thức hay biểu đồ của sổ gốc, và không cập nhật file trên máy bạn.",
+          "Khôi phục: \"Nhập Excel\" lấy lại giao dịch (tối đa 5000 dòng, khoản đã có không bị nhân đôi); \"Điền từ Excel\" ở tab Kế hoạch lấy lại giả định. Khoản phải trả và danh mục loại trừ nhập tay.",
+          "File không gồm ngân sách, mục tiêu, task, lịch, sách. Cần các biến R2_* trên máy chủ; thiếu thì vẫn tải được file hiện tại.",
+        ],
+      },
+      {
         title: "Tổng hợp nhiều tháng",
         summary: "Tab \"Tổng hợp\": thu, chi, tiết kiệm và tỷ lệ theo tháng; chi theo danh mục từng tháng; chi theo ngày.",
         howTo: [

@@ -23,7 +23,11 @@ import org.springframework.web.ErrorResponseException;
 final class WorkbookReader {
     static final String SHEET = "Giao dịch";
     static final int MAX_ROWS = 5000;
-    private static final String SAVINGS = "tiết kiệm";
+    static final String SAVINGS = "tiết kiệm";
+    /** Kinds only the app's own export writes, for what the original sheet's two kinds cannot say. */
+    static final String DEPOSIT = "Gửi tiết kiệm";
+    static final String WITHDRAWAL = "Rút tiết kiệm";
+    static final String PLAIN_EXPENSE = "Khoản chi";
     private static final List<String> COLUMNS = List.of("Ngày", "Loại", "Danh mục", "Số tiền", "Ghi chú");
 
     /** One entry as the sheet has it, already translated to the app's kinds. */
@@ -80,9 +84,12 @@ final class WorkbookReader {
             throw new BadRow("Ngày bị thiếu hoặc không phải ô kiểu ngày");
         }
         LocalDate date = dateCell.getLocalDateTimeCellValue().toLocalDate();
-        String kind = switch (fold(kindText)) {
+        String written = fold(kindText);
+        String kind = switch (written) {
             case "thu" -> "income";
-            case "chi" -> "expense";
+            case "chi", "khoản chi" -> "expense";
+            case "gửi tiết kiệm" -> "saving";
+            case "rút tiết kiệm" -> "withdraw";
             case "" -> throw new BadRow("Thiếu loại");
             default -> throw new BadRow("Loại phải là \"Thu\" hoặc \"Chi\"");
         };
@@ -95,7 +102,7 @@ final class WorkbookReader {
         }
         BigDecimal amount = amount(row.getCell(columns.get("Số tiền")));
         // The sheet writes savings as spending in one category, and money taken back out as a negative amount.
-        if (kind.equals("expense") && fold(category).equals(SAVINGS) && amount.signum() != 0) {
+        if (written.equals("chi") && fold(category).equals(SAVINGS) && amount.signum() != 0) {
             kind = amount.signum() > 0 ? "saving" : "withdraw";
             amount = amount.abs();
         }

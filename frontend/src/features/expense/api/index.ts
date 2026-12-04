@@ -1,3 +1,4 @@
+export * from "./backup";
 export * from "./budgets";
 export * from "./categories";
 export * from "./entries";

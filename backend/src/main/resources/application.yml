@@ -1,6 +1,11 @@
 spring:
   application:
     name: thanghub
+  task:
+    scheduling:
+      pool:
+        # Reminders and backups each get a thread, so a slow upload does not delay a reminder.
+        size: 2
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/thanghub}
     username: ${DB_USER:thanghub}
@@ -45,8 +50,12 @@ app:
     # Password for the read-only login analysis queries use; empty = no SQL analysis.
     query-password: ${DB_RO_PASSWORD:}
 
+  expense:
+    backup:
+      # Upload a backup by itself after changes. On only on the server, so a developer's machine cannot overwrite it.
+      auto: ${EXPENSE_BACKUP_AUTO:false}
   r2:
-    # Cloudflare R2 for book PDFs. Without all four the app runs; only the file calls answer 503.
+    # Cloudflare R2 for book PDFs and expense backups. Without all four the app runs; only the file calls answer 503.
     endpoint: ${R2_ENDPOINT:}
     access-key-id: ${R2_ACCESS_KEY_ID:}
     secret-access-key: ${R2_SECRET_ACCESS_KEY:}

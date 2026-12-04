@@ -4,6 +4,7 @@ import { useOnBump } from "../../shared/hooks/useOnBump";
 import { money } from "../../shared/lib/format";
 import { Button, Dialog, ErrorBanner, NavTabs, PageHeader, Skeleton, Toast } from "../../shared/ui";
 import { createEntry, type Entry, type NewEntry, updateEntry } from "./api";
+import { ExportDialog } from "./components/backup/ExportDialog";
 import { CategoriesTab } from "./components/categories/CategoriesTab";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { EntryForm } from "./components/dashboard/EntryForm";
@@ -27,7 +28,7 @@ const TABS: { value: ExpenseTab; label: string }[] = [
 ];
 const ENTRY_GONE = "Khoản này không còn nữa; danh sách đã được nạp lại.";
 
-type DialogState = null | { mode: "create" } | { mode: "edit"; entry: Entry } | { mode: "import" };
+type DialogState = null | { mode: "create" } | { mode: "edit"; entry: Entry } | { mode: "import" } | { mode: "export" };
 
 export function ExpensePage({
   tab: controlledTab,
@@ -105,9 +106,10 @@ export function ExpensePage({
       <div className="expense-bar">
         <NavTabs className="section-tabs" options={TABS} value={tab} onChange={setTab} />
         {(tab === "overview" || tab === "report") && (
-          <Button className="import-open" onClick={() => setDialog({ mode: "import" })}>
-            Nhập Excel
-          </Button>
+          <div className="excel-actions">
+            <Button onClick={() => setDialog({ mode: "import" })}>Nhập Excel</Button>
+            <Button onClick={() => setDialog({ mode: "export" })}>Xuất Excel</Button>
+          </div>
         )}
       </div>
 
@@ -151,7 +153,9 @@ export function ExpensePage({
         />
       )}
 
-      {dialog && dialog.mode !== "import" && (
+      {dialog?.mode === "export" && <ExportDialog onClose={() => setDialog(null)} />}
+
+      {dialog && (dialog.mode === "create" || dialog.mode === "edit") && (
         <Dialog title={dialog.mode === "edit" ? "Sửa khoản" : "Thêm khoản"} onClose={() => setDialog(null)}>
           <EntryForm
             categories={categories}
