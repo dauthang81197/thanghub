@@ -23,13 +23,15 @@ class EnglishService {
     private static final Logger LOG = LoggerFactory.getLogger(EnglishService.class);
     static final int MAX_NOTE = 3000;
 
-    record NoteWithLessons(EnglishNote note, List<EnglishLesson> lessons) {}
+    record NoteWithLessons(EnglishNote note, List<EnglishLesson> lessons, Map<UUID, EnglishSession> sessions) {}
 
     record LessonWithQuestions(EnglishLesson lesson, List<EnglishQuestion> questions) {}
 
     private final EnglishNoteRepository notes;
     private final EnglishLessonRepository lessons;
     private final EnglishQuestionRepository questions;
+    private final EnglishSessionRepository sessions;
+    private final EnglishScheduler scheduler;
     private final LessonGenerator generator;
     private final EnglishRunner runner;
     private final TransactionTemplate tx;
@@ -37,10 +39,12 @@ class EnglishService {
     private final Clock clock;
 
     EnglishService(EnglishNoteRepository notes, EnglishLessonRepository lessons, EnglishQuestionRepository questions,
-            LessonGenerator generator, EnglishRunner runner, TransactionTemplate tx, ObjectMapper json, Clock clock) {
+            EnglishSessionRepository sessions, EnglishScheduler scheduler, LessonGenerator generator, EnglishRunner runner, TransactionTemplate tx, ObjectMapper json, Clock clock) {
         this.notes = notes;
         this.lessons = lessons;
         this.questions = questions;
+        this.sessions = sessions;
+        this.scheduler = scheduler;
         this.generator = generator;
         this.runner = runner;
         this.tx = tx;
@@ -88,7 +92,15 @@ class EnglishService {
         Map<UUID, List<EnglishLesson>> byNote = lessons
                 .findByNoteIdInOrderByPosition(all.stream().map(EnglishNote::getId).toList()).stream()
                 .collect(Collectors.groupingBy(EnglishLesson::getNoteId));
-        return all.stream().map(n -> new NoteWithLessons(n, byNote.getOrDefault(n.getId(), List.of()))).toList();
+        Map<UUID, EnglishSession> bySession = sessions.findAll().stream()
+                .collect(Collectors.toMap(EnglishSession::getId, x -> x));
+        return all.stream()
+                .map(n -> new NoteWithLessons(n, byNote.getOrDefault(n.getId(), List.of()), bySession)).toList();
+    }
+
+    /** Lets the owner finish what an earlier run could not (the task or calendar was unavailable). */
+    void reschedule() {
+        scheduler.schedule();
     }
 
     LessonWithQuestions lesson(UUID id) {
@@ -166,5 +178,6 @@ class EnglishService {
     private void finish(EnglishNote note, String status) {
         note.setStatus(status);
         notes.save(note);
+        scheduler.schedule();
     }
 }

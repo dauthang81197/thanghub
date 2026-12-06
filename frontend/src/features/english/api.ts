@@ -1,7 +1,15 @@
 import { jsonInit, requestJson } from "../../shared/api";
 
 export type NoteStatus = "processing" | "done" | "failed" | "empty";
-export type LessonRef = { id: string; topic: string; status: "pending" | "ready" };
+export type LessonRef = {
+  id: string;
+  topic: string;
+  status: "pending" | "ready";
+  /** When the review session of this lesson starts; null until it has one. */
+  sessionAt: string | null;
+  /** The task and the calendar event both exist. */
+  scheduled: boolean;
+};
 export type Note = { id: string; text: string; status: NoteStatus; createdAt: string; lessons: LessonRef[] };
 
 export type Example = { wrong: string; right: string };
@@ -27,3 +35,4 @@ export const listNotes = () => requestJson<Note[]>(`${url}/notes`);
 export const submitNote = (text: string) => requestJson<Note>(`${url}/notes`, jsonInit("POST", { text }));
 export const retryNote = (id: string) => requestJson<Note>(`${url}/notes/${id}/retry`, { method: "POST" });
 export const getLesson = (id: string) => requestJson<Lesson>(`${url}/lessons/${id}`);
+export const rescheduleNotes = () => requestJson<Note[]>(`${url}/schedule`, { method: "POST" });

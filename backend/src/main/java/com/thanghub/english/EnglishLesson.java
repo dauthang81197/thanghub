@@ -42,6 +42,12 @@ class EnglishLesson {
     @Column(columnDefinition = "text")
     private String examples;
 
+    @Column(name = "session_id")
+    private UUID sessionId;
+
+    @Column(name = "task_id")
+    private UUID taskId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -82,6 +88,14 @@ class EnglishLesson {
     String getTips() { return tips; }
 
     String getExamples() { return examples; }
+
+    UUID getSessionId() { return sessionId; }
+
+    UUID getTaskId() { return taskId; }
+
+    void setSessionId(UUID sessionId) { this.sessionId = sessionId; }
+
+    void setTaskId(UUID taskId) { this.taskId = taskId; }
 
     Instant getCreatedAt() { return createdAt; }
 }

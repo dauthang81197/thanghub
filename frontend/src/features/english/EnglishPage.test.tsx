@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnglishPage } from "./EnglishPage";
 
-type Note = { id: string; text: string; status: string; createdAt: string; lessons: { id: string; topic: string; status: string }[] };
+type Note = { id: string; text: string; status: string; createdAt: string; lessons: Ref[] };
+type Ref = { id: string; topic: string; status: string; sessionAt: string | null; scheduled: boolean };
+const AT = "2026-12-10T15:00:00Z"; // 22:00 in Vietnam
 
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -40,7 +42,7 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
         n.status === "processing" && asked > 1
           ? opts.failFirst && !n.lessons.length
             ? { ...n, status: "failed" }
-            : { ...n, status: "done", lessons: [{ id: "l1", topic: "have went", status: "ready" }] }
+            : { ...n, status: "done", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }
           : n,
       );
       return respond(notes);
@@ -58,6 +60,10 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
       opts.failFirst = false;
       asked = 0;
       return respond(notes[0], 202);
+    }
+    if (path === "/api/v1/english/schedule" && method === "POST") {
+      notes = notes.map((n) => ({ ...n, lessons: n.lessons.map((l) => ({ ...l, sessionAt: AT, scheduled: true })) }));
+      return respond(notes);
     }
     if (path === "/api/v1/english/lessons/l1") return respond(lesson);
     return respond({}, 404);
@@ -82,7 +88,7 @@ describe("EnglishPage", () => {
   });
 
   it("opens a lesson with its formula, an example and ten questions with the right answer", async () => {
-    fakeBackend({ seed: [{ id: "n1", text: "I have went", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready" }] }] });
+    fakeBackend({ seed: [{ id: "n1", text: "I have went", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }] });
     render(<EnglishPage />);
     await userEvent.click(await screen.findByRole("button", { name: "have went" }));
     const dialog = await screen.findByRole("dialog");
@@ -108,7 +114,7 @@ describe("EnglishPage", () => {
     fakeBackend({
       seed: [
         { id: "n2", text: "hôm nay trời đẹp", status: "empty", createdAt: "2026-12-06T10:00:00Z", lessons: [] },
-        { id: "n3", text: "x", status: "failed", createdAt: "2026-12-05T10:00:00Z", lessons: [{ id: "p", topic: "don't like", status: "pending" }] },
+        { id: "n3", text: "x", status: "failed", createdAt: "2026-12-05T10:00:00Z", lessons: [{ id: "p", topic: "don't like", status: "pending", sessionAt: null, scheduled: false }] },
       ],
     });
     render(<EnglishPage />);
@@ -130,5 +136,29 @@ describe("EnglishPage", () => {
     render(<EnglishPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Không tải được các ghi chú");
     await waitFor(() => expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument());
+  });
+
+  it("shows when each lesson will be reviewed and offers nothing to fix when all are scheduled", async () => {
+    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }] });
+    render(<EnglishPage />);
+    expect(await screen.findByText(/buổi ôn 22:00/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Xếp lịch lại" })).not.toBeInTheDocument();
+  });
+
+  it("lets the owner schedule again when a lesson has no task or event yet", async () => {
+    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: null, scheduled: false }] }] });
+    render(<EnglishPage />);
+    expect(await screen.findByText(/chưa xếp lịch/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xếp lịch lại" }));
+    expect(await screen.findByText(/buổi ôn 22:00/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Xếp lịch lại" })).not.toBeInTheDocument();
+  });
+
+  it("opens the lesson named in the address", async () => {
+    window.history.pushState({}, "", "/english?lesson=l1");
+    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }] });
+    render(<EnglishPage />);
+    expect(await within(await screen.findByRole("dialog")).findByText("S + have/has + V3")).toBeInTheDocument();
+    window.history.pushState({}, "", "/");
   });
 });

@@ -354,7 +354,7 @@ export const DOCUMENTATION: Section[] = [
     id: "hoc-tieng-anh",
     title: "Học tiếng Anh",
     status: "done",
-    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: task ôn và buổi ôn 22:00 trên Lịch (7.2), làm trắc nghiệm đạt 8/10 mới xong task (7.3), từ vựng thành flashcard (7.4).",
+    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: làm trắc nghiệm, đạt 8/10 mới xong task (7.3) và từ vựng thành flashcard (7.4).",
     features: [
       {
         title: "Ghi lỗi và xem bài ôn",
@@ -364,9 +364,21 @@ export const DOCUMENTATION: Section[] = [
           "Ghi chú được lưu ngay và hiện \"Đang xử lý\"; vài chục giây sau các bài ôn hiện bên dưới, bấm tên bài để đọc.",
           "AI lỗi hoặc không sinh đủ bài thì ghi chú vẫn còn; bấm \"Thử lại\" để sinh phần còn thiếu, không tạo bài trùng.",
           "Đoạn không có lỗi tiếng Anh nào thì báo không tìm thấy lỗi để ôn.",
-          "Chưa có: task ôn, lịch ôn, làm bài trắc nghiệm, xóa hay sửa bài.",
+          "Chưa có: làm bài trắc nghiệm, xóa hay sửa bài.",
         ],
         story: "7.1",
+      },
+      {
+        title: "Task ôn và buổi ôn 22:00 trên Lịch",
+        summary: "Mỗi bài ôn thành một task; các bài được gom, tối đa 5 bài một buổi, thành sự kiện 22:00 trên Lịch và nhắc đúng giờ.",
+        howTo: [
+          "Không cần làm gì: khi bài ôn sẵn sàng, app tự tạo task \"Ôn tiếng Anh: …\" (hạn là ngày buổi ôn) và sự kiện \"Ôn tiếng Anh (N bài)\" lúc 22:00, nhắc ở chuông nhắc việc như mọi sự kiện.",
+          "Gửi trước 22:00 thì buổi đầu là tối nay, sau 22:00 thì tối mai. Buổi còn chỗ nhận thêm bài trước; phần còn lại chia đều vào các ngày kế tiếp (12 bài thành 4 + 4 + 4).",
+          "Mỗi bài ghi \"buổi ôn 22:00 …\" ở trang Học tiếng Anh. Mô tả task ghi \"Bài ôn: /english?lesson=…\"; dán đường dẫn đó vào trình duyệt để mở bài.",
+          "Task hoặc Lịch lỗi thì bài ôn vẫn còn, trang hiện \"Xếp lịch lại\"; bấm để làm phần thiếu, không tạo trùng.",
+          "Xóa sự kiện thì task còn; xóa task thì bài ôn còn. Task ôn vẫn đổi trạng thái tay được cho đến khi có trắc nghiệm (7.3).",
+        ],
+        story: "7.2",
       },
     ],
   },

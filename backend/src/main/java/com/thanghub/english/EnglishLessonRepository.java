@@ -8,5 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 interface EnglishLessonRepository extends JpaRepository<EnglishLesson, UUID> {
     List<EnglishLesson> findByNoteIdOrderByPosition(UUID noteId);
 
+    List<EnglishLesson> findByStatusAndSessionIdIsNullOrderByCreatedAtAscPositionAsc(String status);
+
+    List<EnglishLesson> findBySessionIdNotNullOrderByCreatedAtAscPositionAsc();
+
     List<EnglishLesson> findByNoteIdInOrderByPosition(Collection<UUID> noteIds);
 }

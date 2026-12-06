@@ -107,3 +107,4 @@ Từ một task ôn, chủ dự án đọc công thức, làm 10 câu trắc ngh
 - Assumption: làm lại dùng đúng bộ 10 câu đã lưu, chỉ xáo thứ tự.
 - High risk: một check ngoài tiêu chí là thử đường đi cuối: đổi trạng thái qua trợ lý chat (`TaskAssistant`) cũng bị khóa, vì đây là đường đổi dễ sót nhất.
 - Từ 7.1: GET /api/v1/english/lessons/{id} trả cả correctIndex và giải thích để xem lại bài; màn làm bài của 7.3 không được hiện đáp án trước khi nộp, và server phải chấm bằng đáp án đã lưu.
+- Từ 7.2: eng_lesson.task_id nối bài ôn với task; cổng cho 7.3 đặt ở core/study cạnh StudyTasks, Task cài hoặc english cài tùy hướng hỏi; tên task dạng 'Ôn tiếng Anh: <lỗi>'.

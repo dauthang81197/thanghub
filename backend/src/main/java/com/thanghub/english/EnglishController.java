@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 class EnglishController {
     record NoteBody(String text) {}
 
-    record LessonRef(UUID id, String topic, String status) {}
+    record LessonRef(UUID id, String topic, String status, Instant sessionAt, boolean scheduled) {}
 
     record NoteView(UUID id, String text, String status, Instant createdAt, List<LessonRef> lessons) {}
 
@@ -39,19 +40,29 @@ class EnglishController {
 
     @GetMapping("/notes")
     List<NoteView> notes() {
-        return service.list().stream().map(n -> view(n.note(), n.lessons())).toList();
+        return views();
+    }
+
+    @PostMapping("/schedule")
+    List<NoteView> schedule() {
+        service.reschedule();
+        return views();
+    }
+
+    private List<NoteView> views() {
+        return service.list().stream().map(n -> view(n.note(), n.lessons(), n.sessions())).toList();
     }
 
     @PostMapping("/notes")
     @ResponseStatus(HttpStatus.CREATED)
     NoteView submit(@RequestBody NoteBody body) {
-        return view(service.submit(body.text()), List.of());
+        return view(service.submit(body.text()), List.of(), Map.of());
     }
 
     @PostMapping("/notes/{id}/retry")
     @ResponseStatus(HttpStatus.ACCEPTED)
     NoteView retry(@PathVariable UUID id) {
-        return view(service.retry(id), List.of());
+        return view(service.retry(id), List.of(), Map.of());
     }
 
     @GetMapping("/lessons/{id}")
@@ -66,9 +77,14 @@ class EnglishController {
                 l.getCreatedAt());
     }
 
-    private static NoteView view(EnglishNote n, List<EnglishLesson> lessons) {
+    private static NoteView view(EnglishNote n, List<EnglishLesson> lessons, Map<UUID, EnglishSession> sessions) {
         return new NoteView(n.getId(), n.getBody(), n.getStatus(), n.getCreatedAt(),
-                lessons.stream().map(l -> new LessonRef(l.getId(), l.getTopic(), l.getStatus())).toList());
+                lessons.stream().map(l -> {
+                    EnglishSession session = l.getSessionId() == null ? null : sessions.get(l.getSessionId());
+                    return new LessonRef(l.getId(), l.getTopic(), l.getStatus(),
+                            session == null ? null : session.getStartsAt(),
+                            session != null && session.getEventId() != null && l.getTaskId() != null);
+                }).toList());
     }
 
     private <T> List<T> read(String text, TypeReference<List<T>> type) {

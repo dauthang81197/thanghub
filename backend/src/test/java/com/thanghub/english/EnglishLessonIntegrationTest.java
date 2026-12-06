@@ -67,6 +67,7 @@ class EnglishLessonIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         jdbc.update("delete from eng_note");
+        jdbc.update("delete from eng_session");
         bearer = "Bearer " + accessToken();
     }
 

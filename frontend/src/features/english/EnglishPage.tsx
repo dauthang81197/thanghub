@@ -3,7 +3,7 @@ import { errorMessage } from "../../shared/api";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { useResource } from "../../shared/hooks/useResource";
 import { Button, Card, EmptyState, ErrorBanner, FormError, PageHeader, Skeleton, TextField } from "../../shared/ui";
-import { type Note, listNotes, MAX_NOTE, retryNote, submitNote } from "./api";
+import { type LessonRef, type Note, listNotes, MAX_NOTE, rescheduleNotes, retryNote, submitNote } from "./api";
 import { LessonDialog } from "./components/LessonDialog";
 import "./english.css";
 
@@ -14,6 +14,17 @@ const STATUS_TEXT: Record<Note["status"], (n: Note) => string> = {
   empty: () => "Không tìm thấy lỗi nào để ôn",
 };
 
+const sessionText = (l: LessonRef) =>
+  l.sessionAt === null
+    ? "chưa xếp lịch"
+    : `${l.scheduled ? "buổi ôn" : "chưa xếp lịch đủ, buổi ôn"} ${new Date(l.sessionAt).toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "2-digit",
+        month: "2-digit",
+      })}`;
+
 const when = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
 /** `dataVersion` goes up when data was changed from outside the page; `pollMs` is how often a note being processed is asked about. */
@@ -23,7 +34,10 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
-  const [opened, setOpened] = useState<string>();
+  const [opened, setOpened] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get("lesson") ?? undefined,
+  );
+  const [rescheduling, setRescheduling] = useState(false);
 
   const working = (notes ?? []).some((n) => n.status === "processing");
   useEffect(() => {
@@ -56,6 +70,21 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
     }
   }
 
+  const unscheduled = (notes ?? []).some((n) => n.lessons.some((l) => l.status === "ready" && !l.scheduled));
+
+  async function reschedule() {
+    setRescheduling(true);
+    setError(undefined);
+    try {
+      await rescheduleNotes();
+      await reload();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setRescheduling(false);
+    }
+  }
+
   return (
     <section className="english" aria-busy={loading}>
       <PageHeader title="Học tiếng Anh" />
@@ -83,6 +112,14 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
         </form>
       </Card>
 
+      {unscheduled && (
+        <p className="english-unscheduled" role="status">
+          Một số bài ôn chưa có task hoặc buổi ôn trên Lịch.
+          <Button variant="ghost" disabled={rescheduling} onClick={() => void reschedule()}>
+            {rescheduling ? "Đang xếp…" : "Xếp lịch lại"}
+          </Button>
+        </p>
+      )}
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được các ghi chú, hãy thử lại.</ErrorBanner>}
       {notes === null ? (
         !loadError && <Skeleton />
@@ -114,6 +151,7 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
                         ) : (
                           <span>{l.topic} (chưa có nội dung)</span>
                         )}
+                        {l.status === "ready" && <span className="english-session"> · {sessionText(l)}</span>}
                       </li>
                     ))}
                   </ul>
