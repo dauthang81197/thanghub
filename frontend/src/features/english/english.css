@@ -1,0 +1,16 @@
+.english-form { display: flex; flex-direction: column; gap: 8px; }
+.english-actions { display: flex; justify-content: flex-end; }
+.english-notes { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.english-when { margin: 0 0 4px; font-size: 12px; color: var(--ink-muted); }
+.english-text { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.english-status { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.english-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.english-lessons span { font-size: 13px; color: var(--ink-muted); }
+.lesson h3 { margin: 16px 0 4px; font-size: 14px; }
+.lesson p { margin: 0; overflow-wrap: anywhere; }
+.lesson-formula { font-family: ui-monospace, monospace; background: var(--primary-tint); padding: 8px 12px; border-radius: 8px; }
+.lesson-examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lesson-examples li { display: flex; flex-direction: column; font-size: 14px; }
+.lesson-questions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+.lesson-questions ul { list-style: none; margin: 4px 0; padding: 0; font-size: 14px; }
+.lesson-answer { font-size: 13px; color: var(--ink-muted); }

@@ -31,6 +31,27 @@ describe("App", () => {
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
   });
 
+
+  it("groups Sách and Học tiếng Anh under Học tập and opens the English page", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    await screen.findByText("Xin chào, Owner");
+    const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(within(nav).getByText("Học tập")).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Sách" })).toHaveAttribute("href", "/books");
+    await userEvent.click(within(nav).getByRole("link", { name: "Học tiếng Anh" }));
+    expect(await screen.findByRole("heading", { name: "Học tiếng Anh" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Học tiếng Anh" })).toHaveAttribute("aria-current", "page");
+    const tabs = screen.getByRole("group", { name: "Học tập" });
+    await userEvent.click(within(tabs).getByRole("button", { name: "Sách" }));
+    expect(await screen.findByRole("heading", { name: "Sách" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/books");
+  });
+
   it("offers Google sign-in when there is no session", async () => {
     mockFetch(() => json({}, 401));
     render(<App />);
@@ -223,7 +244,7 @@ describe("budget alert dot", () => {
     render(<App />);
     const bar = await screen.findByRole("navigation", { name: "Điều hướng" });
     const names = within(bar).getAllByRole("link").map((l) => l.textContent);
-    expect(names).toEqual(["Chi tiêu", "Task", "Sách", "Lịch", "Tài khoản"]);
+    expect(names).toEqual(["Chi tiêu", "Task", "Học tập", "Lịch", "Tài khoản"]);
     expect(screen.queryByText("Sắp có")).toBeNull();
     await userEvent.click(screen.getAllByRole("link", { name: "Task" })[0]);
     expect(await screen.findByRole("heading", { name: "Task" })).toBeInTheDocument();
@@ -255,7 +276,7 @@ describe("budget alert dot", () => {
     render(<App />);
     const bar = await screen.findByRole("navigation", { name: "Điều hướng" });
     expired = true;
-    await userEvent.click(within(bar).getByRole("link", { name: "Sách" }));
+    await userEvent.click(within(bar).getByRole("link", { name: "Học tập" }));
     expect(await screen.findByRole("link", { name: "Đăng nhập bằng Google" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Phiên đã hết hạn, hãy đăng nhập lại.");
   });

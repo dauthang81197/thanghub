@@ -11,7 +11,8 @@ import com.tngtech.archunit.lang.ArchRule;
 @AnalyzeClasses(packages = "com.thanghub", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
     private static final String[] BUSINESS = {
-        "com.thanghub.expense..", "com.thanghub.task..", "com.thanghub.book..", "com.thanghub.calendar.."
+        "com.thanghub.expense..", "com.thanghub.task..", "com.thanghub.book..", "com.thanghub.calendar..",
+        "com.thanghub.english.."
     };
 
     @ArchTest
@@ -21,16 +22,19 @@ class ArchitectureTest {
                     .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule expenseIsIsolated = isolated("expense", "task", "book", "calendar");
+    static final ArchRule expenseIsIsolated = isolated("expense", "task", "book", "calendar", "english");
 
     @ArchTest
-    static final ArchRule taskIsIsolated = isolated("task", "expense", "book", "calendar");
+    static final ArchRule taskIsIsolated = isolated("task", "expense", "book", "calendar", "english");
 
     @ArchTest
-    static final ArchRule bookIsIsolated = isolated("book", "expense", "task", "calendar");
+    static final ArchRule bookIsIsolated = isolated("book", "expense", "task", "calendar", "english");
 
     @ArchTest
-    static final ArchRule calendarIsIsolated = isolated("calendar", "expense", "task", "book");
+    static final ArchRule calendarIsIsolated = isolated("calendar", "expense", "task", "book", "english");
+
+    @ArchTest
+    static final ArchRule englishIsIsolated = isolated("english", "expense", "task", "book", "calendar");
 
     private static ArchRule isolated(String module, String... others) {
         String[] packages = java.util.Arrays.stream(others).map(o -> "com.thanghub." + o + "..").toArray(String[]::new);

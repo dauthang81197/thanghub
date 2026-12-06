@@ -6,6 +6,7 @@ export function NavLink({ item, section, alertCount, onNavigate }: { item: NavIt
     <a
       href={item.href}
       aria-current={item.covers.includes(section) ? "page" : undefined}
+      data-grouped={item.group ? "" : undefined}
       onClick={(e) => {
         e.preventDefault();
         onNavigate(item.section);

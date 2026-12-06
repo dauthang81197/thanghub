@@ -1,0 +1,12 @@
+package com.thanghub.english;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+interface EnglishLessonRepository extends JpaRepository<EnglishLesson, UUID> {
+    List<EnglishLesson> findByNoteIdOrderByPosition(UUID noteId);
+
+    List<EnglishLesson> findByNoteIdInOrderByPosition(Collection<UUID> noteIds);
+}

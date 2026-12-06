@@ -351,6 +351,26 @@ export const DOCUMENTATION: Section[] = [
     ],
   },
   {
+    id: "hoc-tieng-anh",
+    title: "Học tiếng Anh",
+    status: "done",
+    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: task ôn và buổi ôn 22:00 trên Lịch (7.2), làm trắc nghiệm đạt 8/10 mới xong task (7.3), từ vựng thành flashcard (7.4).",
+    features: [
+      {
+        title: "Ghi lỗi và xem bài ôn",
+        summary: "Gõ tự do các lỗi cần ôn, AI tách từng lỗi và viết bài ôn gồm diễn giải, công thức, lưu ý, ví dụ và 10 câu trắc nghiệm.",
+        howTo: [
+          "Mở \"Học tập\" rồi \"Học tiếng Anh\" (trên điện thoại, bấm tab \"Học tập\" rồi chọn \"Học tiếng Anh\"), gõ các lỗi vào ô \"Các lỗi cần ôn\" (tối đa 3000 ký tự, không cần form) và bấm \"Gửi\".",
+          "Ghi chú được lưu ngay và hiện \"Đang xử lý\"; vài chục giây sau các bài ôn hiện bên dưới, bấm tên bài để đọc.",
+          "AI lỗi hoặc không sinh đủ bài thì ghi chú vẫn còn; bấm \"Thử lại\" để sinh phần còn thiếu, không tạo bài trùng.",
+          "Đoạn không có lỗi tiếng Anh nào thì báo không tìm thấy lỗi để ôn.",
+          "Chưa có: task ôn, lịch ôn, làm bài trắc nghiệm, xóa hay sửa bài.",
+        ],
+        story: "7.1",
+      },
+    ],
+  },
+  {
     id: "lich",
     title: "Lịch và nhắc việc",
     status: "done",
