@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { Me } from "../../features/auth";
-import { Button, Logo } from "../../shared/ui";
+import { Logo, SignOutIcon } from "../../shared/ui";
 import { SIDEBAR_ITEMS, TABBAR_ITEMS } from "../navigation";
 import type { Section } from "../routing";
 import { NavLink } from "./NavLink";
@@ -39,11 +39,19 @@ export function AppLayout({
         </nav>
         <div className="grow" />
         <div className="account">
-          <strong>Xin chào, {me.name || me.email}</strong>
-          <span>{me.email}</span>
-          <Button variant="ghost" onClick={onSignOut}>
+          <div className="account-who">
+            <span className="avatar" aria-hidden="true">
+              {Array.from(me.name || me.email)[0]?.toUpperCase()}
+            </span>
+            <div>
+              <strong title={me.name || me.email}>Xin chào, {me.name || me.email}</strong>
+              <span title={me.email}>{me.email}</span>
+            </div>
+          </div>
+          <button type="button" className="sign-out" onClick={onSignOut}>
+            <SignOutIcon />
             Đăng xuất
-          </Button>
+          </button>
         </div>
       </aside>
 
