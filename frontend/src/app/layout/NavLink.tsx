@@ -2,6 +2,7 @@ import type { NavItem } from "../navigation";
 import type { Section } from "../routing";
 
 export function NavLink({ item, section, alertCount, onNavigate }: { item: NavItem; section: Section; alertCount: number; onNavigate: (s: Section) => void }) {
+  const Icon = item.icon;
   return (
     <a
       href={item.href}
@@ -12,7 +13,8 @@ export function NavLink({ item, section, alertCount, onNavigate }: { item: NavIt
         onNavigate(item.section);
       }}
     >
-      {item.label}
+      <Icon />
+      <span className="nav-label">{item.label}</span>
       {item.showsAlerts && alertCount > 0 && (
         <>
           <span className="dot" aria-hidden="true" />

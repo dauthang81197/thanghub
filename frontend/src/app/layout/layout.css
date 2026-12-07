@@ -1,14 +1,23 @@
 .app { --sidebar: 232px; display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
-.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
-.nav { display: flex; flex-direction: column; gap: 2px; }
-.nav a { display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-height: 36px; border-radius: 99px; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
-.nav-group { margin: 8px 14px 2px; font-size: 12px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.nav a[data-grouped] { padding-left: 26px; }
-.nav a[aria-current="page"] { background: var(--primary-tint); color: var(--primary); }
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav a, .sign-out { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 40px; border-radius: 99px; font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 0.15s, color 0.15s; }
+.nav a { color: var(--ink); }
+.nav svg, .sign-out svg { font-size: 20px; flex: none; color: var(--ink-muted); transition: color 0.15s; }
+.nav a:hover, .sign-out:hover { background: var(--canvas); color: var(--ink); }
+.nav a:hover svg, .sign-out:hover svg { color: var(--primary); }
+.nav-group { margin: 12px 14px 2px; font-size: 12px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.nav a[data-grouped] { margin-left: 10px; }
+.nav a[aria-current="page"] { background: var(--primary-tint); color: var(--primary); font-weight: 600; }
+.nav a[aria-current="page"] svg { color: var(--primary); }
 .grow { flex: 1; }
-.account { border-top: 1px solid var(--border); padding: 12px 10px 0; font-size: 13px; color: var(--ink-muted); display: flex; flex-direction: column; gap: 2px; }
-.account strong { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
-.account button { align-self: flex-start; margin-top: 6px; padding: 0 8px; }
+.account { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.account-who { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 12px; color: var(--ink-muted); }
+.account-who div { display: flex; flex-direction: column; min-width: 0; }
+.account-who strong, .account-who div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-who strong { color: var(--ink); font-size: 13px; font-weight: 600; }
+.avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--primary-tint); color: var(--primary); font-size: 15px; font-weight: 650; }
+.sign-out { border: 0; background: transparent; font-family: inherit; color: var(--ink-muted); cursor: pointer; }
 .main { padding: 28px 32px 48px; width: 100%; max-width: 1024px; margin: 0 auto; min-width: 0; }
 .topbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
 .tabbar { display: none; }
@@ -19,7 +28,13 @@
   /* Room under the last row for the floating add button (72px up + 56px tall). */
   .main { padding: 16px 16px 144px; }
   .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); z-index: 30; }
-  .tabbar a { flex: 1; text-align: center; padding: 12px 0; font-size: 12px; color: var(--ink-muted); text-decoration: none; min-height: 56px; display: flex; align-items: center; justify-content: center; }
+  .tabbar a { flex: 1; min-width: 0; min-height: 56px; padding: 6px 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--ink-muted); text-decoration: none; }
+  /* The pill behind the icon marks the current tab by shape, not only by colour. */
+  .tabbar svg { box-sizing: content-box; width: 22px; height: 22px; padding: 2px 15px; border-radius: 99px; transition: background-color 0.15s; }
   .tabbar a[aria-current="page"] { color: var(--primary); font-weight: 600; }
-  .tabbar .dot { margin-left: 6px; }
+  .tabbar a[aria-current="page"] svg { background: var(--primary-tint); }
+  .tabbar .dot { position: absolute; top: 8px; left: calc(50% + 10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav a, .sign-out, .nav svg, .sign-out svg, .tabbar svg { transition: none; }
 }
