@@ -151,7 +151,13 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
                         ) : (
                           <span>{l.topic} (chưa có nội dung)</span>
                         )}
-                        {l.status === "ready" && <span className="english-session"> · {sessionText(l)}</span>}
+                        {l.status === "ready" && (
+                          <span className="english-session">
+                            {" "}
+                            · {sessionText(l)}
+                            {l.passed ? ` · đã đạt ${l.bestScore}/10` : l.bestScore !== null ? ` · cao nhất ${l.bestScore}/10` : ""}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -162,7 +168,7 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
         </ul>
       )}
 
-      {opened && <LessonDialog id={opened} onClose={() => setOpened(undefined)} />}
+      {opened && <LessonDialog id={opened} onClose={() => setOpened(undefined)} onMarked={() => void reload()} />}
     </section>
   );
 }

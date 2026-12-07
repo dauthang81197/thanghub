@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnglishPage } from "./EnglishPage";
 
 type Note = { id: string; text: string; status: string; createdAt: string; lessons: Ref[] };
-type Ref = { id: string; topic: string; status: string; sessionAt: string | null; scheduled: boolean };
+type Ref = { id: string; topic: string; status: string; sessionAt: string | null; scheduled: boolean; passed: boolean; bestScore: number | null };
 const AT = "2026-12-10T15:00:00Z"; // 22:00 in Vietnam
 
 const respond = (body: unknown, status = 200) =>
@@ -23,11 +23,14 @@ const lesson = {
     id: `q${i}`,
     prompt: `Câu ${i + 1}`,
     options: ["a", "b", "c", "d"],
-    correctIndex: i % 4,
-    explanation: `Vì ${i + 1}`,
   })),
+  passed: false,
+  bestScore: null,
+  attempts: 0,
   createdAt: "2026-12-06T10:00:00Z",
 };
+
+const seeded = (): Note => ({ id: "n1", text: "I have went", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true, passed: false, bestScore: null }] });
 
 /** A small backend: a new note is first being processed, and is finished the next time it is asked about. */
 function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
@@ -42,7 +45,7 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
         n.status === "processing" && asked > 1
           ? opts.failFirst && !n.lessons.length
             ? { ...n, status: "failed" }
-            : { ...n, status: "done", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }
+            : { ...n, status: "done", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true, passed: false, bestScore: null }] }
           : n,
       );
       return respond(notes);
@@ -62,8 +65,18 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
       return respond(notes[0], 202);
     }
     if (path === "/api/v1/english/schedule" && method === "POST") {
-      notes = notes.map((n) => ({ ...n, lessons: n.lessons.map((l) => ({ ...l, sessionAt: AT, scheduled: true })) }));
+      notes = notes.map((n) => ({ ...n, lessons: n.lessons.map((l) => ({ ...l, sessionAt: AT, scheduled: true, passed: false, bestScore: null })) }));
       return respond(notes);
+    }
+    if (path === "/api/v1/english/lessons/l1/attempts" && method === "POST") {
+      const answers: number[] = JSON.parse(String(init?.body)).answers;
+      const score = answers.filter((a, i) => a === i % 4).length;
+      return respond({
+        score,
+        total: 10,
+        passed: score >= 8,
+        results: answers.map((a, i) => ({ questionId: `q${i}`, chosen: a, correctIndex: i % 4, explanation: `Vì ${i + 1}` })),
+      });
     }
     if (path === "/api/v1/english/lessons/l1") return respond(lesson);
     return respond({}, 404);
@@ -87,16 +100,48 @@ describe("EnglishPage", () => {
     expect(screen.getByLabelText("Các lỗi cần ôn")).toHaveValue("");
   });
 
-  it("opens a lesson with its formula, an example and ten questions with the right answer", async () => {
-    fakeBackend({ seed: [{ id: "n1", text: "I have went", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }] });
+  it("opens a lesson with its formula and ten questions, without showing any answer", async () => {
+    fakeBackend({ seed: [seeded()] });
     render(<EnglishPage />);
     await userEvent.click(await screen.findByRole("button", { name: "have went" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("S + have/has + V3")).toBeInTheDocument();
     expect(within(dialog).getByText("Đúng: I have gone")).toBeInTheDocument();
     expect(within(dialog).getByText("Trắc nghiệm (10 câu)")).toBeInTheDocument();
-    expect(within(dialog).getAllByText(/^Đáp án đúng:/)).toHaveLength(10);
-    expect(within(dialog).getByText("Đáp án đúng: B. Vì 2")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/đáp án đúng/i)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Nộp bài" })).toBeDisabled();
+  });
+
+  it("hands in the answers, shows the score with the right answers, and lets a failed try be redone", async () => {
+    fakeBackend({ seed: [seeded()] });
+    render(<EnglishPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "have went" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("S + have/has + V3");
+    for (let i = 0; i < 10; i++) {
+      // the first seven right, the rest wrong
+      const option = i < 7 ? i % 4 : (i % 4 + 1) % 4;
+      await userEvent.click(within(dialog).getAllByRole("radio", { name: new RegExp(`^${"ABCD"[option]}\\. `) })[i]);
+    }
+    await userEvent.click(within(dialog).getByRole("button", { name: "Nộp bài" }));
+    expect(await within(dialog).findByText(/Điểm: 7\/10/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Chưa đạt/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Sai, đáp án đúng: D. Vì 8")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Làm lại" }));
+    expect(within(dialog).getByRole("button", { name: "Nộp bài" })).toBeDisabled();
+  });
+
+  it("says the task is done when the quiz is passed", async () => {
+    fakeBackend({ seed: [seeded()] });
+    render(<EnglishPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "have went" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("S + have/has + V3");
+    for (let i = 0; i < 10; i++) {
+      await userEvent.click(within(dialog).getAllByRole("radio", { name: new RegExp(`^${"ABCD"[i % 4]}\\. `) })[i]);
+    }
+    await userEvent.click(within(dialog).getByRole("button", { name: "Nộp bài" }));
+    expect(await within(dialog).findByText(/Đạt, task ôn đã xong/)).toBeInTheDocument();
   });
 
   it("keeps a failed note and tries again", async () => {
@@ -114,7 +159,7 @@ describe("EnglishPage", () => {
     fakeBackend({
       seed: [
         { id: "n2", text: "hôm nay trời đẹp", status: "empty", createdAt: "2026-12-06T10:00:00Z", lessons: [] },
-        { id: "n3", text: "x", status: "failed", createdAt: "2026-12-05T10:00:00Z", lessons: [{ id: "p", topic: "don't like", status: "pending", sessionAt: null, scheduled: false }] },
+        { id: "n3", text: "x", status: "failed", createdAt: "2026-12-05T10:00:00Z", lessons: [{ id: "p", topic: "don't like", status: "pending", sessionAt: null, scheduled: false, passed: false, bestScore: null }] },
       ],
     });
     render(<EnglishPage />);
@@ -139,14 +184,14 @@ describe("EnglishPage", () => {
   });
 
   it("shows when each lesson will be reviewed and offers nothing to fix when all are scheduled", async () => {
-    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }] });
+    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true, passed: false, bestScore: null }] }] });
     render(<EnglishPage />);
     expect(await screen.findByText(/buổi ôn 22:00/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Xếp lịch lại" })).not.toBeInTheDocument();
   });
 
   it("lets the owner schedule again when a lesson has no task or event yet", async () => {
-    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: null, scheduled: false }] }] });
+    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: null, scheduled: false, passed: false, bestScore: null }] }] });
     render(<EnglishPage />);
     expect(await screen.findByText(/chưa xếp lịch/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Xếp lịch lại" }));
@@ -156,7 +201,7 @@ describe("EnglishPage", () => {
 
   it("opens the lesson named in the address", async () => {
     window.history.pushState({}, "", "/english?lesson=l1");
-    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true }] }] });
+    fakeBackend({ seed: [{ id: "n1", text: "x", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true, passed: false, bestScore: null }] }] });
     render(<EnglishPage />);
     expect(await within(await screen.findByRole("dialog")).findByText("S + have/has + V3")).toBeInTheDocument();
     window.history.pushState({}, "", "/");

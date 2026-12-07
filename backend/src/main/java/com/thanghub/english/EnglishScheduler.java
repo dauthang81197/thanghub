@@ -115,6 +115,9 @@ class EnglishScheduler {
                         "Bài ôn: /english?lesson=" + l.getId(), byId.get(l.getSessionId()).getDay());
                 l.setTaskId(task);
                 lessons.save(l);
+                if (l.getPassedAt() != null) {
+                    tasks.complete(task);
+                }
             } catch (RuntimeException e) {
                 LOG.warn("English review task not created: {}", e.getClass().getSimpleName());
             }

@@ -144,8 +144,9 @@ class EnglishLessonIntegrationTest {
                 .andExpect(jsonPath("$.examples[0].right").value("I have gone"))
                 .andExpect(jsonPath("$.questions.length()").value(10))
                 .andExpect(jsonPath("$.questions[1].options.length()").value(4))
-                .andExpect(jsonPath("$.questions[1].correctIndex").value(1))
-                .andExpect(jsonPath("$.questions[1].explanation").value("Vì 1"));
+                .andExpect(jsonPath("$.questions[1].correctIndex").doesNotExist())
+                .andExpect(jsonPath("$.questions[1].explanation").doesNotExist())
+                .andExpect(jsonPath("$.passed").value(false));
     }
 
     @Test

@@ -23,15 +23,17 @@ class EnglishService {
     private static final Logger LOG = LoggerFactory.getLogger(EnglishService.class);
     static final int MAX_NOTE = 3000;
 
-    record NoteWithLessons(EnglishNote note, List<EnglishLesson> lessons, Map<UUID, EnglishSession> sessions) {}
+    record NoteWithLessons(EnglishNote note, List<EnglishLesson> lessons, Map<UUID, EnglishSession> sessions,
+            Map<UUID, Integer> best) {}
 
-    record LessonWithQuestions(EnglishLesson lesson, List<EnglishQuestion> questions) {}
+    record LessonWithQuestions(EnglishLesson lesson, List<EnglishQuestion> questions, int attempts, Integer best) {}
 
     private final EnglishNoteRepository notes;
     private final EnglishLessonRepository lessons;
     private final EnglishQuestionRepository questions;
     private final EnglishSessionRepository sessions;
     private final EnglishScheduler scheduler;
+    private final EnglishAttemptRepository attempts;
     private final LessonGenerator generator;
     private final EnglishRunner runner;
     private final TransactionTemplate tx;
@@ -39,12 +41,13 @@ class EnglishService {
     private final Clock clock;
 
     EnglishService(EnglishNoteRepository notes, EnglishLessonRepository lessons, EnglishQuestionRepository questions,
-            EnglishSessionRepository sessions, EnglishScheduler scheduler, LessonGenerator generator, EnglishRunner runner, TransactionTemplate tx, ObjectMapper json, Clock clock) {
+            EnglishSessionRepository sessions, EnglishScheduler scheduler, EnglishAttemptRepository attempts, LessonGenerator generator, EnglishRunner runner, TransactionTemplate tx, ObjectMapper json, Clock clock) {
         this.notes = notes;
         this.lessons = lessons;
         this.questions = questions;
         this.sessions = sessions;
         this.scheduler = scheduler;
+        this.attempts = attempts;
         this.generator = generator;
         this.runner = runner;
         this.tx = tx;
@@ -94,8 +97,12 @@ class EnglishService {
                 .collect(Collectors.groupingBy(EnglishLesson::getNoteId));
         Map<UUID, EnglishSession> bySession = sessions.findAll().stream()
                 .collect(Collectors.toMap(EnglishSession::getId, x -> x));
+        Map<UUID, Integer> best = attempts.findByLessonIdIn(
+                byNote.values().stream().flatMap(List::stream).map(EnglishLesson::getId).toList()).stream()
+                .collect(Collectors.toMap(EnglishAttempt::getLessonId, EnglishAttempt::getScore, Math::max));
         return all.stream()
-                .map(n -> new NoteWithLessons(n, byNote.getOrDefault(n.getId(), List.of()), bySession)).toList();
+                .map(n -> new NoteWithLessons(n, byNote.getOrDefault(n.getId(), List.of()), bySession, best))
+                .toList();
     }
 
     /** Lets the owner finish what an earlier run could not (the task or calendar was unavailable). */
@@ -105,7 +112,9 @@ class EnglishService {
 
     LessonWithQuestions lesson(UUID id) {
         EnglishLesson lesson = lessons.findById(id).orElseThrow(() -> ApiProblem.notFound("Không có bài ôn này"));
-        return new LessonWithQuestions(lesson, questions.findByLessonIdOrderByPosition(id));
+        List<EnglishAttempt> tries = attempts.findByLessonIdIn(List.of(id));
+        Integer best = tries.stream().map(EnglishAttempt::getScore).max(Integer::compare).orElse(null);
+        return new LessonWithQuestions(lesson, questions.findByLessonIdOrderByPosition(id), tries.size(), best);
     }
 
     /** The work behind a note; whatever goes wrong leaves the note failed and the lessons already written kept. */

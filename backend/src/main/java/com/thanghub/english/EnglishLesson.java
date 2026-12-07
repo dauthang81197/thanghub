@@ -48,6 +48,9 @@ class EnglishLesson {
     @Column(name = "task_id")
     private UUID taskId;
 
+    @Column(name = "passed_at")
+    private Instant passedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -88,6 +91,10 @@ class EnglishLesson {
     String getTips() { return tips; }
 
     String getExamples() { return examples; }
+
+    Instant getPassedAt() { return passedAt; }
+
+    void setPassedAt(Instant passedAt) { this.passedAt = passedAt; }
 
     UUID getSessionId() { return sessionId; }
 

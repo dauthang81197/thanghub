@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 interface EnglishLessonRepository extends JpaRepository<EnglishLesson, UUID> {
+    boolean existsByTaskIdAndPassedAtIsNull(UUID taskId);
+
     List<EnglishLesson> findByNoteIdOrderByPosition(UUID noteId);
 
     List<EnglishLesson> findByStatusAndSessionIdIsNullOrderByCreatedAtAscPositionAsc(String status);

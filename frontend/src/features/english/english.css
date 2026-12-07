@@ -16,3 +16,7 @@
 .lesson-answer { font-size: 13px; color: var(--ink-muted); }
 .english-unscheduled { margin: 16px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .english-session { font-size: 13px; color: var(--ink-muted); }
+.lesson-passed { color: var(--ink-muted); font-size: 13px; }
+.lesson-questions label { display: flex; gap: 6px; align-items: baseline; }
+.lesson-answer[data-right="true"] { color: var(--success, #1b6e3c); }
+.lesson-result { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }

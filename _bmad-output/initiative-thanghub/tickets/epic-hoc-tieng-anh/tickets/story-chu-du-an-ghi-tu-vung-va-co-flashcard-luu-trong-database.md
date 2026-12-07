@@ -87,3 +87,4 @@ Chủ dự án gửi từ vựng đã học bằng văn bản tự do, hệ th�
 
 - Assumption: từ gửi trùng với thẻ có sẵn vẫn tạo thẻ mới, như Sách cho phép tên trùng; chủ dự án tự xóa.
 - Parked: ảnh flashcard (R7) ngoài story này, xem epic.
+- Từ 7.3: GET /lessons/{id} không còn trả đáp án; bài ôn có passed và bestScore. Flashcard (7.4) không dính task nên không cần khóa.

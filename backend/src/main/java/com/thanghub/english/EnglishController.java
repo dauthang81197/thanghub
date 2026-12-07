@@ -21,20 +21,30 @@ import org.springframework.web.bind.annotation.RestController;
 class EnglishController {
     record NoteBody(String text) {}
 
-    record LessonRef(UUID id, String topic, String status, Instant sessionAt, boolean scheduled) {}
+    record LessonRef(UUID id, String topic, String status, Instant sessionAt, boolean scheduled, boolean passed,
+            Integer bestScore) {}
 
     record NoteView(UUID id, String text, String status, Instant createdAt, List<LessonRef> lessons) {}
 
-    record QuestionView(UUID id, String prompt, List<String> options, int correctIndex, String explanation) {}
+    record QuestionView(UUID id, String prompt, List<String> options) {}
+
+    record AttemptBody(List<Integer> answers) {}
+
+    record ResultView(UUID questionId, int chosen, int correctIndex, String explanation) {}
+
+    record AttemptView(int score, int total, boolean passed, List<ResultView> results) {}
 
     record LessonView(UUID id, UUID noteId, String topic, String status, String explanation, String formula,
-            String tips, List<LessonGenerator.Example> examples, List<QuestionView> questions, Instant createdAt) {}
+            String tips, List<LessonGenerator.Example> examples, List<QuestionView> questions, boolean passed,
+            Integer bestScore, int attempts, Instant createdAt) {}
 
     private final EnglishService service;
+    private final QuizService quiz;
     private final ObjectMapper json;
 
-    EnglishController(EnglishService service, ObjectMapper json) {
+    EnglishController(EnglishService service, QuizService quiz, ObjectMapper json) {
         this.service = service;
+        this.quiz = quiz;
         this.json = json;
     }
 
@@ -50,19 +60,19 @@ class EnglishController {
     }
 
     private List<NoteView> views() {
-        return service.list().stream().map(n -> view(n.note(), n.lessons(), n.sessions())).toList();
+        return service.list().stream().map(n -> view(n.note(), n.lessons(), n.sessions(), n.best())).toList();
     }
 
     @PostMapping("/notes")
     @ResponseStatus(HttpStatus.CREATED)
     NoteView submit(@RequestBody NoteBody body) {
-        return view(service.submit(body.text()), List.of(), Map.of());
+        return view(service.submit(body.text()), List.of(), Map.of(), Map.of());
     }
 
     @PostMapping("/notes/{id}/retry")
     @ResponseStatus(HttpStatus.ACCEPTED)
     NoteView retry(@PathVariable UUID id) {
-        return view(service.retry(id), List.of(), Map.of());
+        return view(service.retry(id), List.of(), Map.of(), Map.of());
     }
 
     @GetMapping("/lessons/{id}")
@@ -72,18 +82,27 @@ class EnglishController {
         return new LessonView(l.getId(), l.getNoteId(), l.getTopic(), l.getStatus(), l.getExplanation(),
                 l.getFormula(), l.getTips(), read(l.getExamples(), new TypeReference<>() {}),
                 found.questions().stream().map(q -> new QuestionView(q.getId(), q.getPrompt(),
-                        read(q.getOptions(), new TypeReference<List<String>>() {}), q.getCorrectIndex(),
-                        q.getExplanation())).toList(),
-                l.getCreatedAt());
+                        read(q.getOptions(), new TypeReference<List<String>>() {}))).toList(),
+                l.getPassedAt() != null, found.best(), found.attempts(), l.getCreatedAt());
     }
 
-    private static NoteView view(EnglishNote n, List<EnglishLesson> lessons, Map<UUID, EnglishSession> sessions) {
+    /** Marks the answers; the right answers are only given back here, after they are handed in. */
+    @PostMapping("/lessons/{id}/attempts")
+    AttemptView attempt(@PathVariable UUID id, @RequestBody AttemptBody body) {
+        QuizService.Marked m = quiz.submit(id, body.answers());
+        return new AttemptView(m.score(), m.total(), m.passed(), m.results().stream()
+                .map(r -> new ResultView(r.questionId(), r.chosen(), r.correctIndex(), r.explanation())).toList());
+    }
+
+    private static NoteView view(EnglishNote n, List<EnglishLesson> lessons, Map<UUID, EnglishSession> sessions,
+            Map<UUID, Integer> best) {
         return new NoteView(n.getId(), n.getBody(), n.getStatus(), n.getCreatedAt(),
                 lessons.stream().map(l -> {
                     EnglishSession session = l.getSessionId() == null ? null : sessions.get(l.getSessionId());
                     return new LessonRef(l.getId(), l.getTopic(), l.getStatus(),
                             session == null ? null : session.getStartsAt(),
-                            session != null && session.getEventId() != null && l.getTaskId() != null);
+                            session != null && session.getEventId() != null && l.getTaskId() != null,
+                            l.getPassedAt() != null, best.get(l.getId()));
                 }).toList());
     }
 

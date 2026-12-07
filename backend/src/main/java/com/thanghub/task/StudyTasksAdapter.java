@@ -32,4 +32,9 @@ class StudyTasksAdapter implements StudyTasks {
         }
         return id;
     }
+
+    @Override
+    public void complete(UUID taskId) {
+        tasks.complete(taskId);
+    }
 }
