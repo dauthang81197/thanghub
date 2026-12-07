@@ -55,8 +55,8 @@ export const submitAttempt = (id: string, answers: number[], version?: number) =
   requestJson<Marked>(`${url}/lessons/${id}/attempts`, jsonInit("POST", { answers, version }));
 
 export type VocabNote = { id: string; text: string; status: NoteStatus; createdAt: string };
-export type Card = { id: string; word: string; meaning: string; example: string; createdAt: string };
-export type CardDraft = { word: string; meaning: string; example: string };
+export type Card = { id: string; word: string; ipa: string; meaning: string; example: string; createdAt: string };
+export type CardDraft = { word: string; ipa: string; meaning: string; example: string };
 
 const vocab = `${url}/vocab`;
 

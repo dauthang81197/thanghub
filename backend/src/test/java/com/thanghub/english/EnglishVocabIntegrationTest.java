@@ -93,7 +93,7 @@ class EnglishVocabIntegrationTest {
     private void modelAnswers(String... words) throws Exception {
         List<Map<String, String>> out = new ArrayList<>();
         for (String w : words) {
-            out.add(Map.of("word", w, "meaning", "nghĩa của " + w, "example", "I use " + w + " today."));
+            out.add(Map.of("word", w, "ipa", "/" + w + "/", "meaning", "nghĩa của " + w, "example", "I use " + w + " today."));
         }
         when(ai.generate(anyString(), anyString())).thenReturn(JSON.writeValueAsString(out));
     }
@@ -125,10 +125,41 @@ class EnglishVocabIntegrationTest {
 
         cards("").andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[?(@.word=='reluctant')].meaning").value("nghĩa của reluctant"))
+                .andExpect(jsonPath("$[?(@.word=='reluctant')].ipa").value("/reluctant/"))
                 .andExpect(jsonPath("$[?(@.word=='reluctant')].example").value("I use reluctant today."));
         notes().andExpect(jsonPath("$[0].status").value("done"));
         assertThat(count("select count(*) from task_item")).isEqualTo(tasks);
         assertThat(count("select count(*) from cal_event")).isEqualTo(events);
+    }
+
+    @Test
+    void aCardIsStillMadeWhenTheModelLeavesTheReadingOut() throws Exception {
+        when(ai.generate(anyString(), anyString())).thenReturn(
+                "[{\"word\":\"reluctant\",\"meaning\":\"miễn cưỡng\",\"example\":\"He is reluctant.\"}]");
+
+        submit("reluctant").andExpect(status().isCreated());
+
+        cards("").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].ipa").value(""));
+    }
+
+    @Test
+    void theReadingCanBeCorrectedAndIsKeptWhenAnEditDoesNotSendIt() throws Exception {
+        modelAnswers("reluctant");
+        submit("x");
+        String id = jdbc.queryForObject("select id::text from eng_card", String.class);
+
+        mvc.perform(patch("/api/v1/english/vocab/cards/" + id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"word\":\"reluctant\",\"ipa\":\" /rɪˈlʌktənt/ \",\"meaning\":\"ngại\",\"example\":\"e\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ipa").value("/rɪˈlʌktənt/"));
+        mvc.perform(patch("/api/v1/english/vocab/cards/" + id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"word\":\"reluctant\",\"meaning\":\"ngại\",\"example\":\"e\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ipa").value("/rɪˈlʌktənt/"));
+        mvc.perform(patch("/api/v1/english/vocab/cards/" + id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"word\":\"reluctant\",\"ipa\":\"\",\"meaning\":\"ngại\",\"example\":\"e\"}"))
+                .andExpect(jsonPath("$.ipa").value(""));
     }
 
     @Test

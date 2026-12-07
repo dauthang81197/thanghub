@@ -20,6 +20,10 @@ class Flashcard {
     @Column(nullable = false, length = 200)
     private String word;
 
+    /** How the word is read, in IPA between slashes; empty when it is not known. */
+    @Column(nullable = false, length = 200)
+    private String ipa;
+
     @Column(nullable = false, length = 500)
     private String meaning;
 
@@ -31,17 +35,19 @@ class Flashcard {
 
     protected Flashcard() {}
 
-    Flashcard(UUID id, UUID noteId, String word, String meaning, String example, Instant createdAt) {
+    Flashcard(UUID id, UUID noteId, String word, String ipa, String meaning, String example, Instant createdAt) {
         this.id = id;
         this.noteId = noteId;
         this.word = word;
+        this.ipa = ipa;
         this.meaning = meaning;
         this.example = example;
         this.createdAt = createdAt;
     }
 
-    void change(String word, String meaning, String example) {
+    void change(String word, String ipa, String meaning, String example) {
         this.word = word;
+        this.ipa = ipa;
         this.meaning = meaning;
         this.example = example;
     }
@@ -51,6 +57,8 @@ class Flashcard {
     UUID getNoteId() { return noteId; }
 
     String getWord() { return word; }
+
+    String getIpa() { return ipa; }
 
     String getMeaning() { return meaning; }
 

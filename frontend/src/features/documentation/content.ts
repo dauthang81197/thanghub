@@ -394,11 +394,12 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Từ vựng và flashcard",
-        summary: "Gõ tự do các từ vừa học, AI tạo mỗi từ một thẻ gồm từ, nghĩa tiếng Việt và một câu ví dụ; xem, tìm, sửa, xóa thẻ.",
+        summary: "Gõ tự do các từ vừa học, AI tạo mỗi từ một thẻ gồm từ, cách đọc IPA, nghĩa tiếng Việt và một câu ví dụ; bấm nút loa để nghe đọc từ; xem, tìm, sửa, xóa thẻ.",
         howTo: [
           "Ở trang Học tiếng Anh, kéo xuống phần \"Từ vựng\", gõ vào ô \"Từ vựng đã học\" (tối đa 3000 ký tự) rồi bấm \"Tạo thẻ\". Thẻ hiện sau vài giây.",
           "AI lỗi thì ghi chú vẫn còn và báo \"Chưa tạo được thẻ\"; bấm \"Thử lại\", không tạo thẻ trùng. Đoạn không có từ vựng thì báo không tìm thấy.",
           "Ô \"Tìm thẻ\" tìm theo từ hoặc nghĩa, không phân biệt hoa thường. \"Sửa\" đổi từ, nghĩa, ví dụ (từ, nghĩa, ví dụ không được trống). \"Xóa\" hỏi lại rồi xóa hẳn.",
+          "Cách đọc IPA hiện ngay dưới từ (thẻ cũ chưa có thì để trống; bấm \"Sửa\" để tự điền). Bấm nút loa 🔊 cạnh từ để nghe đọc bằng giọng tiếng Anh của trình duyệt; trình duyệt không hỗ trợ thì không có nút.",
           "Từ vựng không tạo task hay sự kiện Lịch. Thẻ chưa có ảnh; ảnh là việc làm sau.",
         ],
         story: "7.4",

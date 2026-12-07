@@ -20,11 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 class VocabController {
     record NoteBody(String text) {}
 
-    record CardBody(String word, String meaning, String example) {}
+    record CardBody(String word, String ipa, String meaning, String example) {}
 
     record NoteView(UUID id, String text, String status, Instant createdAt) {}
 
-    record CardView(UUID id, String word, String meaning, String example, Instant createdAt) {}
+    record CardView(UUID id, String word, String ipa, String meaning, String example, Instant createdAt) {}
 
     private final VocabService service;
 
@@ -56,7 +56,7 @@ class VocabController {
 
     @PatchMapping("/cards/{id}")
     CardView update(@PathVariable UUID id, @RequestBody CardBody body) {
-        return view(service.update(id, body.word(), body.meaning(), body.example()));
+        return view(service.update(id, body.word(), body.ipa(), body.meaning(), body.example()));
     }
 
     @DeleteMapping("/cards/{id}")
@@ -70,6 +70,6 @@ class VocabController {
     }
 
     private static CardView view(Flashcard c) {
-        return new CardView(c.getId(), c.getWord(), c.getMeaning(), c.getExample(), c.getCreatedAt());
+        return new CardView(c.getId(), c.getWord(), c.getIpa(), c.getMeaning(), c.getExample(), c.getCreatedAt());
     }
 }

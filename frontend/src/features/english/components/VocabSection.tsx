@@ -15,6 +15,19 @@ import {
   updateCard,
 } from "../api";
 
+/** Reads a word aloud with the voice of the browser; nothing is sent anywhere. Null when the browser has none. */
+function speak(word: string) {
+  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+  if (!synth) return;
+  synth.cancel();
+  const utterance = new SpeechSynthesisUtterance(word);
+  utterance.lang = "en-US";
+  utterance.rate = 0.9;
+  synth.speak(utterance);
+}
+
+const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+
 const NOTE_TEXT: Partial<Record<VocabNote["status"], string>> = {
   processing: "Đang tạo thẻ…",
   failed: "Chưa tạo được thẻ",
@@ -136,7 +149,7 @@ export function VocabSection({ pollMs = 3000 }: { pollMs?: number }) {
 function CardRow({ card, onChanged }: { card: FlashCard; onChanged: () => void }) {
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ word: card.word, meaning: card.meaning, example: card.example });
+  const [draft, setDraft] = useState({ word: card.word, ipa: card.ipa, meaning: card.meaning, example: card.example });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -178,6 +191,7 @@ function CardRow({ card, onChanged }: { card: FlashCard; onChanged: () => void }
             }}
           >
             <TextField label="Từ" value={draft.word} onValueChange={(word) => setDraft({ ...draft, word })} />
+            <TextField label="Cách đọc (IPA)" value={draft.ipa} onValueChange={(ipa) => setDraft({ ...draft, ipa })} />
             <TextField label="Nghĩa" value={draft.meaning} onValueChange={(meaning) => setDraft({ ...draft, meaning })} />
             <TextField label="Ví dụ" value={draft.example} onValueChange={(example) => setDraft({ ...draft, example })} />
             <FormError message={error} />
@@ -192,7 +206,15 @@ function CardRow({ card, onChanged }: { card: FlashCard; onChanged: () => void }
           </form>
         ) : (
           <>
-            <p className="vocab-word">{card.word}</p>
+            <p className="vocab-word">
+              {card.word}
+              {canSpeak() && (
+                <button type="button" className="vocab-speak" aria-label={`Nghe phát âm ${card.word}`} onClick={() => speak(card.word)}>
+                  🔊
+                </button>
+              )}
+            </p>
+            {card.ipa && <p className="vocab-ipa">{card.ipa}</p>}
             <p>{card.meaning}</p>
             <p className="vocab-example">{card.example}</p>
             <FormError message={error} />

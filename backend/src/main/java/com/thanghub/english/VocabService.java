@@ -24,6 +24,7 @@ class VocabService {
     static final int MAX_WORD = 200;
     static final int MAX_MEANING = 500;
     static final int MAX_EXAMPLE = 1000;
+    static final int MAX_IPA = 200;
 
     private final VocabNoteRepository notes;
     private final FlashcardRepository cards;
@@ -84,9 +85,11 @@ class VocabService {
         return term.isEmpty() ? cards.findAllByOrderByCreatedAtDescWordAsc() : cards.search(escape(term));
     }
 
-    Flashcard update(UUID id, String word, String meaning, String example) {
+    /** A null `ipa` leaves the reading as it is; an empty one clears it. */
+    Flashcard update(UUID id, String word, String ipa, String meaning, String example) {
         Flashcard card = cards.findById(id).orElseThrow(() -> ApiProblem.notFound("Không có thẻ này"));
-        card.change(required(word, "word", "Từ", MAX_WORD), required(meaning, "meaning", "Nghĩa", MAX_MEANING),
+        card.change(required(word, "word", "Từ", MAX_WORD), ipa == null ? card.getIpa() : cut(ipa.trim(), MAX_IPA),
+                required(meaning, "meaning", "Nghĩa", MAX_MEANING),
                 required(example, "example", "Ví dụ", MAX_EXAMPLE));
         return cards.save(card);
     }
@@ -115,7 +118,7 @@ class VocabService {
                     for (VocabGenerator.Card c : made) {
                         String word = cut(c.word(), MAX_WORD);
                         if (have.add(word.toLowerCase(Locale.ROOT))) {
-                            cards.save(new Flashcard(UuidV7.next(), noteId, word, cut(c.meaning(), MAX_MEANING),
+                            cards.save(new Flashcard(UuidV7.next(), noteId, word, cut(c.ipa(), MAX_IPA), cut(c.meaning(), MAX_MEANING),
                                     cut(c.example(), MAX_EXAMPLE), Instant.now(clock)));
                         }
                     }

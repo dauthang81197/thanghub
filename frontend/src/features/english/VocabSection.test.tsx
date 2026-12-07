@@ -4,12 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { VocabSection } from "./components/VocabSection";
 
 type Note = { id: string; text: string; status: string; createdAt: string };
-type Card = { id: string; word: string; meaning: string; example: string; createdAt: string };
+type Card = { id: string; word: string; ipa: string; meaning: string; example: string; createdAt: string };
 
 const respond = (body: unknown, status = 200) =>
   new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const card = (id: string, word: string, meaning: string): Card => ({ id, word, meaning, example: `I like ${word}.`, createdAt: "2026-12-07T10:00:00Z" });
+const card = (id: string, word: string, meaning: string): Card => ({ id, word, ipa: `/${word}/`, meaning, example: `I like ${word}.`, createdAt: "2026-12-07T10:00:00Z" });
 
 /** A small backend: a sent note is processing once, then becomes the given cards (or fails when asked to). */
 function fakeBackend(opts: { cards?: Card[]; notes?: Note[]; fail?: boolean } = {}) {
@@ -76,7 +76,40 @@ describe("VocabSection", () => {
     expect(await within(list).findByText("reluctant")).toBeInTheDocument();
     expect(within(list).getByText("miễn cưỡng")).toBeInTheDocument();
     expect(within(list).getByText("I like reluctant.")).toBeInTheDocument();
+    expect(within(list).getByText("/reluctant/")).toBeInTheDocument();
     expect(screen.getByLabelText("Từ vựng đã học")).toHaveValue("");
+  });
+
+  it("reads the word aloud in English when the speaker is pressed", async () => {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel });
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} lang = ""; rate = 1; });
+    fakeBackend({ cards: [card("c1", "reluctant", "miễn cưỡng")] });
+    render(<VocabSection />);
+    await userEvent.click(await screen.findByRole("button", { name: "Nghe phát âm reluctant" }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0][0]).toMatchObject({ text: "reluctant", lang: "en-US" });
+  });
+
+  it("shows no speaker when the browser cannot speak, and no reading line for a card without one", async () => {
+    vi.stubGlobal("speechSynthesis", undefined);
+    fakeBackend({ cards: [{ ...card("c1", "reluctant", "miễn cưỡng"), ipa: "" }] });
+    render(<VocabSection />);
+    expect(await screen.findByText("miễn cưỡng")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Nghe phát âm/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("/reluctant/")).not.toBeInTheDocument();
+  });
+
+  it("lets the reading be corrected", async () => {
+    fakeBackend({ cards: [card("c1", "reluctant", "miễn cưỡng")] });
+    render(<VocabSection />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sửa thẻ reluctant" }));
+    const ipa = screen.getByLabelText("Cách đọc (IPA)");
+    await userEvent.clear(ipa);
+    await userEvent.type(ipa, "/rɪˈlʌktənt/");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(await screen.findByText("/rɪˈlʌktənt/")).toBeInTheDocument();
   });
 
   it("keeps a failed note and offers a retry", async () => {
