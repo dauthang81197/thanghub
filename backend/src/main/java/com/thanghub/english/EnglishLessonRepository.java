@@ -1,0 +1,47 @@
+package com.thanghub.english;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
+
+interface EnglishLessonRepository extends JpaRepository<EnglishLesson, UUID> {
+    /** Column-only writes: saving a whole stale entity would put old values back over a pass or a link. */
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.sessionId = :session where l.id = :id")
+    int assignSession(UUID id, UUID session);
+
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.taskId = :task where l.id = :id")
+    int assignTask(UUID id, UUID task);
+
+    /** Only the first pass counts: 1 when this call made the lesson passed, 0 when it already was. */
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.passedAt = :at where l.id = :id and l.passedAt is null")
+    int markPassed(UUID id, Instant at);
+
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.taskDoneAt = :at where l.id = :id")
+    int markTaskDone(UUID id, Instant at);
+
+    @Query("select l from EnglishLesson l where l.passedAt is not null and l.taskId is not null and l.taskDoneAt is null")
+    List<EnglishLesson> findPassedWithOpenTask();
+
+    boolean existsByTaskIdAndPassedAtIsNull(UUID taskId);
+
+    List<EnglishLesson> findByNoteIdOrderByPosition(UUID noteId);
+
+    List<EnglishLesson> findByStatusAndSessionIdIsNullOrderByCreatedAtAscPositionAsc(String status);
+
+    List<EnglishLesson> findBySessionIdNotNullOrderByCreatedAtAscPositionAsc();
+
+    List<EnglishLesson> findByNoteIdInOrderByPosition(Collection<UUID> noteIds);
+}

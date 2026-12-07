@@ -45,3 +45,10 @@ description = "Chủ dự án đặt ngân sách và mục tiêu, và được b
 covers = ["R6"]
 after = [{ epic = 2, needs = "tổng thu/chi theo tháng và danh mục, giao diện chi tiêu" }]
 
+[[epic]]
+id = 7
+slug = "epic-hoc-tieng-anh"
+title = "Học tiếng Anh"
+description = "Chủ dự án ghi lỗi tiếng Anh, được AI sinh bài ôn trắc nghiệm và có buổi ôn 22:00 trên Lịch; từ vựng thành flashcard."
+covers = ["R7"]
+after = [{ epic = 1, needs = "đăng nhập và nền tảng deploy" }, { epic = 4, needs = "sự kiện lịch và ReminderService dùng chung" }, { epic = 5, needs = "task, cột trạng thái và cờ xong" }]

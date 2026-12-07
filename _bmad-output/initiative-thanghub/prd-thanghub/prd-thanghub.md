@@ -12,7 +12,7 @@ rubric: /Users/darius/project/thanghub/.claude/skills/bmod-method/doc-templates/
 forbid_id_prefixes: [FR]
 status: final
 created: "2026-12-02"
-updated: "2026-12-02"
+updated: "2026-12-06"
 view: offer
 mode: freeform
 ---
@@ -40,7 +40,7 @@ Dự án mới (greenfield), mức rủi ro: cá nhân/hobby. Người dùng duy
 
 | ID | Key result | Hiện tại | Passable | Good | Excellent | Đo bằng | Epics |
 |---|---|---|---|---|---|---|---|
-| **OKR-1 — Dùng hằng ngày** | Số ngày/tuần có ghi nhận dữ liệu (chi tiêu, task hoặc sách) | 0 | 3 | 5 | 7 | Đếm ngày có bản ghi mới, đọc hằng tháng `[ASSUMPTION: đề xuất của PM]` | E02–E05 |
+| **OKR-1 — Dùng hằng ngày** | Số ngày/tuần có ghi nhận dữ liệu (chi tiêu, task, sách hoặc học tiếng Anh) | 0 | 3 | 5 | 7 | Đếm ngày có bản ghi mới (chi tiêu, task, sách, ghi chú tiếng Anh, flashcard, lần làm bài ôn), đọc hằng tháng `[ASSUMPTION: đề xuất của PM]` | E02–E05, E07 |
 | **OKR-2 — Deploy tự động** | Thời gian từ merge vào main đến chạy trên server | thủ công | < 30 phút | < 15 phút | < 5 phút | Thời gian chạy GitHub Actions `[ASSUMPTION]` | E01 |
 | **OKR-3 — Nhắc lịch đáng tin** | Tỉ lệ nhắc đến đúng giờ (±1 phút) | n/a | 95% | 99% | 99.9% | So giờ gửi nhắc với giờ hẹn trong log `[ASSUMPTION]` | E05 |
 
@@ -87,6 +87,7 @@ flowchart LR
 - **UJ-1 — Ghi chi tiêu:** chủ dự án đăng nhập Google (E01), thêm khoản chi và danh mục (E02), cuối tháng xem báo cáo (E02).
 - **UJ-2 — Quản lý việc cần làm:** tạo trang/database task, xem dạng board, hoàn thành (E03), đặt nhắc việc (E05).
 - **UJ-3 — Học theo lịch:** thêm sách cần đọc (E04), đặt lịch học lặp lại có nhắc (E05).
+- **UJ-4 — Ôn tiếng Anh:** ghi lỗi sai bằng văn bản tự do, AI sinh bài ôn và trắc nghiệm, mỗi lỗi thành task, buổi ôn 22:00 trên Lịch, đạt 8/10 thì task Done (E07); từ vựng thành flashcard.
 
 ## Epic map
 
@@ -108,6 +109,9 @@ Danh sách sách, trạng thái (muốn đọc/đang đọc/đã đọc), ghi ch
 
 ### E05 — Calendar và nhắc việc
 Sự kiện, lặp lại, nhắc việc theo giờ, chủ yếu cho lịch học. Nhắc hiển thị trong app trước; gửi email để sau. Xong khi: tạo sự kiện lặp và thấy nhắc đúng giờ trong app. Moves OKR-1, OKR-3. Cần: E01.
+
+### E07 — Học tiếng Anh
+Nhóm menu Học tập (Sách và Học tiếng Anh); ghi lỗi tiếng Anh tự do, AI sinh bài ôn có công thức và 10 câu trắc nghiệm; mỗi lỗi thành task, gom 4–5 task thành buổi 22:00 trên Lịch có nhắc; task chỉ Done khi đạt 8/10; từ vựng thành flashcard (ảnh để sau). Xong khi: ghi lỗi, thấy buổi ôn 22:00 và hoàn thành task bằng bài trắc nghiệm. Moves OKR-1, OKR-3. Cần: E01, E03, E05. Chi tiết: [prd-epic](../tickets/epic-hoc-tieng-anh/prd-epic-hoc-tieng-anh/prd-epic-hoc-tieng-anh.md).
 
 Thứ tự đề xuất: E01, rồi E02 (vertical slice đơn giản nhất để kiểm chứng stack), rồi E04, E05, E03.
 

@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import com.thanghub.core.study.StudyLocks;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,11 +50,13 @@ class TaskService {
     private final Clock clock;
     private final TaskValues values;
     private final TaskColumnService columns;
+    private final StudyLocks locks;
 
     TaskService(TaskItemRepository tasks, TaskOptionRepository options, TaskCreationRepository creations, Clock clock,
-            TaskValues values, TaskColumnService columns) {
+            TaskValues values, TaskColumnService columns, StudyLocks locks) {
         this.values = values;
         this.columns = columns;
+        this.locks = locks;
         this.tasks = tasks;
         this.options = options;
         this.creations = creations;
@@ -110,6 +113,10 @@ class TaskService {
             if (status == null) {
                 throw ApiProblem.badRequest("status", "Task luôn phải có trạng thái");
             }
+            if (!status.equals(task.statusId) && options.findById(status).map(TaskOption::isDone).orElse(false)
+                    && locks.locksDone(id)) {
+                throw ApiProblem.badRequest("status", "Task ôn tiếng Anh chỉ xong khi làm trắc nghiệm đạt 8/10");
+            }
             task.statusId = status;
         });
         apply(patch, "priority", v -> task.priorityId = option(v, "priority", "priority"));
@@ -129,6 +136,17 @@ class TaskService {
         apply(patch, "values", v -> values.write(id, v));
         task.values = values.read(id).getOrDefault(id, Map.of());
         return task;
+    }
+
+    /** The first finished status, set without the study lock; used when the quiz is passed. */
+    @Transactional
+    boolean complete(UUID id) {
+        TaskItem task = require(id);
+        return options.findByPropertyOrderByPositionAscIdAsc("status").stream().filter(TaskOption::isDone).findFirst()
+                .map(done -> {
+                    task.statusId = done.getId();
+                    return true;
+                }).orElse(false);
     }
 
     private static void setTitle(TaskItem task, JsonNode value) {

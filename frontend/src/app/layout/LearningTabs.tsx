@@ -1,0 +1,19 @@
+import { NavTabs } from "../../shared/ui";
+import type { Section } from "../routing";
+
+type Learning = "books" | "english";
+
+/** The two pages of the Học tập group, side by side; on a phone this is how one reaches the other. */
+export function LearningTabs({ section, onNavigate }: { section: Learning; onNavigate: (section: Section) => void }) {
+  return (
+    <NavTabs
+      label="Học tập"
+      value={section}
+      onChange={onNavigate}
+      options={[
+        { value: "books", label: "Sách" },
+        { value: "english", label: "Học tiếng Anh" },
+      ]}
+    />
+  );
+}

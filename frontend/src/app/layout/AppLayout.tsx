@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Me } from "../../features/auth";
 import { Button, Logo } from "../../shared/ui";
 import { SIDEBAR_ITEMS, TABBAR_ITEMS } from "../navigation";
@@ -30,8 +30,11 @@ export function AppLayout({
       <aside className="sidebar">
         <Logo />
         <nav className="nav" aria-label="Điều hướng chính">
-          {SIDEBAR_ITEMS.map((i) => (
-            <NavLink key={i.section} item={i} {...link} />
+          {SIDEBAR_ITEMS.map((i, n) => (
+            <Fragment key={i.section}>
+              {i.group && SIDEBAR_ITEMS[n - 1]?.group !== i.group && <span className="nav-group">{i.group}</span>}
+              <NavLink item={i} {...link} />
+            </Fragment>
           ))}
         </nav>
         <div className="grow" />

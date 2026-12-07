@@ -143,6 +143,28 @@ class TaskChatTest {
     }
 
     @Test
+    void aReviewTaskThatHasNotPassedItsQuizCannotBeSetDoneFromChat() {
+        String id = create("Ôn tiếng Anh: have went");
+        UUID note = UUID.randomUUID();
+        jdbc.update("insert into eng_note (id, body, status) values (?, 'x', 'done')", note);
+        jdbc.update("insert into eng_lesson (id, note_id, position, topic, status, task_id) values (gen_random_uuid(), ?, 0, 't', 'ready', ?::uuid)", note, id);
+        try {
+            CLAUDE.reset();
+            CLAUDE.calls("update_task", args("task_id", id, "status", "Done"));
+            CLAUDE.says("Không làm được.");
+            assertThat(send("xong rồi").actions()).isEmpty();
+            assertThat(CLAUDE.sent.get(1)).contains("trắc nghiệm", "8/10");
+            assertThat(one("select s.name from task_item t join task_option s on s.id = t.status_id")).isEqualTo("Not started");
+
+            jdbc.update("update eng_lesson set passed_at = now()");
+            assertThat(confirm(propose("update_task", "task_id", id, "status", "Done")).row().getStatus()).isEqualTo("done");
+            assertThat(one("select s.name from task_item t join task_option s on s.id = t.status_id")).isEqualTo("Done");
+        } finally {
+            jdbc.update("delete from eng_note where id = ?", note);
+        }
+    }
+
+    @Test
     void anEditChangesOnlyWhatWasNamedAndCanEmptyCells() {
         String id = create("Báo cáo tuần", "due_date", later.toString(), "due_time", "17:00", "tags", "gấp, nhà",
                 "priority", "Low", "values", "{\"Số giờ\":\"2\"}");

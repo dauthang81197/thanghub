@@ -1,0 +1,1 @@
+export { EnglishPage } from "./EnglishPage";

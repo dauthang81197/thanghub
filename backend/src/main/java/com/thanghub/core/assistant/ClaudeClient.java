@@ -63,13 +63,18 @@ class ClaudeClient {
 
     /** One request, retried once if the failure may pass. Both attempts together stay within {@code remaining}. */
     BetaMessage send(MessageCreateParams params, Duration remaining) {
+        return send(params, remaining, timeout);
+    }
+
+    /** As above, with a longer limit for each attempt, for answers that take a while to write. */
+    BetaMessage send(MessageCreateParams params, Duration remaining, Duration perAttempt) {
         long end = System.nanoTime() + remaining.toNanos();
         for (int attempt = 0; attempt < 2; attempt++) {
             Duration left = Duration.ofNanos(end - System.nanoTime());
             if (left.toMillis() <= 0) {
                 break;
             }
-            Duration limit = left.compareTo(timeout) < 0 ? left : timeout;
+            Duration limit = left.compareTo(perAttempt) < 0 ? left : perAttempt;
             try {
                 BetaMessage message = client.beta().messages()
                         .create(params, RequestOptions.builder().timeout(limit).build());

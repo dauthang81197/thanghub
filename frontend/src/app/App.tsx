@@ -4,6 +4,7 @@ import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, u
 import { BooksPage } from "../features/books";
 import { CalendarPage } from "../features/calendar";
 import { DocumentationPage } from "../features/documentation";
+import { EnglishPage } from "../features/english";
 import { ExpensePage } from "../features/expense";
 import { ReminderBell } from "../features/reminders";
 import { TasksPage } from "../features/tasks";
@@ -11,6 +12,7 @@ import { PrivacyProvider } from "../shared/privacy";
 import { Button, ErrorBanner } from "../shared/ui";
 import { calendarTasks } from "./calendarTasks";
 import { AppLayout } from "./layout/AppLayout";
+import { LearningTabs } from "./layout/LearningTabs";
 import { PATHS, type Section, useSection } from "./routing";
 
 export default function App() {
@@ -36,6 +38,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
     <PrivacyProvider scope={screen}>
       <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
         {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
+        {(section === "books" || section === "english") && <LearningTabs section={section} onNavigate={navigate} />}
         {page(section)}
         <ChatBubble onChanged={() => setVersion((v) => v + 1)} />
       </AppLayout>
@@ -50,6 +53,8 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
         return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} />;
       case "books":
         return <BooksPage dataVersion={version} />;
+      case "english":
+        return <EnglishPage dataVersion={version} />;
       case "calendar":
         return (
           <CalendarPage tasks={calendarTasks} onOpenTask={(id) => navigate("tasks", `?task=${encodeURIComponent(id)}`)} dataVersion={version} />

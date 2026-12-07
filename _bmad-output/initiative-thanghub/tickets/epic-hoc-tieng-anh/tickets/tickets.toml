@@ -1,0 +1,53 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Chủ dự án ghi lỗi tiếng Anh bằng văn bản tự do và xem bài ôn do AI sinh"
+description = "Menu có nhóm Học tập (Sách, Học tiếng Anh); chủ dự án gửi một đoạn tự do về các lỗi cần ôn và xem từng bài ôn gồm diễn giải, công thức, lưu ý và 10 câu trắc nghiệm do AI sinh, lưu trong database."
+verify = "Gửi đoạn có ba lỗi thì thấy ba bài ôn, mỗi bài đủ 10 câu; tải lại vẫn còn; khi AI bị tắt, ghi chú vẫn lưu và bấm thử lại thì sinh được bài; Sách vẫn mở được từ nhóm Học tập."
+covers = ["R1", "R2", "R8"]
+after = ["1.1"]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Chủ dự án có task ôn và buổi ôn 22:00 trên Lịch với nhắc trong app"
+description = "Mỗi lỗi đã có bài ôn sinh đúng một task trong module Task; các task gom 4–5 một buổi, thành sự kiện 22:00 trên Lịch kèm nhắc đúng giờ trong app."
+verify = "Gửi sáu lỗi thì có sáu task chia hai buổi (một buổi 22:00 hôm nay hoặc ngày mai, một buổi ngày kế tiếp), cả hai hiện trên Lịch; nhắc hiện trong app đúng giờ; gửi sau 22:00 thì buổi đầu là 22:00 hôm sau."
+covers = ["R3"]
+after = [1, "4.1", "5.1"]
+hitl = false
+risk = "medium"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md", "architecture — _bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-thanghub.md (AD-1, AD-5)"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Chủ dự án làm trắc nghiệm, đạt 8/10 thì task ôn mới xong"
+description = "Từ task ôn, chủ dự án đọc công thức, làm 10 câu và nộp; đạt 8/10 thì task tự thành xong, chưa đạt thì thấy đáp án đúng và làm lại; module Task không cho đổi task ôn sang xong bằng tay."
+verify = "Nộp 7/10 thì task chưa xong và hiện đáp án đúng kèm giải thích; làm lại đạt 8/10 thì task xong; đổi task ôn sang trạng thái xong từ bảng, board, trợ lý chat và API đều bị từ chối, task thường vẫn đổi được; điểm mỗi lần nộp còn trong database."
+covers = ["R4", "R5", "R8", "R9"]
+after = [2, "5.2"]
+hitl = false
+risk = "high"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md", "architecture — _bmad-output/initiative-thanghub/arch-spine-thanghub/arch-spine-thanghub.md (AD-1)"]
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Chủ dự án ghi từ vựng và có flashcard lưu trong database"
+description = "Chủ dự án gửi từ vựng đã học bằng văn bản tự do, hệ thống tạo flashcard (từ, nghĩa, ví dụ) lưu database, không sinh task, và chủ dự án xem, tìm, sửa, xóa thẻ."
+verify = "Gửi năm từ thì có năm thẻ, tải lại vẫn còn; tìm theo từ ra đúng thẻ; sửa nghĩa và xóa một thẻ; không có task mới nào sinh ra."
+covers = ["R6", "R8"]
+after = [1]
+hitl = false
+risk = "low"
+references = ["design — _bmad-output/initiative-thanghub/ux-system-thanghub/DESIGN.md", "design — _bmad-output/initiative-thanghub/ux-system-thanghub/EXPERIENCE.md"]
+refine = true
