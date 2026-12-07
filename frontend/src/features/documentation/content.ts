@@ -354,7 +354,7 @@ export const DOCUMENTATION: Section[] = [
     id: "hoc-tieng-anh",
     title: "Học tiếng Anh",
     status: "done",
-    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: từ vựng thành flashcard (7.4).",
+    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: ảnh cho flashcard (nợ kỹ thuật, chưa có ngày làm).",
     features: [
       {
         title: "Ghi lỗi và xem bài ôn",
@@ -390,6 +390,17 @@ export const DOCUMENTATION: Section[] = [
           "Đã đạt thì bạn đổi trạng thái task bằng tay tự do, kể cả mở lại.",
         ],
         story: "7.3",
+      },
+      {
+        title: "Từ vựng và flashcard",
+        summary: "Gõ tự do các từ vừa học, AI tạo mỗi từ một thẻ gồm từ, nghĩa tiếng Việt và một câu ví dụ; xem, tìm, sửa, xóa thẻ.",
+        howTo: [
+          "Ở trang Học tiếng Anh, kéo xuống phần \"Từ vựng\", gõ vào ô \"Từ vựng đã học\" (tối đa 3000 ký tự) rồi bấm \"Tạo thẻ\". Thẻ hiện sau vài giây.",
+          "AI lỗi thì ghi chú vẫn còn và báo \"Chưa tạo được thẻ\"; bấm \"Thử lại\", không tạo thẻ trùng. Đoạn không có từ vựng thì báo không tìm thấy.",
+          "Ô \"Tìm thẻ\" tìm theo từ hoặc nghĩa, không phân biệt hoa thường. \"Sửa\" đổi từ, nghĩa, ví dụ (từ, nghĩa, ví dụ không được trống). \"Xóa\" hỏi lại rồi xóa hẳn.",
+          "Từ vựng không tạo task hay sự kiện Lịch. Thẻ chưa có ảnh; ảnh là việc làm sau.",
+        ],
+        story: "7.4",
       },
     ],
   },

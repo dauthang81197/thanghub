@@ -5,6 +5,7 @@ import { useResource } from "../../shared/hooks/useResource";
 import { Button, Card, EmptyState, ErrorBanner, FormError, PageHeader, Skeleton, TextField } from "../../shared/ui";
 import { type LessonRef, type Note, listNotes, MAX_NOTE, rescheduleNotes, retryNote, submitNote } from "./api";
 import { LessonDialog } from "./components/LessonDialog";
+import { VocabSection } from "./components/VocabSection";
 import "./english.css";
 
 const STATUS_TEXT: Record<Note["status"], (n: Note) => string> = {
@@ -167,6 +168,8 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
           ))}
         </ul>
       )}
+
+      <VocabSection pollMs={pollMs} />
 
       {opened && <LessonDialog id={opened} onClose={() => setOpened(undefined)} onMarked={() => void reload()} />}
     </section>

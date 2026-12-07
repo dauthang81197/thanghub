@@ -1,4 +1,4 @@
-import { jsonInit, requestJson } from "../../shared/api";
+import { jsonInit, requestJson, requestVoid } from "../../shared/api";
 
 export type NoteStatus = "processing" | "done" | "failed" | "empty";
 export type LessonRef = {
@@ -49,3 +49,16 @@ export const getLesson = (id: string) => requestJson<Lesson>(`${url}/lessons/${i
 export const rescheduleNotes = () => requestJson<Note[]>(`${url}/schedule`, { method: "POST" });
 export const submitAttempt = (id: string, answers: number[]) =>
   requestJson<Marked>(`${url}/lessons/${id}/attempts`, jsonInit("POST", { answers }));
+
+export type VocabNote = { id: string; text: string; status: NoteStatus; createdAt: string };
+export type Card = { id: string; word: string; meaning: string; example: string; createdAt: string };
+export type CardDraft = { word: string; meaning: string; example: string };
+
+const vocab = `${url}/vocab`;
+
+export const listVocabNotes = () => requestJson<VocabNote[]>(`${vocab}/notes`);
+export const submitVocab = (text: string) => requestJson<VocabNote>(`${vocab}/notes`, jsonInit("POST", { text }));
+export const retryVocab = (id: string) => requestJson<VocabNote>(`${vocab}/notes/${id}/retry`, { method: "POST" });
+export const listCards = (q: string) => requestJson<Card[]>(`${vocab}/cards?q=${encodeURIComponent(q)}`);
+export const updateCard = (id: string, draft: CardDraft) => requestJson<Card>(`${vocab}/cards/${id}`, jsonInit("PATCH", draft));
+export const deleteCard = (id: string) => requestVoid(`${vocab}/cards/${id}`, { method: "DELETE" });

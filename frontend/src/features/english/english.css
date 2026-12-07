@@ -20,3 +20,10 @@
 .lesson-questions label { display: flex; gap: 6px; align-items: baseline; }
 .lesson-answer[data-right="true"] { color: var(--success, #1b6e3c); }
 .lesson-result { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
+.vocab { margin-top: 32px; display: flex; flex-direction: column; gap: 12px; }
+.vocab-title { margin: 0; font-size: 18px; }
+.vocab-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.vocab-cards p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.vocab-word { font-weight: 600; font-size: 16px; }
+.vocab-example { font-size: 14px; color: var(--ink-muted); font-style: italic; }
+.vocab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }

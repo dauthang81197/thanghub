@@ -64,6 +64,7 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
       asked = 0;
       return respond(notes[0], 202);
     }
+    if (path === "/api/v1/english/vocab/notes" || path === "/api/v1/english/vocab/cards") return respond([]);
     if (path === "/api/v1/english/schedule" && method === "POST") {
       notes = notes.map((n) => ({ ...n, lessons: n.lessons.map((l) => ({ ...l, sessionAt: AT, scheduled: true, passed: false, bestScore: null })) }));
       return respond(notes);
@@ -179,8 +180,8 @@ describe("EnglishPage", () => {
   it("offers a retry when the notes cannot be loaded", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => respond({}, 500)));
     render(<EnglishPage />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Không tải được các ghi chú");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument());
+    expect(await screen.findByText("Không tải được các ghi chú, hãy thử lại.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Thử lại" }).length).toBeGreaterThan(0));
   });
 
   it("shows when each lesson will be reviewed and offers nothing to fix when all are scheduled", async () => {
