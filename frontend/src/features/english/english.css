@@ -27,3 +27,4 @@
 .vocab-word { font-weight: 600; font-size: 16px; }
 .vocab-example { font-size: 14px; color: var(--ink-muted); font-style: italic; }
 .vocab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.lesson-rewrite { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

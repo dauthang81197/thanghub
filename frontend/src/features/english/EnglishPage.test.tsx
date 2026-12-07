@@ -27,13 +27,17 @@ const lesson = {
   passed: false,
   bestScore: null,
   attempts: 0,
+  regenerating: false,
+  version: 1,
   createdAt: "2026-12-06T10:00:00Z",
 };
 
 const seeded = (): Note => ({ id: "n1", text: "I have went", status: "done", createdAt: "2026-12-06T10:00:00Z", lessons: [{ id: "l1", topic: "have went", status: "ready", sessionAt: AT, scheduled: true, passed: false, bestScore: null }] });
 
 /** A small backend: a new note is first being processed, and is finished the next time it is asked about. */
-function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
+function fakeBackend(opts: { failFirst?: boolean; seed?: Note[]; rewrite?: "ok" | "fail" } = {}) {
+  let current: typeof lesson = { ...lesson };
+  let rewriting = 0;
   let notes: Note[] = [...(opts.seed ?? [])];
   let asked = 0;
   const mock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -80,7 +84,18 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
         results: answers.map((a, i) => ({ questionId: `q${i}`, chosen: a, correctIndex: i % 4, explanation: `Vì ${i + 1}` })),
       });
     }
-    if (path === "/api/v1/english/lessons/l1") return respond(lesson);
+    if (path === "/api/v1/english/lessons/l1/regenerate" && method === "POST") {
+      rewriting = 1;
+      current = { ...current, regenerating: true };
+      return respond(current, 202);
+    }
+    if (path === "/api/v1/english/lessons/l1") {
+      if (rewriting > 0 && ++rewriting > 3) {
+        rewriting = 0;
+        current = opts.rewrite === "ok" ? { ...current, regenerating: false, version: current.version + 1, formula: "S + NEW" } : { ...current, regenerating: false };
+      }
+      return respond(current);
+    }
     return respond({}, 404);
   });
   vi.stubGlobal("fetch", mock);
@@ -226,5 +241,41 @@ describe("EnglishPage", () => {
     render(<EnglishPage />);
     expect(await within(await screen.findByRole("dialog")).findByText("S + have/has + V3")).toBeInTheDocument();
     window.history.pushState({}, "", "/");
+  });
+
+  it("writes a wrong lesson again after asking, then offers fresh questions", async () => {
+    fakeBackend({ seed: [seeded()], rewrite: "ok" });
+    render(<EnglishPage pollMs={100} />);
+    await userEvent.click(await screen.findByRole("button", { name: "have went" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("S + have/has + V3");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Câu hỏi sai? Viết lại bài" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xác nhận viết lại" }));
+    expect(await within(dialog).findByText("Đang viết lại bài…")).toBeInTheDocument();
+    expect(await within(dialog).findByText("S + NEW", {})).toBeInTheDocument();
+    expect(await within(dialog).findByText("Đã viết lại bài và 10 câu hỏi mới.")).toBeInTheDocument();
+  });
+
+  it("says the old lesson was kept when the rewrite failed", async () => {
+    fakeBackend({ seed: [seeded()], rewrite: "fail" });
+    render(<EnglishPage pollMs={20} />);
+    await userEvent.click(await screen.findByRole("button", { name: "have went" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("S + have/has + V3");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Câu hỏi sai? Viết lại bài" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xác nhận viết lại" }));
+    expect(await within(dialog).findByText(/Chưa viết lại được, bài cũ được giữ nguyên/)).toBeInTheDocument();
+    expect(within(dialog).getByText("S + have/has + V3")).toBeInTheDocument();
+  });
+
+  it("asks again before rewriting, and cancelling keeps the lesson", async () => {
+    fakeBackend({ seed: [seeded()] });
+    render(<EnglishPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "have went" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("S + have/has + V3");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Câu hỏi sai? Viết lại bài" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
+    expect(within(dialog).getByRole("button", { name: "Câu hỏi sai? Viết lại bài" })).toBeInTheDocument();
   });
 });

@@ -51,6 +51,13 @@ class EnglishLesson {
     @Column(name = "passed_at")
     private Instant passedAt;
 
+    @Column(nullable = false)
+    private boolean regenerating;
+
+    /** Goes up each time the content is written, so a reader can tell that a rewrite really happened. */
+    @Column(nullable = false)
+    private int version;
+
     @Column(name = "task_done_at")
     private Instant taskDoneAt;
 
@@ -66,15 +73,6 @@ class EnglishLesson {
         this.topic = topic;
         this.status = PENDING;
         this.createdAt = createdAt;
-    }
-
-    void fill(String topic, String explanation, String formula, String tips, String examples) {
-        this.topic = topic;
-        this.explanation = explanation;
-        this.formula = formula;
-        this.tips = tips;
-        this.examples = examples;
-        this.status = READY;
     }
 
     UUID getId() { return id; }
@@ -96,6 +94,10 @@ class EnglishLesson {
     String getExamples() { return examples; }
 
     Instant getPassedAt() { return passedAt; }
+
+    boolean isRegenerating() { return regenerating; }
+
+    int getVersion() { return version; }
 
     Instant getTaskDoneAt() { return taskDoneAt; }
 

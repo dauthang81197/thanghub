@@ -51,10 +51,16 @@ class QuizService {
         return total > 0 && score * 100 >= total * PASS_PERCENT;
     }
 
-    Marked submit(UUID lessonId, List<Integer> answers) {
-        lessons.findById(lessonId)
+    Marked submit(UUID lessonId, List<Integer> answers, Integer version) {
+        EnglishLesson lesson = lessons.findById(lessonId)
                 .filter(l -> EnglishLesson.READY.equals(l.getStatus()))
                 .orElseThrow(() -> ApiProblem.notFound("Không có bài ôn này"));
+        if (lesson.isRegenerating()) {
+            throw ApiProblem.conflict("answers", "Bài đang được sinh lại, hãy đợi một lát rồi làm bài");
+        }
+        if (version != null && version != lesson.getVersion()) {
+            throw ApiProblem.conflict("answers", "Bài đã được viết lại, hãy mở lại bài rồi làm");
+        }
         List<EnglishQuestion> qs = questions.findByLessonIdOrderByPosition(lessonId);
         if (answers == null || answers.size() != qs.size()) {
             throw ApiProblem.badRequest("answers", "Hãy trả lời đủ " + qs.size() + " câu");
@@ -77,7 +83,14 @@ class QuizService {
         Boolean first = tx.execute(s -> {
             attempts.save(new EnglishAttempt(UuidV7.next(), lessonId, finalScore, qs.size(), passed, write(answers),
                     Instant.now(clock)));
-            return passed && lessons.markPassed(lessonId, Instant.now(clock)) == 1;
+            if (!passed) {
+                return false;
+            }
+            int marked = lessons.markPassed(lessonId, Instant.now(clock), lesson.getVersion());
+            if (marked == 0 && lessons.findById(lessonId).map(EnglishLesson::getPassedAt).isEmpty()) {
+                throw ApiProblem.conflict("answers", "Bài vừa được viết lại, hãy mở lại bài rồi làm");
+            }
+            return marked == 1;
         });
         boolean taskDone = false;
         if (Boolean.TRUE.equals(first)) {
@@ -94,6 +107,9 @@ class QuizService {
                     LOG.warn("Review task not finished after a passed quiz: {}", e.getClass().getSimpleName());
                 }
             }
+        }
+        if (!taskDone && passed) {
+            taskDone = lessons.findById(lessonId).map(l -> l.getTaskDoneAt() != null).orElse(false);
         }
         return new Marked(score, qs.size(), passed, taskDone, results);
     }

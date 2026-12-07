@@ -388,6 +388,7 @@ export const DOCUMENTATION: Section[] = [
           "Sau khi nộp thấy điểm, đáp án đúng và giải thích từng câu. Chưa đạt thì bấm \"Làm lại\"; làm bao nhiêu lần cũng được, mỗi lần nộp đều được lưu điểm.",
           "Đạt từ 8/10 lần đầu thì task ôn sang trạng thái xong đứng đầu. Trước đó, đổi task ôn sang xong từ bảng, board, chat hay API đều bị từ chối; các trạng thái khác và task thường đổi bình thường.",
           "Đã đạt thì bạn đổi trạng thái task bằng tay tự do, kể cả mở lại.",
+          "Thấy câu hỏi hoặc đáp án sai? Bấm \"Câu hỏi sai? Viết lại bài\" trong hộp bài ôn, xác nhận, rồi đợi vài chục giây: AI viết lại cả bài và 10 câu mới. AI lỗi thì bài cũ được giữ nguyên. Điểm đã nộp, task và buổi ôn không đổi. Bài đã đạt thì không có nút này.",
         ],
         story: "7.3",
       },
