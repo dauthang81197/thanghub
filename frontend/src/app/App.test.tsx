@@ -52,6 +52,25 @@ describe("App", () => {
     expect(window.location.pathname).toBe("/books");
   });
 
+  it("opens Flashcard from the Học tập group", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    await screen.findByText("Xin chào, Owner");
+    const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(within(nav).getByRole("link", { name: "Flashcard" })).toHaveAttribute("href", "/flashcards");
+    await userEvent.click(within(nav).getByRole("link", { name: "Flashcard" }));
+    expect(await screen.findByRole("heading", { name: "Flashcard" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Flashcard" })).toHaveAttribute("aria-current", "page");
+    expect(window.location.pathname).toBe("/flashcards");
+    const tabs = screen.getByRole("group", { name: "Học tập" });
+    await userEvent.click(within(tabs).getByRole("button", { name: "Học tiếng Anh" }));
+    expect(await screen.findByRole("heading", { name: "Học tiếng Anh" })).toBeInTheDocument();
+  });
+
   it("offers Google sign-in when there is no session", async () => {
     mockFetch(() => json({}, 401));
     render(<App />);

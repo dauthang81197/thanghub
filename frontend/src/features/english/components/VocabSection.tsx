@@ -14,19 +14,7 @@ import {
   submitVocab,
   updateCard,
 } from "../api";
-
-/** Reads a word aloud with the voice of the browser; nothing is sent anywhere. Null when the browser has none. */
-function speak(word: string) {
-  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-  if (!synth) return;
-  synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(word);
-  utterance.lang = "en-US";
-  utterance.rate = 0.9;
-  synth.speak(utterance);
-}
-
-const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+import { canSpeak, speak } from "../speech";
 
 const NOTE_TEXT: Partial<Record<VocabNote["status"], string>> = {
   processing: "Đang tạo thẻ…",

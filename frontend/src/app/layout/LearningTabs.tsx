@@ -1,9 +1,9 @@
 import { NavTabs } from "../../shared/ui";
 import type { Section } from "../routing";
 
-type Learning = "books" | "english";
+type Learning = "books" | "english" | "flashcards";
 
-/** The two pages of the Học tập group, side by side; on a phone this is how one reaches the other. */
+/** The pages of the Học tập group, side by side; on a phone this is how one reaches the other. */
 export function LearningTabs({ section, onNavigate }: { section: Learning; onNavigate: (section: Section) => void }) {
   return (
     <NavTabs
@@ -13,6 +13,7 @@ export function LearningTabs({ section, onNavigate }: { section: Learning; onNav
       options={[
         { value: "books", label: "Sách" },
         { value: "english", label: "Học tiếng Anh" },
+        { value: "flashcards", label: "Flashcard" },
       ]}
     />
   );
