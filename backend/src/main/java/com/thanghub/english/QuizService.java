@@ -52,9 +52,12 @@ class QuizService {
     }
 
     Marked submit(UUID lessonId, List<Integer> answers) {
-        lessons.findById(lessonId)
+        EnglishLesson lesson = lessons.findById(lessonId)
                 .filter(l -> EnglishLesson.READY.equals(l.getStatus()))
                 .orElseThrow(() -> ApiProblem.notFound("Không có bài ôn này"));
+        if (lesson.isRegenerating()) {
+            throw ApiProblem.conflict("answers", "Bài đang được sinh lại, hãy đợi một lát rồi làm bài");
+        }
         List<EnglishQuestion> qs = questions.findByLessonIdOrderByPosition(lessonId);
         if (answers == null || answers.size() != qs.size()) {
             throw ApiProblem.badRequest("answers", "Hãy trả lời đủ " + qs.size() + " câu");

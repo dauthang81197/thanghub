@@ -35,6 +35,23 @@ interface EnglishLessonRepository extends JpaRepository<EnglishLesson, UUID> {
     @Query("select l from EnglishLesson l where l.passedAt is not null and l.taskId is not null and l.taskDoneAt is null")
     List<EnglishLesson> findPassedWithOpenTask();
 
+    /** Claims the rewrite: 1 when this call started it, 0 when one is already running. */
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.regenerating = true where l.id = :id and l.regenerating = false")
+    int startRegenerating(UUID id);
+
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.regenerating = false where l.id = :id")
+    int stopRegenerating(UUID id);
+
+    /** After a restart nothing is rewriting a lesson. */
+    @Transactional
+    @Modifying
+    @Query("update EnglishLesson l set l.regenerating = false where l.regenerating = true")
+    int clearRegenerating();
+
     boolean existsByTaskIdAndPassedAtIsNull(UUID taskId);
 
     List<EnglishLesson> findByNoteIdOrderByPosition(UUID noteId);

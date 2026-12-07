@@ -171,7 +171,7 @@ export function EnglishPage({ dataVersion = 0, pollMs = 3000 }: { dataVersion?: 
 
       <VocabSection pollMs={pollMs} />
 
-      {opened && <LessonDialog id={opened} onClose={() => setOpened(undefined)} onMarked={() => void reload()} />}
+      {opened && <LessonDialog id={opened} onClose={() => setOpened(undefined)} onMarked={() => void reload()} pollMs={pollMs} />}
     </section>
   );
 }

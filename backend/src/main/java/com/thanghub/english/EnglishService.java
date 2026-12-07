@@ -57,6 +57,7 @@ class EnglishService {
 
     @EventListener(ApplicationReadyEvent.class)
     void failUnfinished() {
+        lessons.clearRegenerating();
         int n = notes.failProcessing();
         if (n > 0) {
             LOG.info("{} English notes were left unfinished by a restart", n);
@@ -117,6 +118,32 @@ class EnglishService {
         return new LessonWithQuestions(lesson, questions.findByLessonIdOrderByPosition(id), tries.size(), best);
     }
 
+    /**
+     * Writes a ready lesson again, for one whose questions or answers are wrong. The old content stays until the
+     * new one is whole, so a model that fails changes nothing. A passed lesson needs no rewrite.
+     */
+    EnglishLesson regenerate(UUID id) {
+        EnglishLesson lesson = lessons.findById(id).orElseThrow(() -> ApiProblem.notFound("Không có bài ôn này"));
+        if (!EnglishLesson.READY.equals(lesson.getStatus())) {
+            throw ApiProblem.conflict("id", "Bài chưa có nội dung, hãy thử lại ghi chú");
+        }
+        if (lesson.getPassedAt() != null) {
+            throw ApiProblem.conflict("id", "Bài đã đạt, không cần sinh lại");
+        }
+        if (lessons.startRegenerating(id) == 0) {
+            throw ApiProblem.conflict("id", "Bài đang được sinh lại");
+        }
+        String body = notes.findById(lesson.getNoteId()).map(EnglishNote::getBody).orElse("");
+        runner.run(() -> {
+            try {
+                write(lesson, body);
+            } finally {
+                lessons.stopRegenerating(id);
+            }
+        });
+        return lessons.findById(id).orElse(lesson);
+    }
+
     /** The work behind a note; whatever goes wrong leaves the note failed and the lessons already written kept. */
     void process(UUID noteId) {
         EnglishNote note = notes.findById(noteId).orElse(null);
@@ -159,9 +186,11 @@ class EnglishService {
             LessonGenerator.Content content = generator.lesson(lesson.getTopic(), body);
             String examples = toJson(content.examples());
             tx.executeWithoutResult(s -> {
-                lesson.fill(content.topic().length() > 300 ? content.topic().substring(0, 300) : content.topic(),
+                // read again: the lesson may have been scheduled or passed while the model was writing
+                EnglishLesson current = lessons.findById(lesson.getId()).orElseThrow();
+                current.fill(content.topic().length() > 300 ? content.topic().substring(0, 300) : content.topic(),
                         content.explanation(), content.formula(), content.tips(), examples);
-                lessons.save(lesson);
+                lessons.save(current);
                 questions.deleteAll(questions.findByLessonIdOrderByPosition(lesson.getId()));
                 int position = 0;
                 for (LessonGenerator.Question q : content.questions()) {

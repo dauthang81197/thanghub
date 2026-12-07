@@ -1,19 +1,68 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "../../../shared/api";
+import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { useResource } from "../../../shared/hooks/useResource";
-import { Button, Dialog, ErrorBanner, FormError, Skeleton } from "../../../shared/ui";
-import { type Marked, getLesson, submitAttempt } from "../api";
+import { Button, ConfirmActions, Dialog, ErrorBanner, FormError, Skeleton } from "../../../shared/ui";
+import { type Marked, getLesson, regenerateLesson, submitAttempt } from "../api";
 
 const LETTERS = ["A", "B", "C", "D"];
 
 /** One lesson as written, then its ten questions; the right answers appear only after the answers are handed in. */
-export function LessonDialog({ id, onClose, onMarked }: { id: string; onClose: () => void; onMarked?: () => void }) {
+export function LessonDialog({
+  id,
+  onClose,
+  onMarked,
+  pollMs = 3000,
+}: {
+  id: string;
+  onClose: () => void;
+  onMarked?: () => void;
+  pollMs?: number;
+}) {
   const load = useCallback(() => getLesson(id), [id]);
   const { data: lesson, loadError, reload } = useResource(load);
   const [chosen, setChosen] = useState<Record<string, number>>({});
   const [marked, setMarked] = useState<Marked>();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
+
+  const confirm = useConfirm();
+  const [rewriting, setRewriting] = useState(false);
+  const [notice, setNotice] = useState<string>();
+  const versionBefore = useRef<number | undefined>(undefined);
+  const { regenerating } = lesson ?? {};
+
+  // while the server writes the lesson again, ask now and then until it is done
+  useEffect(() => {
+    if (!rewriting) return;
+    const timer = setInterval(() => void reload(), pollMs);
+    return () => clearInterval(timer);
+  }, [rewriting, pollMs, reload]);
+
+  useEffect(() => {
+    if (!rewriting || !lesson || regenerating) return;
+    setRewriting(false);
+    if (lesson.version !== versionBefore.current) {
+      setChosen({});
+      setMarked(undefined);
+      setNotice("Đã viết lại bài và 10 câu hỏi mới.");
+    } else {
+      setNotice("Chưa viết lại được, bài cũ được giữ nguyên. Hãy thử lại sau.");
+    }
+  }, [rewriting, lesson, regenerating]);
+
+  async function rewrite() {
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      versionBefore.current = lesson?.version;
+      await regenerateLesson(id);
+      setRewriting(true);
+      void reload();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
 
   const questions = lesson?.questions ?? [];
   const complete = questions.length > 0 && questions.every((q) => chosen[q.id] !== undefined);
@@ -95,6 +144,26 @@ export function LessonDialog({ id, onClose, onMarked }: { id: string; onClose: (
             })}
           </ol>
           <FormError message={error} />
+          {notice && <p role="status" className="lesson-passed">{notice}</p>}
+          {rewriting || lesson.regenerating ? (
+            <p role="status" className="lesson-passed">Đang viết lại bài…</p>
+          ) : (
+            !lesson.passed && (
+              <div className="lesson-rewrite">
+                <ConfirmActions
+                  confirm={confirm}
+                  question="Viết lại cả bài và 10 câu hỏi? Điểm đã nộp vẫn được giữ."
+                  confirmLabel="Xác nhận viết lại"
+                  cancelLabel="Hủy"
+                  deleteLabel="Câu hỏi sai? Viết lại bài"
+                  onConfirm={() => {
+                    confirm.cancel();
+                    void rewrite();
+                  }}
+                />
+              </div>
+            )
+          )}
           {marked ? (
             <div className="lesson-result" role="status">
               <p>
@@ -108,7 +177,7 @@ export function LessonDialog({ id, onClose, onMarked }: { id: string; onClose: (
               {!marked.passed && <Button onClick={again}>Làm lại</Button>}
             </div>
           ) : (
-            <Button variant="primary" disabled={!complete || sending} onClick={() => void send()}>
+            <Button variant="primary" disabled={!complete || sending || rewriting || lesson.regenerating} onClick={() => void send()}>
               {sending ? "Đang chấm…" : "Nộp bài"}
             </Button>
           )}

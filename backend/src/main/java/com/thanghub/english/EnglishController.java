@@ -36,7 +36,7 @@ class EnglishController {
 
     record LessonView(UUID id, UUID noteId, String topic, String status, String explanation, String formula,
             String tips, List<LessonGenerator.Example> examples, List<QuestionView> questions, boolean passed,
-            Integer bestScore, int attempts, Instant createdAt) {}
+            Integer bestScore, int attempts, boolean regenerating, int version, Instant createdAt) {}
 
     private final EnglishService service;
     private final QuizService quiz;
@@ -77,13 +77,25 @@ class EnglishController {
 
     @GetMapping("/lessons/{id}")
     LessonView lesson(@PathVariable UUID id) {
-        EnglishService.LessonWithQuestions found = service.lesson(id);
+        return lessonView(service.lesson(id));
+    }
+
+    /** Asks for a ready lesson that is not passed to be written again; it runs in the background. */
+    @PostMapping("/lessons/{id}/regenerate")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    LessonView regenerate(@PathVariable UUID id) {
+        service.regenerate(id);
+        return lessonView(service.lesson(id));
+    }
+
+    private LessonView lessonView(EnglishService.LessonWithQuestions found) {
         EnglishLesson l = found.lesson();
         return new LessonView(l.getId(), l.getNoteId(), l.getTopic(), l.getStatus(), l.getExplanation(),
                 l.getFormula(), l.getTips(), read(l.getExamples(), new TypeReference<>() {}),
                 found.questions().stream().map(q -> new QuestionView(q.getId(), q.getPrompt(),
                         read(q.getOptions(), new TypeReference<List<String>>() {}))).toList(),
-                l.getPassedAt() != null, found.best(), found.attempts(), l.getCreatedAt());
+                l.getPassedAt() != null, found.best(), found.attempts(), l.isRegenerating(), l.getVersion(),
+                l.getCreatedAt());
     }
 
     /** Marks the answers; the right answers are only given back here, after they are handed in. */

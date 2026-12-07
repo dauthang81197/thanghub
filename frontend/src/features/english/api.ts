@@ -37,6 +37,8 @@ export type Lesson = {
   passed: boolean;
   bestScore: number | null;
   attempts: number;
+  regenerating: boolean;
+  version: number;
   createdAt: string;
 };
 
@@ -64,3 +66,4 @@ export const retryVocab = (id: string) => requestJson<VocabNote>(`${vocab}/notes
 export const listCards = (q: string) => requestJson<Card[]>(`${vocab}/cards?q=${encodeURIComponent(q)}`);
 export const updateCard = (id: string, draft: CardDraft) => requestJson<Card>(`${vocab}/cards/${id}`, jsonInit("PATCH", draft));
 export const deleteCard = (id: string) => requestVoid(`${vocab}/cards/${id}`, { method: "DELETE" });
+export const regenerateLesson = (id: string) => requestJson<Lesson>(`${url}/lessons/${id}/regenerate`, { method: "POST" });

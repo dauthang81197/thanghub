@@ -110,12 +110,16 @@ class EnglishQuizIntegrationTest {
     }
 
     private static String lessonJson() throws Exception {
+        return lessonJson("S + V");
+    }
+
+    private static String lessonJson(String formula) throws Exception {
         List<Map<String, Object>> qs = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
             qs.add(Map.of("prompt", "Câu " + i, "options", List.of("a", "b", "c", "d"),
                     "correctIndex", i % 4, "explanation", "Vì " + i));
         }
-        return JSON.writeValueAsString(Map.of("topic", "have went", "explanation", "Giải thích", "formula", "S + V",
+        return JSON.writeValueAsString(Map.of("topic", "have went", "explanation", "Giải thích", "formula", formula,
                 "tips", "Lưu ý", "examples", List.of(Map.of("wrong", "x", "right", "y")), "questions", qs));
     }
 
@@ -290,10 +294,66 @@ class EnglishQuizIntegrationTest {
         assertThat(count("select count(*) from task_option where id = '" + IN_PROGRESS + "' and done")).isZero();
     }
 
+    private ResultActions regenerate(String id) throws Exception {
+        return mvc.perform(post("/api/v1/english/lessons/" + id + "/regenerate").header(HttpHeaders.AUTHORIZATION, bearer));
+    }
+
+    private ResultActions lesson() throws Exception {
+        return mvc.perform(get("/api/v1/english/lessons/" + lessonId).header(HttpHeaders.AUTHORIZATION, bearer));
+    }
+
+    @Test
+    void aLessonWithAWrongKeyCanBeWrittenAgainKeepingItsTaskScoresAndSchedule() throws Exception {
+        attempt(answers(3)).andExpect(jsonPath("$.passed").value(false));
+        String taskBefore = jdbc.queryForObject("select task_id::text from eng_lesson", String.class);
+        String sessionBefore = jdbc.queryForObject("select session_id::text from eng_lesson", String.class);
+        lesson().andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.formula").value("S + V"));
+
+        when(ai.generate(anyString(), anyString())).thenReturn(lessonJson("S + have + V3"));
+        regenerate(lessonId).andExpect(status().isAccepted());
+
+        lesson().andExpect(jsonPath("$.version").value(2)).andExpect(jsonPath("$.formula").value("S + have + V3"))
+                .andExpect(jsonPath("$.regenerating").value(false)).andExpect(jsonPath("$.questions.length()").value(10))
+                .andExpect(jsonPath("$.attempts").value(1));
+        assertThat(jdbc.queryForObject("select task_id::text from eng_lesson", String.class)).isEqualTo(taskBefore);
+        assertThat(jdbc.queryForObject("select session_id::text from eng_lesson", String.class)).isEqualTo(sessionBefore);
+        assertThat(count("select count(*) from eng_question")).isEqualTo(10);
+        attempt(answers(10)).andExpect(jsonPath("$.passed").value(true));
+        assertThat(statusOf(taskId)).isEqualTo(DONE);
+    }
+
+    @Test
+    void whenTheModelFailsTheOldLessonStaysAndTheLockStays() throws Exception {
+        when(ai.generate(anyString(), anyString())).thenThrow(new TextGenerator.Unavailable());
+
+        regenerate(lessonId).andExpect(status().isAccepted());
+
+        lesson().andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.formula").value("S + V"))
+                .andExpect(jsonPath("$.regenerating").value(false)).andExpect(jsonPath("$.questions.length()").value(10));
+        regenerate(lessonId).andExpect(status().isAccepted());
+        lesson().andExpect(jsonPath("$.regenerating").value(false));
+    }
+
+    @Test
+    void aPassedAPendingOrAnAlreadyRewritingLessonIsNotRewritten() throws Exception {
+        jdbc.update("update eng_lesson set regenerating = true");
+        regenerate(lessonId).andExpect(status().isConflict());
+        attempt(answers(10)).andExpect(status().isConflict());
+        jdbc.update("update eng_lesson set regenerating = false");
+
+        attempt(answers(10)).andExpect(jsonPath("$.passed").value(true));
+        regenerate(lessonId).andExpect(status().isConflict());
+
+        jdbc.update("update eng_lesson set passed_at = null, status = 'pending'");
+        regenerate(lessonId).andExpect(status().isConflict());
+        regenerate(UUID.randomUUID().toString()).andExpect(status().isNotFound());
+    }
+
     @Test
     void theQuizEndpointNeedsALogin() throws Exception {
         mvc.perform(post("/api/v1/english/lessons/" + lessonId + "/attempts")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"answers\":[]}"))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/english/lessons/" + lessonId + "/regenerate")).andExpect(status().isUnauthorized());
     }
 }
