@@ -20,6 +20,8 @@ export type Marked = {
   score: number;
   total: number;
   passed: boolean;
+  /** The review task was moved to a finished status. */
+  taskDone: boolean;
   results: { questionId: string; chosen: number; correctIndex: number; explanation: string }[];
 };
 export type Lesson = {

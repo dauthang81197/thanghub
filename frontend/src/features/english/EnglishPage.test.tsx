@@ -76,6 +76,7 @@ function fakeBackend(opts: { failFirst?: boolean; seed?: Note[] } = {}) {
         score,
         total: 10,
         passed: score >= 8,
+        taskDone: score >= 8 && !(globalThis as { noDoneStatus?: boolean }).noDoneStatus,
         results: answers.map((a, i) => ({ questionId: `q${i}`, chosen: a, correctIndex: i % 4, explanation: `Vì ${i + 1}` })),
       });
     }
@@ -130,6 +131,25 @@ describe("EnglishPage", () => {
     expect(within(dialog).getByText("Sai, đáp án đúng: D. Vì 8")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Làm lại" }));
     expect(within(dialog).getByRole("button", { name: "Nộp bài" })).toBeDisabled();
+  });
+
+  it("does not claim the task is done when it could not be finished", async () => {
+    (globalThis as { noDoneStatus?: boolean }).noDoneStatus = true;
+    try {
+      fakeBackend({ seed: [seeded()] });
+      render(<EnglishPage />);
+      await userEvent.click(await screen.findByRole("button", { name: "have went" }));
+      const dialog = await screen.findByRole("dialog");
+      await within(dialog).findByText("S + have/has + V3");
+      for (let i = 0; i < 10; i++) {
+        await userEvent.click(within(dialog).getAllByRole("radio", { name: new RegExp(`^${"ABCD"[i % 4]}\\. `) })[i]);
+      }
+      await userEvent.click(within(dialog).getByRole("button", { name: "Nộp bài" }));
+      expect(await within(dialog).findByText(/Task ôn chưa tự xong được/)).toBeInTheDocument();
+      expect(within(dialog).queryByText(/task ôn đã xong/)).not.toBeInTheDocument();
+    } finally {
+      delete (globalThis as { noDoneStatus?: boolean }).noDoneStatus;
+    }
   });
 
   it("says the task is done when the quiz is passed", async () => {

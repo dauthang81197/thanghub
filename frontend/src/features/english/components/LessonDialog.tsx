@@ -99,7 +99,11 @@ export function LessonDialog({ id, onClose, onMarked }: { id: string; onClose: (
             <div className="lesson-result" role="status">
               <p>
                 Điểm: {marked.score}/{marked.total}.{" "}
-                {marked.passed ? "Đạt, task ôn đã xong." : "Chưa đạt, cần từ 8/10. Xem đáp án rồi làm lại."}
+                {marked.passed
+                  ? marked.taskDone
+                    ? "Đạt, task ôn đã xong."
+                    : "Đạt. Task ôn chưa tự xong được; bạn có thể đổi trạng thái task bằng tay."
+                  : "Chưa đạt, cần từ 8/10. Xem đáp án rồi làm lại."}
               </p>
               {!marked.passed && <Button onClick={again}>Làm lại</Button>}
             </div>

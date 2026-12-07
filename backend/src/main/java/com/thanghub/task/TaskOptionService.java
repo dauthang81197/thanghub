@@ -2,6 +2,7 @@ package com.thanghub.task;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.study.StudyLocks;
 import com.thanghub.core.web.ApiProblem;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,14 +27,19 @@ class TaskOptionService {
             STATUS, "status_id", "priority", "priority_id", "effort", "effort_id", "type", "type_id", TAGS, "option_id");
     private static final List<String> COLORS = List.of("purple", "blue", "green", "amber", "pink", "gray");
 
+    private static final String LOCKED_MOVE =
+            "Có task ôn tiếng Anh chưa đạt trắc nghiệm 8/10 trong trạng thái này, nên chưa thể coi trạng thái này là xong";
+
     record Added(TaskOption option, boolean created) {}
 
     private final TaskOptionRepository options;
     private final JdbcTemplate jdbc;
     private final TaskColumnService columns;
+    private final StudyLocks locks;
 
-    TaskOptionService(TaskOptionRepository options, JdbcTemplate jdbc, TaskColumnService columns) {
+    TaskOptionService(TaskOptionRepository options, JdbcTemplate jdbc, TaskColumnService columns, StudyLocks locks) {
         this.columns = columns;
+        this.locks = locks;
         this.options = options;
         this.jdbc = jdbc;
     }
@@ -108,7 +114,11 @@ class TaskOptionService {
             if (!option.getProperty().equals(STATUS) || !patch.get("done").isBoolean()) {
                 throw ApiProblem.badRequest("done", "Chỉ trạng thái mới đánh dấu xong được");
             }
-            option.markDone(patch.get("done").asBoolean());
+            boolean done = patch.get("done").asBoolean();
+            if (done && !option.isDone() && anyLocked(id)) {
+                throw ApiProblem.conflict("done", LOCKED_MOVE);
+            }
+            option.markDone(done);
         }
         if (patch.has("move")) {
             move(column, option, patch.get("move").asText(""));
@@ -154,9 +164,18 @@ class TaskOptionService {
                     .filter(o -> !o.equals(id) && o.toString().equals(replacement))
                     .findFirst()
                     .orElseThrow(() -> ApiProblem.badRequest("replacement", "Giá trị thay thế không còn hoặc không thuộc cột này"));
+            if (property.equals(STATUS) && find(column, other).isDone() && !find(column, id).isDone() && anyLocked(id)) {
+                throw ApiProblem.conflict("replacement", LOCKED_MOVE);
+            }
             replace(property, id, other);
         }
         options.delete(option);
+    }
+
+    /** A status change that is not a task edit must not finish a review task whose quiz is not passed. */
+    private boolean anyLocked(UUID statusId) {
+        return jdbc.queryForList("select id from task_item where status_id = ?", UUID.class, statusId).stream()
+                .anyMatch(locks::locksDone);
     }
 
     private long count(String property, UUID id) {

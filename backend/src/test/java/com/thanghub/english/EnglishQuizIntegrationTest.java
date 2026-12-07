@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -65,6 +66,7 @@ class EnglishQuizIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired OidcLoginSuccessHandler handler;
     @Autowired JdbcTemplate jdbc;
+    @Autowired EnglishLessonRepository lessons;
     @MockitoBean TextGenerator ai;
 
     String bearer;
@@ -163,6 +165,7 @@ class EnglishQuizIntegrationTest {
         attempt(answers(8)).andExpect(jsonPath("$.passed").value(true));
 
         assertThat(statusOf(taskId)).isEqualTo(DONE);
+        assertThat(count("select count(*) from eng_lesson where task_done_at is not null")).isEqualTo(1);
         assertThat(count("select count(*) from eng_attempt")).isEqualTo(2);
         mvc.perform(get("/api/v1/english/lessons/" + lessonId).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(jsonPath("$.passed").value(true)).andExpect(jsonPath("$.bestScore").value(8))
@@ -229,6 +232,62 @@ class EnglishQuizIntegrationTest {
 
         String made = jdbc.queryForObject("select id::text from task_item where title like 'Ôn tiếng Anh%'", String.class);
         assertThat(statusOf(made)).isEqualTo(DONE);
+    }
+
+    @Test
+    void aStaleCopyOfTheLessonCannotUndoAPassOrALink() throws Exception {
+        UUID id = UUID.fromString(lessonId);
+        EnglishLesson stale = lessons.findById(id).orElseThrow();
+        attempt(answers(10)).andExpect(jsonPath("$.passed").value(true));
+
+        lessons.assignSession(stale.getId(), stale.getSessionId());
+        lessons.assignTask(stale.getId(), stale.getTaskId());
+
+        assertThat(count("select count(*) from eng_lesson where passed_at is not null")).isEqualTo(1);
+    }
+
+    @Test
+    void whenNoStatusIsFinishedThePassStandsAndALaterScheduleFinishesTheTask() throws Exception {
+        jdbc.update("update task_option set done = false where id = ?::uuid", DONE);
+        try {
+            attempt(answers(10)).andExpect(jsonPath("$.passed").value(true)).andExpect(jsonPath("$.taskDone").value(false));
+            assertThat(statusOf(taskId)).isEqualTo(NOT_STARTED);
+        } finally {
+            jdbc.update("update task_option set done = true where id = ?::uuid", DONE);
+        }
+
+        mvc.perform(post("/api/v1/english/schedule").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isOk());
+
+        assertThat(statusOf(taskId)).isEqualTo(DONE);
+        assertThat(count("select count(*) from eng_lesson where task_done_at is not null")).isEqualTo(1);
+    }
+
+    @Test
+    void deletingAStatusIntoADoneOneCannotFinishAReviewTaskByTheBackDoor() throws Exception {
+        String temp = UUID.randomUUID().toString();
+        jdbc.update("insert into task_option (id, property, name, color, position, done) values (?::uuid, 'status', 'Tạm', 'gray', 99, false)", temp);
+        jdbc.update("update task_item set status_id = ?::uuid where id = ?::uuid", temp, taskId);
+        try {
+            mvc.perform(delete("/api/v1/task/options/" + temp).param("replacement", DONE)
+                    .header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isConflict());
+            assertThat(statusOf(taskId)).isEqualTo(temp);
+
+            mvc.perform(delete("/api/v1/task/options/" + temp).param("replacement", IN_PROGRESS)
+                    .header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isNoContent());
+            assertThat(statusOf(taskId)).isEqualTo(IN_PROGRESS);
+        } finally {
+            jdbc.update("delete from task_option where id = ?::uuid", temp);
+        }
+    }
+
+    @Test
+    void markingAStatusAsFinishedIsRefusedWhileAReviewTaskSitsInIt() throws Exception {
+        setStatus(taskId, IN_PROGRESS).andExpect(status().isOk());
+
+        mvc.perform(patch("/api/v1/task/options/" + IN_PROGRESS).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"done\":true}")).andExpect(status().isConflict());
+
+        assertThat(count("select count(*) from task_option where id = '" + IN_PROGRESS + "' and done")).isZero();
     }
 
     @Test

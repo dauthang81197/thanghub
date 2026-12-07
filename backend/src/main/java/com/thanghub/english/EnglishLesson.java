@@ -51,6 +51,9 @@ class EnglishLesson {
     @Column(name = "passed_at")
     private Instant passedAt;
 
+    @Column(name = "task_done_at")
+    private Instant taskDoneAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -94,15 +97,11 @@ class EnglishLesson {
 
     Instant getPassedAt() { return passedAt; }
 
-    void setPassedAt(Instant passedAt) { this.passedAt = passedAt; }
+    Instant getTaskDoneAt() { return taskDoneAt; }
 
     UUID getSessionId() { return sessionId; }
 
     UUID getTaskId() { return taskId; }
-
-    void setSessionId(UUID sessionId) { this.sessionId = sessionId; }
-
-    void setTaskId(UUID taskId) { this.taskId = taskId; }
 
     Instant getCreatedAt() { return createdAt; }
 }

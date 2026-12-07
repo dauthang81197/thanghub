@@ -51,6 +51,7 @@ class EnglishScheduler {
         step("assign", this::assign);
         step("tasks", this::makeTasks);
         step("events", this::makeEvents);
+        step("finish", this::finishPassed);
     }
 
     private static void step(String name, Runnable work) {
@@ -89,12 +90,11 @@ class EnglishScheduler {
             for (SessionPlanner.Slot slot : SessionPlanner.plan(start, counts, waiting.size())) {
                 EnglishSession session = byDay.get(slot.day());
                 if (session == null) {
-                    session = sessions.save(new EnglishSession(UuidV7.next(), slot.day(), startOf(slot.day()), now));
+                    session = sessions.saveAndFlush(new EnglishSession(UuidV7.next(), slot.day(), startOf(slot.day()), now));
                 }
                 for (int i = 0; i < slot.add(); i++) {
                     EnglishLesson l = waiting.get(next++);
-                    l.setSessionId(session.getId());
-                    lessons.save(l);
+                    lessons.assignSession(l.getId(), session.getId());
                 }
             }
         });
@@ -113,13 +113,22 @@ class EnglishScheduler {
                 String title = "Ôn tiếng Anh: " + l.getTopic();
                 UUID task = tasks.create(title.length() > MAX_TITLE ? title.substring(0, MAX_TITLE) : title,
                         "Bài ôn: /english?lesson=" + l.getId(), byId.get(l.getSessionId()).getDay());
-                l.setTaskId(task);
-                lessons.save(l);
-                if (l.getPassedAt() != null) {
-                    tasks.complete(task);
-                }
+                lessons.assignTask(l.getId(), task);
             } catch (RuntimeException e) {
                 LOG.warn("English review task not created: {}", e.getClass().getSimpleName());
+            }
+        }
+    }
+
+    /** A passed lesson whose task could not be finished at the time (no task yet, no finished status) is finished now. */
+    private void finishPassed() {
+        for (EnglishLesson l : lessons.findPassedWithOpenTask()) {
+            try {
+                if (tasks.complete(l.getTaskId())) {
+                    lessons.markTaskDone(l.getId(), Instant.now(clock));
+                }
+            } catch (RuntimeException e) {
+                LOG.warn("English review task not finished: {}", e.getClass().getSimpleName());
             }
         }
     }

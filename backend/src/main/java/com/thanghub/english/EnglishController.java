@@ -32,7 +32,7 @@ class EnglishController {
 
     record ResultView(UUID questionId, int chosen, int correctIndex, String explanation) {}
 
-    record AttemptView(int score, int total, boolean passed, List<ResultView> results) {}
+    record AttemptView(int score, int total, boolean passed, boolean taskDone, List<ResultView> results) {}
 
     record LessonView(UUID id, UUID noteId, String topic, String status, String explanation, String formula,
             String tips, List<LessonGenerator.Example> examples, List<QuestionView> questions, boolean passed,
@@ -90,7 +90,7 @@ class EnglishController {
     @PostMapping("/lessons/{id}/attempts")
     AttemptView attempt(@PathVariable UUID id, @RequestBody AttemptBody body) {
         QuizService.Marked m = quiz.submit(id, body.answers());
-        return new AttemptView(m.score(), m.total(), m.passed(), m.results().stream()
+        return new AttemptView(m.score(), m.total(), m.passed(), m.taskDone(), m.results().stream()
                 .map(r -> new ResultView(r.questionId(), r.chosen(), r.correctIndex(), r.explanation())).toList());
     }
 

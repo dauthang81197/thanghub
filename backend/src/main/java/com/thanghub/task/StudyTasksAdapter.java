@@ -34,7 +34,7 @@ class StudyTasksAdapter implements StudyTasks {
     }
 
     @Override
-    public void complete(UUID taskId) {
-        tasks.complete(taskId);
+    public boolean complete(UUID taskId) {
+        return tasks.complete(taskId);
     }
 }
