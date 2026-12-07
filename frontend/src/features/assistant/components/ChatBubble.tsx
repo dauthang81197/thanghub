@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePrivacy } from "../../../shared/privacy";
 import { Button, ChatIcon } from "../../../shared/ui";
 import { ChatPanel, type ChatPanelProps } from "./ChatPanel";
@@ -13,6 +13,18 @@ export function ChatBubble(props: Omit<ChatPanelProps, "open" | "onClose">) {
     if (covered) setOpen(false);
   }, [covered]);
   const shown = open && !covered;
+  async function show() {
+    if (!(await reveal())) return;
+    setUsed(true);
+    setOpen(true);
+  }
+  // A question put by the page opens the chat once, behind the same code as the button.
+  const asked = useRef(props.ask?.id);
+  useEffect(() => {
+    if (!props.ask || props.ask.id === asked.current) return;
+    asked.current = props.ask.id;
+    void show();
+  }, [props.ask]);
   return (
     <>
       {!shown && (
@@ -21,11 +33,7 @@ export function ChatBubble(props: Omit<ChatPanelProps, "open" | "onClose">) {
           autoFocus={used} // closing the chat hands the focus back here
           className="chat-fab"
           aria-label="Mở trợ lý"
-          onClick={async () => {
-            if (!(await reveal())) return;
-            setUsed(true);
-            setOpen(true);
-          }}
+          onClick={() => void show()}
         >
           <ChatIcon />
         </Button>

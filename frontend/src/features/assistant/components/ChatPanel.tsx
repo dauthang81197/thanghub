@@ -11,10 +11,12 @@ export type ChatPanelProps = {
   onClose: () => void;
   /** Data may have changed: the page behind should reload. */
   onChanged: () => void;
+  /** A question to put in the box, to be changed or sent. */
+  ask?: { id: number; text: string };
 };
 
 /** The conversation. It stays mounted while closed so a half-typed message or one on its way is not lost. */
-export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
+export function ChatPanel({ open, onClose, onChanged, ask }: ChatPanelProps) {
   const chat = useChat(open);
   // Covered, the conversation is taken off the page; what is half typed stays.
   const { covered } = usePrivacy();
@@ -100,6 +102,7 @@ export function ChatPanel({ open, onClose, onChanged }: ChatPanelProps) {
       </div>
 
       <Composer
+        draft={ask}
         onPending={setPending}
         onSent={chat.add}
         // The answer may have been lost after the server stored it.

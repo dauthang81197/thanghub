@@ -15,19 +15,14 @@
 .cats li { padding: 8px 0; }
 .cats .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .cats .row .money { font-weight: 600; }
-.cats .badge { margin-left: 8px; }
 .pct { color: var(--ink-muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
 
-/* Budgets and alerts */
-.budgets .row, .income-goal .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.budgets .cats .hint { margin: 4px 0 12px; }
+/* Alerts */
 .alerts { display: grid; gap: 8px; margin: 0 0 16px; }
 .alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 14px; font-size: 14px; box-shadow: none; }
 .alert.near, .alert.dayusual { border-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
 .alert.over, .alert.unusual, .alert.daymax, .alert.pace { border-color: var(--expense); background: var(--expense-tint); color: var(--expense); }
 .alert.remind { background: var(--primary-tint); }
-.forecast { margin: 8px 0 12px; font-size: 14px; }
-.forecast .over { color: var(--expense); font-weight: 500; }
 
 /* Entries */
 .entry { display: grid; grid-template-columns: 88px 52px 1fr auto auto; gap: 12px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 14px; }
@@ -57,16 +52,14 @@
 .catrow .inline { display: flex; gap: 8px; align-items: center; width: 100%; }
 .catrow .inline .field { flex: 1; margin: 0; }
 
-/* Goals */
-.goals > * + *, .goals > .goal-list { margin-top: 16px; }
+/* Today: how to spend, how far the saving has got, what to ask */
 .head-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.goal .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.goal h3 .badge { margin-left: 8px; }
-.deposits { list-style: none; margin: 12px 0 0; padding: 0; }
-.deposits li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
-.deposits .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
-.goal-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.insights > * { min-width: 0; }
+.insights .cats .hint { margin: 2px 0 4px; }
+.insights, .ask { margin-bottom: 16px; }
+.ask-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-list button { height: auto; min-height: 36px; text-align: left; white-space: normal; }
+.expense-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 
 @media (max-width: 719px) {
   .stats { grid-template-columns: 1fr; gap: 10px; }
@@ -92,33 +85,17 @@
   .expense-page { padding-bottom: 68px; }
 }
 
-/* Several months and import */
+/* Header tools, tables and import */
 .expense-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.expense-bar .excel-actions { display: flex; gap: 8px; margin-left: auto; }
-.report > * + * { margin-top: 16px; }
+.expense-bar .expense-tools { margin-left: auto; }
 .table-scroll { overflow-x: auto; }
-.report table, .plan table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.report th, .plan th, .report td, .plan td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-.report thead th, .plan thead th { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
-.report tr > :first-child, .plan tr > :first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
-.report tbody th, .plan tbody th { font-weight: 500; }
-.report tfoot th, .plan tfoot th, .report tfoot td, .plan tfoot td { font-weight: 650; border-bottom: 0; }
-.month-chart, .daily, .problems, .import-months { list-style: none; margin: 0; padding: 0; }
-.month-chart li + li { margin-top: 14px; }
-.month-chart h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
-.bar-row { display: grid; grid-template-columns: 72px 1fr 120px; gap: 10px; align-items: center; font-size: 13px; padding: 2px 0; }
-.bar-name { color: var(--ink-muted); }
-.bar-lane { display: block; height: 10px; }
-.bar { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; }
-.bar.income { background: var(--income); }
-.bar.expense { background: var(--expense); }
-.bar.saving { background: var(--ink-muted); }
-.bar.taken { border: 2px solid var(--ink-muted); background: transparent; }
-.bar-figure { text-align: right; }
-.daily-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.daily-head > :last-child { width: 150px; flex: none; margin: 0; }
-.daily-head h3 { flex: 1; }
-.daily .bar-row { grid-template-columns: 44px 1fr 120px; }
+.plan table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.plan th, .plan td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.plan thead th { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+.plan tr > :first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.plan tbody th { font-weight: 500; }
+.plan tfoot th, .plan tfoot td { font-weight: 650; border-bottom: 0; }
+.problems, .import-months { list-style: none; margin: 0; padding: 0; }
 .import { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .import p { margin: 0 0 8px; }
 .import h3 { margin: 12px 0 4px; font-size: 14px; }
@@ -150,9 +127,6 @@
 .plan-checks { display: flex; flex-wrap: wrap; gap: 0 16px; }
 @media (max-width: 719px) {
   .due-row { grid-template-columns: 1fr; }
-  /* Five tabs stay on one line on a phone. */
-  .expense-bar .section-tabs { gap: 0; }
-  .expense-bar .section-tabs button { min-width: 0; padding-inline: 3px; }
 }
 
 /* Export and backups */

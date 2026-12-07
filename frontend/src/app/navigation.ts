@@ -33,7 +33,7 @@ const tasks = item("Task", "tasks", TasksIcon);
 
 /** Desktop sidebar. */
 export const SIDEBAR_ITEMS: NavItem[] = [
-  item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "report", "plan", "categories", "goals"], showsAlerts: true }),
+  item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "plan", "categories"], showsAlerts: true }),
   tasks,
   documentation,
   books,
@@ -42,9 +42,9 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   calendar,
 ];
 
-/** Phone bottom bar: categories and goals are tabs inside "Chi tiêu". */
+/** Phone bottom bar. */
 export const TABBAR_ITEMS: NavItem[] = [
-  item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "report", "plan", "categories", "goals"], showsAlerts: true }),
+  item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "plan", "categories"], showsAlerts: true }),
   tasks,
   item(LEARNING, "books", LearningIcon, undefined, { covers: ["books", "english", "flashcards"] }),
   calendar,

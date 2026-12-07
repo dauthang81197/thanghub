@@ -269,11 +269,8 @@ describe("budget alert dot", () => {
     expect(await screen.findByRole("heading", { name: "Task" })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/tasks");
     await userEvent.click(within(bar).getByRole("link", { name: "Chi tiêu" }));
-    const tab = await screen.findByRole("button", { name: "Danh mục" });
-    await userEvent.click(tab);
-    expect(tab).toHaveAttribute("aria-current", "page");
-    await userEvent.click(screen.getByRole("button", { name: "Mục tiêu" }));
-    expect(screen.getByRole("button", { name: "Mục tiêu" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(await screen.findByRole("button", { name: "Kế hoạch chi tiết" }));
+    expect(screen.getByRole("button", { name: "‹ Về tổng quan" })).toBeInTheDocument();
     expect(within(bar).getByRole("link", { name: "Chi tiêu" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(screen.getAllByRole("link", { name: "Tài liệu" })[0]);
     expect(await screen.findByText("Ghi và sửa task")).toBeInTheDocument();

@@ -3,7 +3,7 @@ import { Card } from "../../../../shared/ui";
 import type { PlanToday } from "../../api";
 import { Figures, lastDay } from "./Figures";
 
-const STATUS = { ok: "Trong mức cho phép", above_usual: "Vượt mức thường ngày", over_cap: "Vượt trần tối đa" } as const;
+export const STATUS = { ok: "Trong mức cho phép", above_usual: "Vượt mức thường ngày", over_cap: "Vượt trần tối đa" } as const;
 
 export function TodayCard({ today }: { today: PlanToday }) {
   const tighten = today.needed !== null && Number(today.needed) < Number(today.usual);

@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AmountDialog } from "../../shared/ui";
 import { ExpensePage } from "./ExpensePage";
-import { GoalsPanel } from "./components/goals/GoalsPanel";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -88,9 +87,4 @@ describe("loading states", () => {
     expect(screen.queryByText(/Chưa có danh mục nào/)).not.toBeInTheDocument();
   });
 
-  it("shows a placeholder while goals load", () => {
-    never();
-    const { container } = render(<GoalsPanel />);
-    expect(container.querySelector(".skel")).not.toBeNull();
-  });
 });

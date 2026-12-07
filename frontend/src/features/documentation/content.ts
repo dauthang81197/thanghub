@@ -66,10 +66,10 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Dashboard theo tháng",
-        summary: "Tổng thu, tổng chi, chênh lệch, tiết kiệm (gửi − rút) kèm tỷ lệ trên thu, tổng theo danh mục (tách thu và chi) và danh sách khoản của tháng.",
+        summary: "Màn Chi tiêu là một trang: số dư, nên tiêu thế nào, tiến độ tiết kiệm, câu hỏi gợi ý, rồi tổng thu, chi, chênh lệch, tiết kiệm, \"Tốn tiền nhất\" và danh sách khoản của tháng.",
         howTo: [
           "Mở app là thấy tháng hiện tại; dùng ‹ › (hoặc phím mũi tên khi thanh tháng đang được chọn) để đổi tháng.",
-          "Thanh dưới mỗi danh mục cho biết phần trăm trong tổng cùng loại.",
+          "\"Tốn tiền nhất\" hiện 5 danh mục chi lớn nhất kèm phần trăm; còn nữa thì bấm \"Xem tất cả\".",
         ],
         story: "2.2",
       },
@@ -87,14 +87,14 @@ export const DOCUMENTATION: Section[] = [
         summary: "Tiền chuyển vào hay rút khỏi tiết kiệm là loại khoản riêng: không tính vào thu, chi, ngân sách, dự báo hay cảnh báo.",
         howTo: [
           "Chọn loại \"Gửi tiết kiệm\" hoặc \"Rút tiết kiệm\" khi thêm khoản, hoặc nhắn trợ lý chat \"gửi tiết kiệm 1tr\". Số tiền luôn nhập số dương.",
-          "\"Chênh lệch\" vẫn là thu trừ chi. Không liên kết với tab \"Mục tiêu\".",
+          "\"Chênh lệch\" vẫn là thu trừ chi. Không liên kết với mục tiêu tiết kiệm.",
         ],
       },
       {
         title: "Nhập từ Excel",
         summary: "Đưa các giao dịch trong sổ Excel (.xlsx) vào app, xem trước rồi mới ghi.",
         howTo: [
-          "Tab \"Tổng quan\" hoặc \"Tổng hợp\", bấm \"Nhập Excel\" và chọn file. Cần sheet \"Giao dịch\" với các cột Ngày, Loại (Thu hoặc Chi), Danh mục, Số tiền, Ghi chú. Tối đa 2 MB, 5000 dòng; file không được lưu lại.",
+          "Cuối màn Chi tiêu, bấm \"Nhập Excel\" và chọn file. Cần sheet \"Giao dịch\" với các cột Ngày, Loại (Thu hoặc Chi), Danh mục, Số tiền, Ghi chú. Tối đa 2 MB, 5000 dòng; file không được lưu lại.",
           "\"Chi\" với danh mục \"Tiết kiệm\" thành gửi tiết kiệm; số âm thành rút. Danh mục chưa có thì được tạo.",
           "Xem trước cho biết số khoản mới, khoản đã có, dòng lỗi và tổng từng tháng. Bấm \"Nhập\" mới ghi; chưa có nút hoàn tác cả lần nhập.",
           "Nhập lại cùng file không bị nhân đôi. Khoản giống nhau về ngày, loại, danh mục, số tiền và ghi chú coi là đã có.",
@@ -104,16 +104,16 @@ export const DOCUMENTATION: Section[] = [
         title: "Xuất Excel và sao lưu",
         summary: "Tạo file Excel từ dữ liệu trong app: giao dịch, tổng hợp theo tháng, chi theo danh mục, kế hoạch và quỹ dự phòng. Server tự sao lưu lên Cloudflare R2 sau khi dữ liệu đổi.",
         howTo: [
-          "Tab \"Tổng quan\" hoặc \"Tổng hợp\", bấm \"Xuất Excel\": tải file hiện tại, \"Sao lưu ngay\", hoặc tải lại bản của một ngày.",
+          "Cuối màn Chi tiêu, bấm \"Xuất Excel\": tải file hiện tại, \"Sao lưu ngay\", hoặc tải lại bản của một ngày.",
           "Server kiểm tra 5 phút một lần; dữ liệu đổi thì ghi bản của hôm nay (bản sau trong ngày ghi đè), giữ 30 ngày có sao lưu gần nhất. Không còn khoản nào thì không ghi đè bản cũ.",
           "File là số đã tính sẵn, không có công thức hay biểu đồ của sổ gốc, và không cập nhật file trên máy bạn.",
-          "Khôi phục: \"Nhập Excel\" lấy lại giao dịch (tối đa 5000 dòng, khoản đã có không bị nhân đôi); \"Điền từ Excel\" ở tab Kế hoạch lấy lại giả định. Khoản phải trả và danh mục loại trừ nhập tay.",
+          "Khôi phục: \"Nhập Excel\" lấy lại giao dịch (tối đa 5000 dòng, khoản đã có không bị nhân đôi); \"Điền từ Excel\" ở trang kế hoạch lấy lại giả định. Khoản phải trả và danh mục loại trừ nhập tay.",
           "File không gồm ngân sách, mục tiêu, task, lịch, sách. Cần các biến R2_* trên máy chủ; thiếu thì vẫn tải được file hiện tại.",
         ],
       },
       {
         title: "Số dư hiện tại",
-        summary: "Thẻ đầu tab Tổng quan: tổng tiền đang có hôm nay, trong đó tiết kiệm bao nhiêu, ngoài tiết kiệm bao nhiêu. Không phụ thuộc tháng đang xem.",
+        summary: "Thẻ đầu màn Chi tiêu: tổng tiền đang có hôm nay, trong đó tiết kiệm bao nhiêu, ngoài tiết kiệm bao nhiêu. Không phụ thuộc tháng đang xem.",
         howTo: [
           "Cần có kế hoạch: mốc là \"Ngày ghi nhận\", \"Tổng tiền trong tài khoản\" và \"Tiền tiết kiệm\" trong đó.",
           "Tổng tiền = mốc + thu − chi sau ngày ghi nhận đến hôm nay, mọi danh mục chi đều trừ. Gửi hoặc rút tiết kiệm chỉ chuyển giữa hai phần.",
@@ -122,30 +122,30 @@ export const DOCUMENTATION: Section[] = [
         ],
       },
       {
-        title: "Tổng hợp nhiều tháng",
-        summary: "Tab \"Tổng hợp\": thu, chi, tiết kiệm và tỷ lệ theo tháng; chi theo danh mục từng tháng; chi theo ngày.",
+        title: "Nên tiêu thế nào và hỏi trợ lý",
+        summary: "Dưới số dư: hôm nay chi đã vượt mức chưa, mỗi ngày còn lại nên giữ bao nhiêu (theo kế hoạch), tiến độ quỹ dự phòng và mục tiêu tiết kiệm.",
         howTo: [
-          "Hiện các tháng có khoản, tối đa 24 tháng gần nhất; khoản ghi ngày sau hôm nay không kéo bảng sang tháng đó. Trên điện thoại, kéo ngang bảng để xem đủ cột.",
-          "Chi trung bình ngày: tháng có khoản mới nhất tính đến ngày của khoản đó, các tháng khác tính cả tháng.",
-          "\"Chi theo ngày\": chọn tháng muốn xem.",
+          "Bấm một câu hỏi ở \"Hỏi trợ lý\" để mở chat với câu đó điền sẵn; sửa nếu muốn rồi gửi.",
+          "Muốn so sánh nhiều tháng thì hỏi trợ lý; app không còn bảng và biểu đồ nhiều tháng.",
         ],
       },
       {
         title: "Kế hoạch tiết kiệm, quỹ dự phòng, dự báo đến Tết",
-        summary: "Tab \"Kế hoạch\": từ một bộ giả định (lương, ngày lương, tiền nhà, tỷ lệ tiết kiệm, mức chi mỗi ngày, số dư, thưởng, chi Tết) và các khoản đã ghi, app tính trần chi mỗi ngày, tiền còn tiêu đến lương, từng kỳ lương đến Tết và quỹ dự phòng.",
+        summary: "\"Kế hoạch chi tiết\" ở cuối màn Chi tiêu: từ một bộ giả định (lương, ngày lương, tiền nhà, tỷ lệ tiết kiệm, mức chi mỗi ngày, số dư, thưởng, chi Tết) và các khoản đã ghi, app tính trần chi mỗi ngày, tiền còn tiêu đến lương, từng kỳ lương đến Tết và quỹ dự phòng.",
         howTo: [
           "Lần đầu: \"Điền từ Excel\" đọc giả định từ các sheet \"Kế hoạch tiết kiệm\", \"Quỹ dự phòng\", \"Dự báo đến Tết\" theo nhãn ở cột A, hoặc \"Nhập tay\". Xem lại rồi \"Lưu\"; ô không đọc được sẽ được liệt kê. File không được lưu lại.",
           "Khoản phải trả và danh mục \"Không tính vào chi sinh hoạt\" (mặc định Tiền nhà) chọn trong \"Sửa giả định\". Gửi tiết kiệm không tính là chi.",
           "Tiết kiệm hiện có = tiết kiệm ở ngày ghi số dư, cộng khoản gửi và trừ khoản rút ghi sau ngày đó đến hôm nay. Khi số dư lệch ngân hàng, sửa số và ngày ghi.",
           "\"Còn tiêu đến ngày lương\" tính theo số dư đã ghi, trừ khoản chưa trả có hạn trước ngày lương kế (hoặc không có hạn).",
-          "Quỹ dự phòng chiếu 12 kỳ lương tới, có và không có thưởng tháng 13. Chat chưa sửa được kế hoạch.",
+          "Quỹ dự phòng chiếu 12 kỳ lương tới, có và không có thưởng tháng 13. Chat đọc được kế hoạch để tư vấn nhưng chưa sửa được.",
         ],
       },
       {
         title: "Quản lý danh mục",
         summary: "Tự tạo danh mục từ đầu (không có sẵn), đổi tên và lưu trữ.",
         howTo: [
-          "Tab \"Danh mục\": nhập tên rồi \"Tạo danh mục\".",
+          "Nhắn trợ lý, ví dụ \"tạo danh mục Ăn uống\"; ghi khoản qua chat cũng tự tạo danh mục mới.",
+          "Chưa có danh mục nào mà ghi tay thì hộp \"Thêm khoản\" có nút \"Tạo danh mục đầu tiên\".",
           "Đổi tên: khoản cũ và dashboard hiện tên mới.",
           "Lưu trữ: không còn trong lựa chọn khi ghi khoản mới, nhưng khoản cũ vẫn giữ và vẫn tính tổng. \"Bỏ lưu trữ\" để dùng lại. Danh mục không xóa được.",
         ],
@@ -156,7 +156,7 @@ export const DOCUMENTATION: Section[] = [
         summary: "Lương và các số suy ra được lương được che sẵn; mở bằng mã PIN.",
         howTo: [
           "Ở màn \"Chi tiêu\", bấm nút con mắt rồi nhập mã PIN. Bấm lần nữa để che.",
-          "Khi che: số dư hiện tại, tổng thu, chênh lệch, tỷ lệ tiết kiệm, khoản thu, mục tiêu thu nhập, thu ở tab Tổng hợp, trần chi theo kế hoạch và cả tab Kế hoạch. Tiền chi vẫn hiện.",
+          "Khi che: số dư hiện tại, tổng thu, chênh lệch, tỷ lệ tiết kiệm, khoản thu, trần chi theo kế hoạch, thẻ \"Nên tiêu thế nào\", quỹ dự phòng và cả trang kế hoạch. Tiền chi vẫn hiện.",
           "Nhập, Xuất Excel và mở trợ lý chat cũng hỏi mã.",
           "Tự che khi tải lại trang, chuyển sang màn khác, đổi tab hay ứng dụng, hoặc 5 phút không thao tác. Sai mã 5 lần phải đợi 5 phút.",
           "Chỉ che mắt người xung quanh, không phải mã hóa dữ liệu. Mã đặt ở cấu hình máy chủ (EXPENSE_PIN).",
@@ -170,6 +170,7 @@ export const DOCUMENTATION: Section[] = [
           "Bấm Enter là gửi (Shift+Enter xuống dòng), ô nhập xóa ngay. Gửi lỗi thì nội dung và ảnh quay lại ô nhập để gửi lại.",
           "Thêm, sửa, xóa hiện thành thẻ xem trước (giá trị cũ và mới). Chưa có gì đổi cho tới khi bấm \"Xác nhận\"; nhiều thay đổi trong một tin xác nhận một lần. Dữ liệu đã đổi từ lúc xem trước thì thẻ báo lại và không ghi.",
           "Làm được: khoản thu chi, danh mục (tạo, đổi tên, lưu trữ), ngân sách, mục tiêu thu nhập, mục tiêu tiết kiệm và tiền đã dành. Mỗi bill thành một khoản theo tổng thanh toán.",
+          "Hỏi nên tiêu bao nhiêu hay kế hoạch tiết kiệm thì trợ lý đọc số dư và kế hoạch (gồm lương), gửi tới Anthropic để trả lời.",
           "Hỏi và phân tích thì trả lời ngay. Câu khó dùng SQL chỉ đọc qua tài khoản database riêng (cần DB_RO_PASSWORD trên máy chủ).",
           "Trợ lý nhớ 10 lượt gần nhất. Task xem ở mục Task, lịch và nhắc việc ở mục Lịch, sách ở mục Sách.",
           "Lịch sử chat và ảnh bill được lưu, chưa có nút xóa. Tin nhắn, ảnh và dữ liệu chi tiêu, task, lịch, sách trợ lý tra cứu được gửi tới Anthropic; API tính tiền theo lượt.",
@@ -186,12 +187,10 @@ export const DOCUMENTATION: Section[] = [
     features: [
       {
         title: "Đặt ngân sách tháng và theo danh mục",
-        summary: "Một mức cho cả tháng và, nếu muốn, mức riêng cho từng danh mục. Dashboard cho thấy đã chi, còn lại hoặc vượt bao nhiêu, kèm thanh và phần trăm.",
+        summary: "Một mức cho cả tháng và, nếu muốn, mức riêng cho từng danh mục. Hỏi trợ lý để biết đã chi, còn lại hoặc vượt bao nhiêu.",
         howTo: [
-          "Trên tab Tổng quan, thẻ \"Ngân sách\": bấm \"Đặt ngân sách\" (hoặc \"Sửa ngân sách\").",
-          "Điền mức cho cả tháng và/hoặc từng danh mục; để trống ô nào là không đặt (hoặc bỏ mức đã đặt).",
-          "Mức áp dụng từ tháng đang xem trở đi; các tháng trước giữ mức cũ.",
-          "Danh mục đã lưu trữ vẫn giữ mức của nó và hiện cuối danh sách.",
+          "Nhắn trợ lý, ví dụ \"đặt ngân sách ăn uống 3tr\" hoặc \"bỏ ngân sách cả tháng\".",
+          "Mức áp dụng từ tháng nêu trở đi; các tháng trước giữ mức cũ.",
         ],
         story: "6.1",
       },
@@ -199,8 +198,8 @@ export const DOCUMENTATION: Section[] = [
         title: "Cảnh báo sắp chạm và vượt ngân sách",
         summary: "Khi chi đạt 80% mức thì báo \"Sắp chạm\"; đạt 100% thì báo \"Vượt\" kèm số tiền vượt. Cảnh báo tính lại mỗi lần mở app, nên sửa hoặc xóa khoản làm chi giảm thì cảnh báo tự biến mất.",
         howTo: [
-          "Băng cảnh báo hiện đầu tab Tổng quan của tháng hiện tại; tháng cũ chỉ có mức dùng, không có cảnh báo.",
-          "Bấm \"Ẩn\" để tắt một cảnh báo: mức dùng vẫn hiện; cảnh báo hiện lại khi lên mức kế (từ sắp chạm lên vượt) hoặc sang tháng mới.",
+          "Băng cảnh báo hiện đầu màn Chi tiêu khi đang xem tháng hiện tại.",
+          "Bấm \"Ẩn\" để tắt một cảnh báo; cảnh báo hiện lại khi lên mức kế (từ sắp chạm lên vượt) hoặc sang tháng mới.",
           "Mục \"Chi tiêu\" trên thanh điều hướng có chấm đỏ khi còn cảnh báo chưa ẩn.",
         ],
         story: "6.1",
@@ -209,19 +208,19 @@ export const DOCUMENTATION: Section[] = [
         title: "Cảnh báo theo kế hoạch tiết kiệm",
         summary: "Khi đã lưu kế hoạch: báo khi hôm nay chi vượt trần ngày hoặc vượt mức chi thường ngày, và khi nhịp chi của kỳ lương sẽ ăn vào tiết kiệm.",
         howTo: [
-          "Hiện đầu tab Tổng quan của tháng hiện tại, cùng chấm đỏ; chi tiết ở tab \"Kế hoạch\".",
+          "Hiện đầu màn Chi tiêu, cùng chấm đỏ; chi tiết ở \"Kế hoạch chi tiết\".",
           "\"Ẩn\" cảnh báo của ngày thì ẩn đến hết ngày; ẩn cảnh báo nhịp chi thì ẩn đến hết kỳ lương.",
         ],
       },
       {
         title: "Dự báo chi cuối tháng",
-        summary: "Từ ngày thứ 5 của tháng, thẻ Ngân sách hiện dự báo chi cuối tháng theo nhịp chi đến nay (chi đến nay chia số ngày đã qua, nhân số ngày của tháng). Nếu đã đặt ngân sách cả tháng và dự báo vượt thì có thêm dòng \"Dự báo vượt ngân sách\" kèm số tiền.",
-        howTo: ["Chỉ có cho tháng hiện tại; chưa đặt ngân sách thì chỉ hiện dự báo."],
+        summary: "Từ ngày thứ 5 của tháng, trợ lý cho biết dự báo chi cuối tháng theo nhịp chi đến nay (chi đến nay chia số ngày đã qua, nhân số ngày của tháng). Nếu đã đặt ngân sách cả tháng và dự báo vượt thì kèm số tiền dự báo vượt.",
+        howTo: ["Hỏi trợ lý, ví dụ \"cuối tháng dự báo chi bao nhiêu\". Chỉ có cho tháng hiện tại."],
         story: "6.2",
       },
       {
         title: "Nhắc ghi chi tiêu",
-        summary: "Đã từng ghi khoản nhưng 2 ngày liền (giờ Việt Nam) chưa ghi thêm thì đầu tab Tổng quan có băng nhắc kèm nút \"Thêm khoản\". Ghi một khoản là băng biến mất.",
+        summary: "Đã từng ghi khoản nhưng 2 ngày liền (giờ Việt Nam) chưa ghi thêm thì đầu màn Chi tiêu có băng nhắc kèm nút \"Thêm khoản\". Ghi một khoản là băng biến mất.",
         howTo: ["Tính theo lúc bạn ghi, không phải ngày của khoản; không nhắc khi chưa từng ghi khoản nào."],
         story: "6.2",
       },
@@ -244,20 +243,19 @@ export const DOCUMENTATION: Section[] = [
     features: [
       {
         title: "Mục tiêu tiết kiệm",
-        summary: "Tạo mục tiêu (tên, số tiền cần đạt, hạn tùy chọn), thêm số tiền đã dành và xem tiến độ: đã dành / mục tiêu, phần trăm, còn thiếu bao nhiêu. Đạt hoặc vượt thì hiện \"Hoàn thành\"; phần trăm là số thật nên có thể trên 100%.",
+        summary: "Tạo mục tiêu (tên, số tiền cần đạt, hạn tùy chọn), thêm số tiền đã dành và xem tiến độ ở thẻ \"Tiết kiệm\": đã dành / mục tiêu và phần trăm. Phần trăm là số thật nên có thể trên 100%.",
         howTo: [
-          "Tab \"Mục tiêu\" rồi \"Tạo mục tiêu\".",
-          "\"Thêm tiền đã dành\" để ghi một khoản; sửa hoặc xóa từng khoản ngay dưới mục tiêu (xóa cần xác nhận).",
-          "\"Sửa mục tiêu\" đổi tên, số tiền, hạn. \"Xóa mục tiêu\" cần xác nhận, xóa luôn các khoản đã dành và không khôi phục được.",
+          "Nhắn trợ lý, ví dụ \"tạo mục tiêu mua laptop 20 triệu\" hoặc \"thêm 1tr vào mục tiêu laptop\".",
+          "Sửa, xóa mục tiêu và khoản đã dành cũng qua trợ lý; xóa mục tiêu là xóa luôn các khoản đã dành, không khôi phục được.",
         ],
         story: "6.3",
       },
       {
         title: "Mục tiêu thu nhập tháng",
-        summary: "Đặt mức thu mong muốn; dashboard hiện \"Thu X / Y (phần trăm)\" và còn thiếu bao nhiêu.",
+        summary: "Đặt mức thu mong muốn và hỏi trợ lý đã đạt bao nhiêu, còn thiếu bao nhiêu.",
         howTo: [
-          "Trên tab Tổng quan, thẻ \"Mục tiêu thu nhập\": \"Đặt mục tiêu thu\".",
-          "Mức áp dụng từ tháng đang xem trở đi; để trống rồi lưu là bỏ mục tiêu.",
+          "Nhắn trợ lý, ví dụ \"đặt mục tiêu thu 20tr\" hoặc \"bỏ mục tiêu thu\".",
+          "Mức áp dụng từ tháng nêu trở đi.",
         ],
         story: "6.3",
       },
