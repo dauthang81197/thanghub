@@ -166,17 +166,18 @@ class EnglishQuizIntegrationTest {
     @Test
     void retakingAndPassingFinishesTheTaskAndKeepsEveryScore() throws Exception {
         attempt(answers(7)).andExpect(jsonPath("$.passed").value(false));
-        attempt(answers(8)).andExpect(jsonPath("$.passed").value(true));
+        attempt(answers(8)).andExpect(jsonPath("$.passed").value(true)).andExpect(jsonPath("$.taskDone").value(true));
+        attempt(answers(9)).andExpect(jsonPath("$.taskDone").value(true));
 
         assertThat(statusOf(taskId)).isEqualTo(DONE);
         assertThat(count("select count(*) from eng_lesson where task_done_at is not null")).isEqualTo(1);
-        assertThat(count("select count(*) from eng_attempt")).isEqualTo(2);
+        assertThat(count("select count(*) from eng_attempt")).isEqualTo(3);
         mvc.perform(get("/api/v1/english/lessons/" + lessonId).header(HttpHeaders.AUTHORIZATION, bearer))
-                .andExpect(jsonPath("$.passed").value(true)).andExpect(jsonPath("$.bestScore").value(8))
-                .andExpect(jsonPath("$.attempts").value(2));
+                .andExpect(jsonPath("$.passed").value(true)).andExpect(jsonPath("$.bestScore").value(9))
+                .andExpect(jsonPath("$.attempts").value(3));
         mvc.perform(get("/api/v1/english/notes").header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(jsonPath("$[0].lessons[0].passed").value(true))
-                .andExpect(jsonPath("$[0].lessons[0].bestScore").value(8));
+                .andExpect(jsonPath("$[0].lessons[0].bestScore").value(9));
     }
 
     @Test
@@ -239,15 +240,79 @@ class EnglishQuizIntegrationTest {
     }
 
     @Test
-    void aStaleCopyOfTheLessonCannotUndoAPassOrALink() throws Exception {
+    void aLinkAlreadyMadeIsNotMovedByALaterAssignment() throws Exception {
         UUID id = UUID.fromString(lessonId);
-        EnglishLesson stale = lessons.findById(id).orElseThrow();
+        String session = jdbc.queryForObject("select session_id::text from eng_lesson", String.class);
         attempt(answers(10)).andExpect(jsonPath("$.passed").value(true));
 
-        lessons.assignSession(stale.getId(), stale.getSessionId());
-        lessons.assignTask(stale.getId(), stale.getTaskId());
+        assertThat(lessons.assignSession(id, UUID.randomUUID())).isZero();
 
+        assertThat(jdbc.queryForObject("select session_id::text from eng_lesson", String.class)).isEqualTo(session);
         assertThat(count("select count(*) from eng_lesson where passed_at is not null")).isEqualTo(1);
+    }
+
+    @Test
+    void aPassAndLinksMadeWhileTheModelIsWritingSurviveTheRewrite() throws Exception {
+        String task = taskId;
+        when(ai.generate(anyString(), anyString())).thenAnswer(inv -> {
+            jdbc.update("update eng_lesson set passed_at = now(), task_done_at = now()");
+            return lessonJson("S + have + V3");
+        });
+        // a lesson passed in the middle is refused at the claim; here the pass lands during the call
+        regenerate(lessonId).andExpect(status().isAccepted());
+
+        assertThat(count("select count(*) from eng_lesson where passed_at is not null and task_done_at is not null"))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select task_id::text from eng_lesson", String.class)).isEqualTo(task);
+        assertThat(count("select count(*) from eng_lesson where version = 2")).isEqualTo(1);
+    }
+
+    @Test
+    void anAnswerSheetForAnOlderVersionOfTheLessonIsRefused() throws Exception {
+        mvc.perform(post("/api/v1/english/lessons/" + lessonId + "/attempts").header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("answers", answers(10), "version", 0))))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/english/lessons/" + lessonId + "/attempts").header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("answers", answers(10), "version", 1))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passed").value(true));
+        assertThat(count("select count(*) from eng_attempt")).isEqualTo(1);
+    }
+
+    @Test
+    void aTaskThatWasDeletedOrMovedByHandIsNotTouchedAgainByTheRetry() throws Exception {
+        jdbc.update("update task_option set done = false where id = ?::uuid", DONE);
+        attempt(answers(10)).andExpect(jsonPath("$.taskDone").value(false));
+        jdbc.update("update task_option set done = true where id = ?::uuid", DONE);
+        jdbc.update("update task_item set status_id = ?::uuid where id = ?::uuid", IN_PROGRESS, taskId);
+        jdbc.update("update task_option set done = true where id = ?::uuid", IN_PROGRESS);
+        jdbc.update("update task_option set position = -5 where id = ?::uuid", IN_PROGRESS);
+        try {
+            mvc.perform(post("/api/v1/english/schedule").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isOk());
+            // already in a finished status: left where the owner put it
+            assertThat(statusOf(taskId)).isEqualTo(IN_PROGRESS);
+            assertThat(count("select count(*) from eng_lesson where task_done_at is not null")).isEqualTo(1);
+        } finally {
+            jdbc.update("update task_option set done = false, position = 2 where id = ?::uuid", IN_PROGRESS);
+        }
+    }
+
+    @Test
+    void aDeletedTaskStopsBeingRetried() throws Exception {
+        jdbc.update("update task_option set done = false where id = ?::uuid", DONE);
+        attempt(answers(10)).andExpect(jsonPath("$.taskDone").value(false));
+        jdbc.update("update task_option set done = true where id = ?::uuid", DONE);
+        jdbc.update("delete from task_item where id = ?::uuid", taskId);
+
+        mvc.perform(post("/api/v1/english/schedule").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isOk());
+
+        assertThat(count("select count(*) from eng_lesson where task_done_at is not null")).isEqualTo(1);
+    }
+
+    @Test
+    void aLessonWhoseNoteIsBeingProcessedIsNotRewritten() throws Exception {
+        jdbc.update("update eng_note set status = 'processing'");
+        regenerate(lessonId).andExpect(status().isConflict());
+        assertThat(count("select count(*) from eng_lesson where regenerating")).isZero();
     }
 
     @Test
@@ -329,8 +394,11 @@ class EnglishQuizIntegrationTest {
         regenerate(lessonId).andExpect(status().isAccepted());
 
         lesson().andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.formula").value("S + V"))
-                .andExpect(jsonPath("$.regenerating").value(false)).andExpect(jsonPath("$.questions.length()").value(10));
-        regenerate(lessonId).andExpect(status().isAccepted());
+                .andExpect(jsonPath("$.regenerating").value(false)).andExpect(jsonPath("$.questions.length()").value(10))
+                .andExpect(jsonPath("$.status").value("ready")).andExpect(jsonPath("$.passed").value(false));
+        setStatus(taskId, DONE).andExpect(status().is4xxClientError());
+        attempt(answers(10)).andExpect(jsonPath("$.passed").value(true));
+        regenerate(lessonId).andExpect(status().isConflict());
         lesson().andExpect(jsonPath("$.regenerating").value(false));
     }
 

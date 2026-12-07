@@ -130,17 +130,26 @@ class EnglishService {
         if (lesson.getPassedAt() != null) {
             throw ApiProblem.conflict("id", "Bài đã đạt, không cần sinh lại");
         }
-        if (lessons.startRegenerating(id) == 0) {
-            throw ApiProblem.conflict("id", "Bài đang được sinh lại");
+        EnglishNote note = notes.findById(lesson.getNoteId())
+                .orElseThrow(() -> ApiProblem.conflict("id", "Ghi chú gốc của bài đã bị xóa, không sinh lại được"));
+        if (EnglishNote.PROCESSING.equals(note.getStatus())) {
+            throw ApiProblem.conflict("id", "Ghi chú đang được xử lý, hãy đợi xong rồi sinh lại");
         }
-        String body = notes.findById(lesson.getNoteId()).map(EnglishNote::getBody).orElse("");
-        runner.run(() -> {
-            try {
-                write(lesson, body);
-            } finally {
-                lessons.stopRegenerating(id);
-            }
-        });
+        if (lessons.startRegenerating(id) == 0) {
+            throw ApiProblem.conflict("id", "Bài đang được sinh lại hoặc vừa được đạt");
+        }
+        try {
+            runner.run(() -> {
+                try {
+                    write(lesson, note.getBody(), true);
+                } finally {
+                    lessons.stopRegenerating(id);
+                }
+            });
+        } catch (RuntimeException e) {
+            lessons.stopRegenerating(id);
+            throw e;
+        }
         return lessons.findById(id).orElse(lesson);
     }
 
@@ -172,7 +181,7 @@ class EnglishService {
                 if (EnglishLesson.READY.equals(lesson.getStatus())) {
                     continue;
                 }
-                all &= write(lesson, note.getBody());
+                all &= write(lesson, note.getBody(), false);
             }
             status = all ? EnglishNote.DONE : EnglishNote.FAILED;
         } catch (RuntimeException e) {
@@ -181,16 +190,18 @@ class EnglishService {
         finish(note, status);
     }
 
-    private boolean write(EnglishLesson lesson, String body) {
+    private boolean write(EnglishLesson lesson, String body, boolean keepTopic) {
         try {
             LessonGenerator.Content content = generator.lesson(lesson.getTopic(), body);
             String examples = toJson(content.examples());
             tx.executeWithoutResult(s -> {
-                // read again: the lesson may have been scheduled or passed while the model was writing
-                EnglishLesson current = lessons.findById(lesson.getId()).orElseThrow();
-                current.fill(content.topic().length() > 300 ? content.topic().substring(0, 300) : content.topic(),
-                        content.explanation(), content.formula(), content.tips(), examples);
-                lessons.save(current);
+                // column-only: the lesson may have been scheduled or passed while the model was writing
+                String topic = keepTopic ? lesson.getTopic()
+                        : content.topic().length() > 300 ? content.topic().substring(0, 300) : content.topic();
+                if (lessons.writeContent(lesson.getId(), topic, content.explanation(), content.formula(),
+                        content.tips(), examples) == 0) {
+                    throw new IllegalStateException("lesson gone");
+                }
                 questions.deleteAll(questions.findByLessonIdOrderByPosition(lesson.getId()));
                 int position = 0;
                 for (LessonGenerator.Question q : content.questions()) {

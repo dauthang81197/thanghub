@@ -75,16 +75,6 @@ class EnglishLesson {
         this.createdAt = createdAt;
     }
 
-    void fill(String topic, String explanation, String formula, String tips, String examples) {
-        this.topic = topic;
-        this.explanation = explanation;
-        this.formula = formula;
-        this.tips = tips;
-        this.examples = examples;
-        this.status = READY;
-        this.version++;
-    }
-
     UUID getId() { return id; }
 
     UUID getNoteId() { return noteId; }

@@ -34,14 +34,23 @@ export function LessonDialog({
 
   // while the server writes the lesson again, ask now and then until it is done
   useEffect(() => {
-    if (!rewriting) return;
+    if (!rewriting && !regenerating) return;
     const timer = setInterval(() => void reload(), pollMs);
     return () => clearInterval(timer);
-  }, [rewriting, pollMs, reload]);
+  }, [rewriting, regenerating, pollMs, reload]);
+
+  useEffect(() => {
+    // opened while the server was already writing it again: follow it the same way
+    if (!rewriting && regenerating && lesson) {
+      versionBefore.current = lesson.version;
+      setRewriting(true);
+    }
+  }, [rewriting, regenerating, lesson]);
 
   useEffect(() => {
     if (!rewriting || !lesson || regenerating) return;
     setRewriting(false);
+    onMarked?.();
     if (lesson.version !== versionBefore.current) {
       setChosen({});
       setMarked(undefined);
@@ -49,7 +58,7 @@ export function LessonDialog({
     } else {
       setNotice("Chưa viết lại được, bài cũ được giữ nguyên. Hãy thử lại sau.");
     }
-  }, [rewriting, lesson, regenerating]);
+  }, [rewriting, lesson, regenerating, onMarked]);
 
   async function rewrite() {
     setError(undefined);
@@ -57,8 +66,9 @@ export function LessonDialog({
     try {
       versionBefore.current = lesson?.version;
       await regenerateLesson(id);
+      // look at the lesson as it is now before judging the outcome
+      await reload();
       setRewriting(true);
-      void reload();
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -71,7 +81,7 @@ export function LessonDialog({
     setSending(true);
     setError(undefined);
     try {
-      setMarked(await submitAttempt(id, questions.map((q) => chosen[q.id])));
+      setMarked(await submitAttempt(id, questions.map((q) => chosen[q.id]), lesson?.version));
       onMarked?.();
       void reload();
     } catch (e) {
@@ -126,7 +136,7 @@ export function LessonDialog({
                             type="radio"
                             name={q.id}
                             checked={chosen[q.id] === i}
-                            disabled={marked !== undefined}
+                            disabled={marked !== undefined || rewriting || regenerating}
                             onChange={() => setChosen({ ...chosen, [q.id]: i })}
                           />{" "}
                           {LETTERS[i]}. {o}

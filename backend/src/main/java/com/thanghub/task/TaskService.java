@@ -141,12 +141,18 @@ class TaskService {
     /** The first finished status, set without the study lock; used when the quiz is passed. */
     @Transactional
     boolean complete(UUID id) {
-        TaskItem task = require(id);
-        return options.findByPropertyOrderByPositionAscIdAsc("status").stream().filter(TaskOption::isDone).findFirst()
-                .map(done -> {
-                    task.statusId = done.getId();
-                    return true;
-                }).orElse(false);
+        TaskItem task = tasks.findById(id).orElse(null);
+        if (task == null) {
+            return true; // nothing left to finish
+        }
+        List<TaskOption> statuses = options.findByPropertyOrderByPositionAscIdAsc("status");
+        if (statuses.stream().anyMatch(o -> o.isDone() && o.getId().equals(task.statusId))) {
+            return true; // already finished, a later manual choice stays
+        }
+        return statuses.stream().filter(TaskOption::isDone).findFirst().map(done -> {
+            task.statusId = done.getId();
+            return true;
+        }).orElse(false);
     }
 
     private static void setTitle(TaskItem task, JsonNode value) {

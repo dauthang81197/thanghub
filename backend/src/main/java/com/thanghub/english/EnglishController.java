@@ -28,7 +28,7 @@ class EnglishController {
 
     record QuestionView(UUID id, String prompt, List<String> options) {}
 
-    record AttemptBody(List<Integer> answers) {}
+    record AttemptBody(List<Integer> answers, Integer version) {}
 
     record ResultView(UUID questionId, int chosen, int correctIndex, String explanation) {}
 
@@ -101,7 +101,7 @@ class EnglishController {
     /** Marks the answers; the right answers are only given back here, after they are handed in. */
     @PostMapping("/lessons/{id}/attempts")
     AttemptView attempt(@PathVariable UUID id, @RequestBody AttemptBody body) {
-        QuizService.Marked m = quiz.submit(id, body.answers());
+        QuizService.Marked m = quiz.submit(id, body.answers(), body.version());
         return new AttemptView(m.score(), m.total(), m.passed(), m.taskDone(), m.results().stream()
                 .map(r -> new ResultView(r.questionId(), r.chosen(), r.correctIndex(), r.explanation())).toList());
     }

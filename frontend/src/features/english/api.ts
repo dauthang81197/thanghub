@@ -51,8 +51,8 @@ export const submitNote = (text: string) => requestJson<Note>(`${url}/notes`, js
 export const retryNote = (id: string) => requestJson<Note>(`${url}/notes/${id}/retry`, { method: "POST" });
 export const getLesson = (id: string) => requestJson<Lesson>(`${url}/lessons/${id}`);
 export const rescheduleNotes = () => requestJson<Note[]>(`${url}/schedule`, { method: "POST" });
-export const submitAttempt = (id: string, answers: number[]) =>
-  requestJson<Marked>(`${url}/lessons/${id}/attempts`, jsonInit("POST", { answers }));
+export const submitAttempt = (id: string, answers: number[], version?: number) =>
+  requestJson<Marked>(`${url}/lessons/${id}/attempts`, jsonInit("POST", { answers, version }));
 
 export type VocabNote = { id: string; text: string; status: NoteStatus; createdAt: string };
 export type Card = { id: string; word: string; meaning: string; example: string; createdAt: string };
