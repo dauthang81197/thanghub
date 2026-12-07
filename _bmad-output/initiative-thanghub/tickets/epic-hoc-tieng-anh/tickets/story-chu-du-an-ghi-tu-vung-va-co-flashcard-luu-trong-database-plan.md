@@ -3,7 +3,7 @@ title: 'Story 7.4: ghi từ vựng và flashcard lưu trong database'
 type: feature
 ticket: '4'
 created: '2026-12-07'
-status: built
+status: done
 baseline_revision: '3989f791cb04d0f98ef8419016b9716d101faeac'
 route: full
 route_source: auto

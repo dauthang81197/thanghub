@@ -3,7 +3,7 @@ title: 'Story 7.1: ghi lỗi tiếng Anh tự do và xem bài ôn do AI sinh'
 type: feature
 ticket: '1'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: 'b46bb7c03c48f59627282d5ba6d636ccabee4fdd'
 route: full
 route_source: auto

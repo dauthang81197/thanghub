@@ -3,7 +3,7 @@ title: 'Story 7.3: làm trắc nghiệm, đạt 8/10 thì task ôn mới xong'
 type: feature
 ticket: '3'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '88a78ffbcc241eabb8921956ea4ef2b2b520897b'
 route: full
 route_source: auto

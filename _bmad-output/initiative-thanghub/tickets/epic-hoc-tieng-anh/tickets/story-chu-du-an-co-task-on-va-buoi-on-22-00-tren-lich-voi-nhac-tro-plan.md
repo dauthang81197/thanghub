@@ -3,7 +3,7 @@ title: 'Story 7.2: task ôn và buổi ôn 22:00 trên Lịch với nhắc trong
 type: feature
 ticket: '2'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '60669ba73b2e9ec6b848733ae8f4b5caaa4b039b'
 route: full
 route_source: auto
