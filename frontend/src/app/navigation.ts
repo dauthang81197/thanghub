@@ -23,6 +23,7 @@ const documentation = item("Tài liệu", "documentation");
 const LEARNING = "Học tập";
 const books = item("Sách", "books", undefined, { group: LEARNING });
 const english = item("Học tiếng Anh", "english", undefined, { group: LEARNING });
+const flashcards = item("Flashcard", "flashcards", undefined, { group: LEARNING });
 const calendar = item("Lịch", "calendar");
 const tasks = item("Task", "tasks");
 
@@ -33,6 +34,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   documentation,
   books,
   english,
+  flashcards,
   calendar,
 ];
 
@@ -40,7 +42,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
 export const TABBAR_ITEMS: NavItem[] = [
   item("Chi tiêu", "overview", "#chi-tieu", { covers: ["overview", "report", "plan", "categories", "goals"], showsAlerts: true }),
   tasks,
-  item(LEARNING, "books", undefined, { covers: ["books", "english"] }),
+  item(LEARNING, "books", undefined, { covers: ["books", "english", "flashcards"] }),
   calendar,
   item("Tài khoản", "account", "#tai-khoan"),
 ];

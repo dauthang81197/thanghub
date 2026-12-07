@@ -393,6 +393,16 @@ export const DOCUMENTATION: Section[] = [
         story: "7.3",
       },
       {
+        title: "Học flashcard",
+        summary: "Trang Flashcard trong nhóm Học tập cho bạn ôn lại các từ đã ghi ở Học tiếng Anh, từng thẻ một.",
+        howTo: [
+          "Mở menu Học tập, chọn Flashcard (trên điện thoại: thanh Học tập, tab Flashcard). Thẻ hiện từ, cách đọc IPA và nút loa 🔊.",
+          "Nghĩ nghĩa của từ rồi bấm \"Lật thẻ\" để xem nghĩa và câu ví dụ; \"Thẻ trước\" và \"Thẻ sau\" để chuyển thẻ, \"Xáo trộn\" để đổi thứ tự (bắt đầu lại từ thẻ đầu).",
+          "Thẻ lấy từ phần Từ vựng của Học tiếng Anh; thêm, sửa hay xóa thẻ ở đó. Chưa có từ nào thì trang dẫn bạn sang Học tiếng Anh. Chưa theo dõi từ đã thuộc hay chưa.",
+        ],
+        story: "7.5",
+      },
+      {
         title: "Từ vựng và flashcard",
         summary: "Gõ tự do các từ vừa học, AI tạo mỗi từ một thẻ gồm từ, cách đọc IPA, nghĩa tiếng Việt và một câu ví dụ; bấm nút loa để nghe đọc từ; xem, tìm, sửa, xóa thẻ.",
         howTo: [

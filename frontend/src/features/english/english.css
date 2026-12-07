@@ -31,3 +31,11 @@
 .vocab-ipa { margin: 0; font-size: 14px; color: var(--ink-muted); font-family: "Lucida Sans Unicode", "DejaVu Sans", sans-serif; }
 .vocab-speak { margin-left: 8px; border: 0; background: none; cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 6px; }
 .vocab-speak:hover, .vocab-speak:focus-visible { background: var(--surface-muted, rgba(0,0,0,0.06)); }
+.flashcards-title { font-size: 20px; margin: 0 0 12px; }
+.flashcards-count { margin: 0 0 8px; color: var(--ink-muted); font-size: 14px; }
+.flashcard { min-height: 160px; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; }
+.flashcard-word { margin: 0; font-size: 28px; font-weight: 600; }
+.flashcard-meaning { margin: 0; font-size: 20px; }
+.flashcard-hint { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.flashcard-actions { display: flex; justify-content: center; margin-top: 12px; }
+.flashcard-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
