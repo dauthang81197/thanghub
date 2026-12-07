@@ -66,6 +66,23 @@ const photo = () =>
   fireEvent.change(screen.getByTestId("chat-gallery"), { target: { files: [new File(["x"], "bill.jpg", { type: "image/jpeg" })] } });
 
 describe("assistant chat", () => {
+  it("opens with a question the page puts to it, ready to change or send", async () => {
+    const server = backend();
+    const page = render(<ChatBubble onChanged={vi.fn()} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    page.rerender(<ChatBubble onChanged={vi.fn()} ask={{ id: 1, text: "Nên tiêu bao nhiêu?" }} />);
+    const box = await screen.findByRole("textbox", { name: "Tin nhắn" });
+    await waitFor(() => expect(box).toHaveValue("Nên tiêu bao nhiêu?"));
+    expect(server.calls("POST", "/messages")).toHaveLength(0);
+
+    // The same question asked again after closing comes back.
+    await userEvent.clear(box);
+    await userEvent.click(screen.getByRole("button", { name: "Đóng chat" }));
+    page.rerender(<ChatBubble onChanged={vi.fn()} ask={{ id: 2, text: "Nên tiêu bao nhiêu?" }} />);
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Tin nhắn" })).toHaveValue("Nên tiêu bao nhiêu?"));
+    expect(screen.getByRole("dialog", { name: "Trợ lý ThangHub" })).toBeVisible();
+  });
+
   it("sends on Enter and shows a card that has changed nothing yet", async () => {
     const changed = vi.fn();
     backend();

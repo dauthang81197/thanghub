@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -296,6 +297,32 @@ class ChatIntegrationTest {
         assertThat(state(sent("tháng này ăn uống hết bao nhiêu"))).isEqualTo("none");
         assertThat(CLAUDE.sent.get(1)).contains("totalExpense", "45000.00");
         assertThat(CLAUDE.sent.get(2)).contains("columns", "45000.00");
+    }
+
+    @Test
+    void thePlanAndTheBalanceCanBeAskedAbout() throws Exception {
+        jdbc.update("delete from expense_plan");
+        CLAUDE.calls("plan_overview", args());
+        CLAUDE.says("Chưa có kế hoạch.");
+        sent("mỗi ngày nên tiêu bao nhiêu");
+        assertThat(CLAUDE.sent.get(1)).contains("balance").doesNotContain("salary");
+
+        StringBuilder plan = new StringBuilder("{\"notes\":null,\"excludedCategoryIds\":[],\"dues\":[]");
+        args("salary", "20000000", "rent", "4000000", "savingPercent", "25", "dailySpend", "200000", "payday", "5",
+                "balanceDate", "2026-01-01", "totalMoney", "30000000", "savingsBalance", "12000000",
+                "emergencyRent", "4000000", "emergencyLiving", "4000000", "emergencyMonths", "3",
+                "emergencyTight", "6000000", "emergencyBonus", "0", "emergencyTetSpend", "0",
+                "forecastFrom", "2026-01-01", "tetDate", "2027-02-06", "tetBonus", "0", "tetBudget", "0")
+                .forEach((name, value) -> plan.append(",").append(quote(name)).append(":").append(quote(value)));
+        mvc.perform(put("/api/v1/expense/plan").header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(plan.append("}").toString()))
+                .andExpect(status().isOk());
+        CLAUDE.reset();
+        CLAUDE.calls("plan_overview", args());
+        CLAUDE.says("200 nghìn.");
+        sent("mỗi ngày nên tiêu bao nhiêu");
+        assertThat(CLAUDE.sent.get(1)).contains("salary", "20000000", "perDay", "emergency", "30000000.00");
+        jdbc.update("delete from expense_plan");
     }
 
     @Test

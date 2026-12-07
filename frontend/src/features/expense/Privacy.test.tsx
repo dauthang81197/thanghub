@@ -174,19 +174,12 @@ describe("salary figures", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("are left out of the report, its scale included, and of the plan's ceilings", async () => {
+  it("are left out of the plan's ceilings", async () => {
     const alert = { scope: "total", name: "", level: "daymax", spent: "45000.00", amount: "31234567.00", percent: 1 };
     backend({ alerts: [alert] });
-    const { container, rerender } = render(show("overview"));
+    const { container } = render(show("overview"));
     expect(await screen.findByText(/Vượt trần ngày/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(SALARY);
-
-    rerender(show("report"));
-    expect(await screen.findByRole("table", { name: "Theo tháng" })).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(SALARY);
-    expect(container.textContent).not.toContain("12,3");
-    expect(container.querySelector<HTMLElement>(".bar.income")?.style.width).toBe("0%");
-    expect(container.querySelector<HTMLElement>(".bar.expense")?.style.width).toBe("100%");
   });
 
   it("say so when the server has no code, and do not open for an answer to a closed dialog", async () => {
@@ -219,18 +212,11 @@ describe("salary figures", () => {
     expect(container.textContent).not.toMatch(SALARY);
   });
 
-  it("take an open income form and the income goal dialog away for good", async () => {
+  it("take an open income form away for good", async () => {
     backend();
     render(show());
     await screen.findByText("Đang ẩn 1 khoản thu.");
     await open();
-    await userEvent.click(await screen.findByRole("button", { name: "Sửa mục tiêu thu" }));
-    await screen.findByRole("dialog", { name: "Mục tiêu thu nhập" });
-    act(() => void window.dispatchEvent(new Event("blur")));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await open();
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-
     await userEvent.click(screen.getByRole("button", { name: "Thêm khoản" }));
     const form = await screen.findByRole("dialog", { name: "Thêm khoản" });
     await userEvent.click(within(form).getByRole("button", { name: "Thu" }));

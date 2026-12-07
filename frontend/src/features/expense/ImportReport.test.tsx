@@ -110,16 +110,14 @@ describe("importing a workbook", () => {
     expect(server.calls("/import")).toBe(0);
   });
 
-  it("imports after confirmation and the report and overview load again", async () => {
+  it("imports after confirmation and the overview loads again", async () => {
     const server = backend();
     render(<ExpensePage />);
-    await press("Tổng hợp");
-    expect(await screen.findByText("Chưa có khoản nào. Thêm khoản hoặc nhập từ Excel.")).toBeInTheDocument();
+    await screen.findByLabelText("Tổng của tháng");
     const summaries = server.calls("/expense/summary");
     await choose(workbook());
     await userEvent.click(await screen.findByRole("button", { name: "Nhập 2 khoản" }));
     expect(await screen.findByText("Đã nhập 2 khoản.")).toBeInTheDocument();
-    expect(await screen.findByRole("table", { name: "Theo tháng" })).toBeInTheDocument();
     expect(server.calls("/import")).toBe(1);
     await waitFor(() => expect(server.calls("/expense/summary")).toBeGreaterThan(summaries));
   });
@@ -138,32 +136,6 @@ describe("importing a workbook", () => {
     await choose(workbook());
     expect(await screen.findByText('File không có sheet "Giao dịch"')).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Nhập \d/ })).not.toBeInTheDocument();
-  });
-});
-
-describe("several months", () => {
-  it("puts months, categories and days side by side", async () => {
-    backend();
-    render(<ExpensePage />);
-    await choose(workbook());
-    await userEvent.click(await screen.findByRole("button", { name: "Nhập 2 khoản" }));
-    await press("Tổng hợp");
-
-    const months = await screen.findByRole("table", { name: "Theo tháng" });
-    const september = within(months).getByRole("row", { name: /^9\/2026/ });
-    expect(september).toHaveTextContent("30%");
-    const october = within(months).getByRole("row", { name: /^10\/2026/ });
-    expect(october).toHaveTextContent("-1.000.000 ₫");
-    expect(october).toHaveTextContent("–");
-    expect(screen.getByRole("list", { name: "Thu, chi, tiết kiệm theo tháng" })).toHaveTextContent("Rút ròng");
-    expect(within(screen.getByRole("table", { name: "Chi theo danh mục" })).getByRole("row", { name: /^Ăn uống/ })).toHaveTextContent("150.000 ₫");
-
-    // The newest month first; every counted day has a row.
-    expect(within(screen.getByRole("list", { name: "Chi theo ngày, tháng 10/2026" })).getAllByRole("listitem")).toHaveLength(10);
-    await userEvent.selectOptions(screen.getByLabelText("Tháng"), "2026-09");
-    const days = within(screen.getByRole("list", { name: "Chi theo ngày, tháng 9/2026" })).getAllByRole("listitem");
-    expect(days).toHaveLength(30);
-    expect(days[2]).toHaveTextContent("03/09100.000 ₫");
   });
 });
 

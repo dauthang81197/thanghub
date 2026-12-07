@@ -33,12 +33,15 @@ class ExpenseAssistant implements AssistantModule {
     private final BudgetService budgets;
     private final GoalService goals;
     private final CategoryService categories;
+    private final PlanService plans;
 
-    ExpenseAssistant(ExpenseService expenses, BudgetService budgets, GoalService goals, CategoryService categories) {
+    ExpenseAssistant(ExpenseService expenses, BudgetService budgets, GoalService goals, CategoryService categories,
+            PlanService plans) {
         this.expenses = expenses;
         this.budgets = budgets;
         this.goals = goals;
         this.categories = categories;
+        this.plans = plans;
     }
 
     @Override
@@ -53,6 +56,8 @@ class ExpenseAssistant implements AssistantModule {
                   là tên quán hoặc cửa hàng.
                 - Chuyển tiền vào tiết kiệm là kind "saving", rút từ tiết kiệm ra là "withdraw" (số tiền luôn dương, danh
                   mục "Tiết kiệm" nếu không nói khác). Hai loại này không tính vào thu hay chi.
+                - Hỏi nên tiêu bao nhiêu, còn bao nhiêu tiền, có đủ mua món gì, hay về kế hoạch tiết kiệm: gọi
+                  plan_overview trước và dùng đúng số app đã tính. Tư vấn ngắn gọn, nêu số cụ thể.
                 """ + "- Danh mục đang dùng: " + (names.isEmpty() ? "(chưa có)" : names)
                 + ". Ghi khoản thì dùng đúng tên có sẵn nếu hợp, không thì đặt tên mới ngắn gọn.";
     }
@@ -80,6 +85,9 @@ class ExpenseAssistant implements AssistantModule {
         tools.add(new AssistantTool.Read("month_overview",
                 "Tổng thu, chi, chênh lệch, tiết kiệm, theo danh mục, ngân sách và mục tiêu thu nhập của một tháng, đúng như dashboard.",
                 List.of(param("month", "YYYY-MM, bỏ trống là tháng này")), this::overview));
+        tools.add(new AssistantTool.Read("plan_overview",
+                "Số dư hiện tại và kế hoạch tiết kiệm: giả định (lương, ngày lương, mức chi mỗi ngày, khoản phải trả, quy tắc), mức nên tiêu hôm nay và đến ngày lương, dự báo, quỹ dự phòng. Trống nếu chưa lập kế hoạch.",
+                List.of(), in -> planData()));
         tools.add(new AssistantTool.Read("list_categories", "Mọi danh mục, kể cả đã lưu trữ.", List.of(),
                 in -> categories.list().stream()
                         .map(c -> Map.of("name", c.getName(), "archived", c.isArchived())).toList()));
@@ -224,6 +232,17 @@ class ExpenseAssistant implements AssistantModule {
         result.put("categoryBudgets", b.categories());
         result.put("incomeTarget", b.income());
         result.put("forecast", b.forecast());
+        return result;
+    }
+
+    /** The same figures the page shows. */
+    private Object planData() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("balance", plans.balance().map(PlanController::balanceView).orElse(null));
+        plans.view().map(PlanController::response).ifPresent(r -> {
+            result.put("plan", r.plan());
+            result.put("overview", r.overview());
+        });
         return result;
     }
 

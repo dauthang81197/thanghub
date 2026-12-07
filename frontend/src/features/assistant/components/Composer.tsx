@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { type ChangeEvent, type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { errorMessage } from "../../../shared/api";
 import { Button, CameraIcon, CloseIcon, FormError, ImageIcon, SendIcon } from "../../../shared/ui";
 import { type ChatMessage, type Picture, sendMessage } from "../api";
@@ -19,10 +19,12 @@ export function Composer({
   onPending,
   onSent,
   onFailed,
+  draft,
 }: {
   onPending: (pending: Pending | null) => void;
   onSent: (message: ChatMessage) => void;
   onFailed: () => void;
+  draft?: { id: number; text: string };
 }) {
   const [text, setText] = useState("");
   const [picture, setPicture] = useState<Picture | null>(null);
@@ -39,6 +41,14 @@ export function Composer({
     id.current = null; // different content is a different message
     setError(undefined);
   }
+
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!draft || inFlight.current) return; // a message on its way may still come back to the box
+    changed();
+    setText(draft.text);
+    box.current?.focus();
+  }, [draft]);
 
   async function attach(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -120,6 +130,7 @@ export function Composer({
           <ImageIcon fontSize="small" />
         </Button>
         <textarea
+          ref={box}
           aria-label="Tin nhắn"
           placeholder="ăn phở 45k"
           rows={1}

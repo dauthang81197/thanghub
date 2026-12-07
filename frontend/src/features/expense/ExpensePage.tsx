@@ -3,31 +3,26 @@ import { isGone } from "../../shared/api";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { money } from "../../shared/lib/format";
 import { usePrivacy } from "../../shared/privacy";
-import { Button, Card, Dialog, ErrorBanner, HiddenIcon, NavTabs, PageHeader, ShownIcon, Skeleton, Toast } from "../../shared/ui";
+import { Button, Card, Dialog, ErrorBanner, HiddenIcon, PageHeader, ShownIcon, Skeleton, Toast } from "../../shared/ui";
 import { createEntry, type Entry, type Kind, type NewEntry, updateEntry } from "./api";
 import { ExportDialog } from "./components/backup/ExportDialog";
+import { BudgetAlerts } from "./components/budget/BudgetAlerts";
 import { CategoriesTab } from "./components/categories/CategoriesTab";
 import { BalanceCard } from "./components/dashboard/BalanceCard";
 import { Dashboard } from "./components/dashboard/Dashboard";
 import { EntryForm } from "./components/dashboard/EntryForm";
-import { GoalsPanel } from "./components/goals/GoalsPanel";
+import { AskCard } from "./components/overview/AskCard";
+import { Insights } from "./components/overview/Insights";
 import { PlanTab } from "./components/plan/PlanTab";
 import { ImportDialog } from "./components/report/ImportDialog";
-import { ReportTab } from "./components/report/ReportTab";
 import { KIND_NAME } from "./labels";
 import { shiftMonth } from "./month";
 import { useExpenseData } from "./useExpenseData";
 import "./expense.css";
 
-export type ExpenseTab = "overview" | "report" | "plan" | "categories" | "goals";
+/** The overview is the page; the plan's detail and the categories are reached from it. */
+export type ExpenseTab = "overview" | "plan" | "categories";
 
-const TABS: { value: ExpenseTab; label: string }[] = [
-  { value: "overview", label: "Tổng quan" },
-  { value: "report", label: "Tổng hợp" },
-  { value: "plan", label: "Kế hoạch" },
-  { value: "categories", label: "Danh mục" },
-  { value: "goals", label: "Mục tiêu" },
-];
 const ENTRY_GONE = "Khoản này không còn nữa; danh sách đã được nạp lại.";
 
 type DialogState = null | { mode: "create" } | { mode: "edit"; entry: Entry } | { mode: "import" } | { mode: "export" };
@@ -36,11 +31,14 @@ export function ExpensePage({
   tab: controlledTab,
   onTab,
   onAlerts,
+  onAsk,
   dataVersion = 0,
 }: {
   tab?: ExpenseTab;
   onTab?: (tab: ExpenseTab) => void;
   onAlerts?: (count: number) => void;
+  /** Puts a question to the assistant; without it no questions are offered. */
+  onAsk?: (question: string) => void;
   /** Goes up when data was changed from outside the page. */
   dataVersion?: number;
 } = {}) {
@@ -77,7 +75,7 @@ export function ExpensePage({
   }, [covered]);
 
   useOnBump(dataVersion, () => void reload()); // the month shown stays
-  // Goes up when this page changes entries, so the several-month report loads them again.
+  // Goes up when this page changes entries, so the balance and the plan are worked out again.
   const [changes, setChanges] = useState(0);
   async function changed() {
     setNotice(null);
@@ -128,8 +126,8 @@ export function ExpensePage({
     <section className="expense-page" aria-busy={busy && !summary}>
       <PageHeader title="Chi tiêu" action={{ label: "Thêm khoản", onClick: add }} />
       <div className="expense-bar">
-        <NavTabs className="section-tabs" options={TABS} value={tab} onChange={setTab} />
-        <div className="excel-actions">
+        {tab !== "overview" && <Button onClick={() => setTab("overview")}>‹ Về tổng quan</Button>}
+        <div className="expense-tools">
           <Button
             variant="ghost"
             aria-label={covered ? "Hiện số liệu lương" : "Che số liệu lương"}
@@ -137,27 +135,15 @@ export function ExpensePage({
           >
             {covered ? <HiddenIcon /> : <ShownIcon />}
           </Button>
-          {(tab === "overview" || tab === "report") && (
-            <>
-              <Button onClick={() => void openSheet("import")}>Nhập Excel</Button>
-              <Button onClick={() => void openSheet("export")}>Xuất Excel</Button>
-            </>
-          )}
         </div>
       </div>
 
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được dữ liệu, hãy thử lại.</ErrorBanner>}
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
 
-      {tab === "overview" && <BalanceCard version={dataVersion + changes} onPlan={() => setTab("plan")} />}
-
-      {tab === "goals" ? (
-        <GoalsPanel key={dataVersion} />
-      ) : tab === "categories" ? (
+      {tab === "categories" ? (
         // The summary arrives with the categories: without it an empty list means "not loaded".
         <CategoriesTab categories={categories} loaded={summary !== null} loadError={loadError} onChanged={reload} />
-      ) : tab === "report" ? (
-        <ReportTab version={dataVersion + changes} />
       ) : tab === "plan" ? (
         covered ? (
           <Card className="empty">
@@ -167,21 +153,32 @@ export function ExpensePage({
         ) : (
           <PlanTab version={dataVersion + changes} categories={categories} onSaved={reload} />
         )
-      ) : summary ? (
-        <Dashboard
-          summary={summary}
-          budgets={budgets}
-          categories={categories}
-          entries={entries}
-          faded={busy || loadError}
-          onMonth={(delta) => setMonth(shiftMonth(summary.month, delta))}
-          onAdd={add}
-          onEdit={(entry) => setDialog({ mode: "edit", entry })}
-          onChanged={changed}
-          onGone={entryGone}
-        />
       ) : (
-        !loadError && <DashboardSkeleton />
+        <>
+          {budgets && <BudgetAlerts budgets={budgets} onChanged={changed} onAdd={add} />}
+          <BalanceCard version={dataVersion + changes} onPlan={() => setTab("plan")} />
+          <Insights version={dataVersion + changes} onPlan={() => setTab("plan")} />
+          {onAsk && <AskCard onAsk={onAsk} />}
+          {summary ? (
+            <Dashboard
+              summary={summary}
+              entries={entries}
+              faded={busy || loadError}
+              onMonth={(delta) => setMonth(shiftMonth(summary.month, delta))}
+              onAdd={add}
+              onEdit={(entry) => setDialog({ mode: "edit", entry })}
+              onChanged={changed}
+              onGone={entryGone}
+            />
+          ) : (
+            !loadError && <DashboardSkeleton />
+          )}
+          <div className="expense-more">
+            <Button onClick={() => setTab("plan")}>Kế hoạch chi tiết</Button>
+            <Button onClick={() => void openSheet("import")}>Nhập Excel</Button>
+            <Button onClick={() => void openSheet("export")}>Xuất Excel</Button>
+          </div>
+        </>
       )}
 
       {shownDialog?.mode === "import" && (

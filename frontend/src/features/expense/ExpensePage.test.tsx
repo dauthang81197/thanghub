@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ExpensePage } from "./ExpensePage";
+import { ExpensePage, type ExpenseTab } from "./ExpensePage";
 
 type Entry = Record<string, string | null>;
 
@@ -178,6 +179,18 @@ function fakeBackend(opts: { rejectEntryWith?: { field: string; detail: string }
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** The categories are not on the overview, so the tests get there the way the app would: by saying which view. */
+function WithViews() {
+  const [tab, setTab] = useState<ExpenseTab>("overview");
+  return (
+    <>
+      <button onClick={() => setTab("categories")}>Danh mục</button>
+      <button onClick={() => setTab("overview")}>Tổng quan</button>
+      <ExpensePage tab={tab} onTab={setTab} />
+    </>
+  );
+}
+
 const openAdd = () => userEvent.click(screen.getByRole("button", { name: "Thêm khoản" }));
 const goTab = (name: "Tổng quan" | "Danh mục") => userEvent.click(screen.getByRole("button", { name }));
 async function createCategoryViaTab(name: string) {
@@ -191,7 +204,7 @@ async function createCategoryViaTab(name: string) {
 describe("ExpensePage", () => {
   it("creates a category, records an expense and lists it", async () => {
     fakeBackend();
-    render(<ExpensePage />);
+    render(<WithViews />);
     expect(await screen.findByText("Chưa có khoản nào trong tháng này.")).toBeInTheDocument();
 
     await createCategoryViaTab("Ăn uống");
@@ -215,7 +228,7 @@ describe("ExpensePage", () => {
 
   it("shows income with its own label", async () => {
     fakeBackend();
-    render(<ExpensePage />);
+    render(<WithViews />);
     await screen.findByText("Chưa có khoản nào trong tháng này.");
     await createCategoryViaTab("Lương");
     await openAdd();
@@ -249,7 +262,7 @@ describe("ExpensePage", () => {
 
   it("explains a duplicate category name", async () => {
     fakeBackend();
-    render(<ExpensePage />);
+    render(<WithViews />);
     await screen.findByText("Chưa có khoản nào trong tháng này.");
     await goTab("Danh mục");
     const input = await screen.findByLabelText("Tên danh mục");
@@ -290,14 +303,31 @@ describe("ExpensePage", () => {
     expect(totals).toHaveTextContent("Tổng chi150.000 ₫");
     expect(totals).toHaveTextContent("Chênh lệch+9.850.000 ₫");
 
-    const spent = screen.getByRole("list", { name: "Chi theo danh mục" });
+    const spent = screen.getByRole("list", { name: "Tốn tiền nhất" });
     const rows = within(spent).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Ăn uống 100.000 ₫ 67%");
     expect(rows[1]).toHaveTextContent("Đi lại 50.000 ₫ 33%");
-    expect(within(screen.getByRole("list", { name: "Thu theo danh mục" })).getByText(/Lương/).closest("li")).toHaveTextContent(
-      "Lương 10.000.000 ₫ 100%",
-    );
+    expect(screen.queryByRole("list", { name: "Thu theo danh mục" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Tháng 12/2026" })).toBeInTheDocument();
+  });
+
+  it("lists the five biggest costs and the rest on request", async () => {
+    const names = ["Một", "Hai", "Ba", "Bốn", "Năm", "Sáu"];
+    fakeBackend({ seed: names.map((n, i) => seed("expense", `${(6 - i) * 1000}.00`, "2026-12-02", n)) });
+    render(<ExpensePage />);
+    const spent = await screen.findByRole("list", { name: "Tốn tiền nhất" });
+    expect(within(spent).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(spent).queryByText("Sáu")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xem tất cả 6 danh mục" }));
+    expect(within(spent).getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  it("offers ready-made questions for the assistant", async () => {
+    fakeBackend();
+    const onAsk = vi.fn();
+    render(<ExpensePage onAsk={onAsk} />);
+    await userEvent.click(screen.getByRole("button", { name: "Tháng này khoản nào tốn nhất và nên cắt gì?" }));
+    expect(onAsk).toHaveBeenCalledWith("Tháng này khoản nào tốn nhất và nên cắt gì?");
   });
 
   it("shows a negative balance when spending beats income", async () => {
@@ -373,7 +403,7 @@ describe("ExpensePage", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Lưu" }));
 
     expect(await screen.findByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi80.000 ₫");
-    const spent = screen.getByRole("list", { name: "Chi theo danh mục" });
+    const spent = screen.getByRole("list", { name: "Tốn tiền nhất" });
     expect(within(spent).getByText(/Đi lại/).closest("li")).toHaveTextContent("Đi lại 80.000 ₫");
     expect(screen.queryByRole("form", { name: "Sửa khoản" })).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Đã lưu thay đổi.");
@@ -420,7 +450,7 @@ describe("ExpensePage", () => {
 
   it("renames a category and old entries show the new name", async () => {
     fakeBackend({ seed: SEED, categoryNames: NAMES });
-    render(<ExpensePage />);
+    render(<WithViews />);
     await screen.findByLabelText("Tổng của tháng");
 
     await goTab("Danh mục");
@@ -434,12 +464,12 @@ describe("ExpensePage", () => {
     await goTab("Tổng quan");
     const list = await screen.findByRole("list", { name: "Các khoản trong tháng" });
     expect(await within(list).findByText("Ăn ngoài")).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Chi theo danh mục" })).getByText(/Ăn ngoài/)).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Tốn tiền nhất" })).getByText(/Ăn ngoài/)).toBeInTheDocument();
   });
 
   it("explains a rename to a name already taken", async () => {
     fakeBackend({ seed: SEED, categoryNames: NAMES });
-    render(<ExpensePage />);
+    render(<WithViews />);
     await screen.findByLabelText("Tổng của tháng");
 
     await goTab("Danh mục");
@@ -454,7 +484,7 @@ describe("ExpensePage", () => {
 
   it("archives a category out of the picker but keeps its entries, and unarchives it", async () => {
     fakeBackend({ seed: SEED, categoryNames: NAMES });
-    render(<ExpensePage />);
+    render(<WithViews />);
     await screen.findByLabelText("Tổng của tháng");
     // The picker lives in the add dialog; look at it, then close it again.
     async function pickerHas(name: string) {
@@ -482,7 +512,7 @@ describe("ExpensePage", () => {
 
   it("lets an entry in an archived category keep it while editing", async () => {
     fakeBackend({ seed: SEED, categoryNames: NAMES });
-    render(<ExpensePage />);
+    render(<WithViews />);
     await screen.findByLabelText("Tổng của tháng");
     await goTab("Danh mục");
     await userEvent.click(screen.getByRole("button", { name: "Lưu trữ Ăn uống" }));
@@ -580,67 +610,6 @@ describe("budgets and alerts", () => {
     categoryName: category,
     note: null,
   });
-  const setTotalBudget = async (amount: string) => {
-    await userEvent.click(await screen.findByRole("button", { name: /ngân sách$/i }));
-    const form = screen.getByRole("form", { name: "Đặt ngân sách" });
-    const field = within(form).getByLabelText("Ngân sách cả tháng");
-    await userEvent.clear(field);
-    if (amount) await userEvent.type(field, amount);
-    await userEvent.click(within(form).getByRole("button", { name: "Lưu ngân sách" }));
-  };
-
-  it("invites the owner to set a budget and shows no alert before one exists", async () => {
-    fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("500000.00", "Ăn uống")] });
-    render(<ExpensePage />);
-    expect(await screen.findByText(/Chưa đặt ngân sách/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đặt ngân sách" })).toBeInTheDocument();
-    expect(screen.queryByRole("status", { name: "Cảnh báo ngân sách" })).not.toBeInTheDocument();
-  });
-
-  it("sets a month budget and shows spent, percent and what is left", async () => {
-    fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("2500000.00", "Ăn uống")] });
-    render(<ExpensePage />);
-    await setTotalBudget("10000000");
-    const usage = await screen.findByRole("list", { name: "Mức dùng ngân sách" });
-    expect(usage).toHaveTextContent("Cả tháng");
-    expect(usage).toHaveTextContent("2.500.000 ₫ / 10.000.000 ₫");
-    expect(usage).toHaveTextContent("25%");
-    expect(usage).toHaveTextContent("Còn lại 7.500.000 ₫");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sửa ngân sách" })).toBeInTheDocument();
-  });
-
-  it("sets a category budget next to the month budget, then clears the month one", async () => {
-    const backend = fakeBackend({ categoryNames: ["Ăn uống", "Đi lại"], seed: [spend("1000000.00", "Ăn uống")] });
-    render(<ExpensePage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Đặt ngân sách" }));
-    const form = screen.getByRole("form", { name: "Đặt ngân sách" });
-    await userEvent.type(within(form).getByLabelText("Ngân sách cả tháng"), "5000000");
-    await userEvent.type(within(form).getByLabelText("Ngân sách Ăn uống"), "3000000");
-    await userEvent.click(within(form).getByRole("button", { name: "Lưu ngân sách" }));
-    const usage = await screen.findByRole("list", { name: "Mức dùng ngân sách" });
-    expect(within(usage).getByText("Ăn uống")).toBeInTheDocument();
-    expect(usage).toHaveTextContent("33%");
-    expect(backend.budget.cats["Ăn uống"]).toBe("3000000.00");
-
-    await setTotalBudget("");
-    await waitFor(() => expect(backend.budget.total).toBeUndefined());
-    expect(await screen.findByRole("list", { name: "Mức dùng ngân sách" })).not.toHaveTextContent("Cả tháng");
-  });
-
-  it("keeps the dialog and the typed value and names the field when the amount is wrong", async () => {
-    const backend = fakeBackend({ categoryNames: ["Ăn uống"] });
-    render(<ExpensePage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Đặt ngân sách" }));
-    const form = screen.getByRole("form", { name: "Đặt ngân sách" });
-    await userEvent.type(within(form).getByLabelText("Ngân sách cả tháng"), "-5");
-    await userEvent.click(within(form).getByRole("button", { name: "Lưu ngân sách" }));
-    expect(await within(form).findByRole("alert")).toHaveTextContent("Số tiền phải lớn hơn 0");
-    expect(within(form).getByLabelText("Ngân sách cả tháng")).toHaveValue("-5");
-    expect(within(form).getByLabelText("Ngân sách cả tháng")).toHaveAttribute("aria-invalid", "true");
-    expect(backend.budget.total).toBeUndefined();
-  });
-
   it("warns 'Sắp chạm' at 80% and 'Vượt' with the amount over, in words", async () => {
     const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("800000.00", "Ăn uống")] });
     backend.budget.total = "1000000.00";
@@ -655,10 +624,9 @@ describe("budgets and alerts", () => {
     const over = await screen.findByRole("status", { name: "Cảnh báo ngân sách" });
     expect(over).toHaveTextContent("Vượt ngân sách cả tháng");
     expect(over).toHaveTextContent("vượt 150.000 ₫");
-    expect(screen.getByRole("list", { name: "Mức dùng ngân sách" })).toHaveTextContent("Vượt 150.000 ₫");
   });
 
-  it("hides an alert but keeps the usage, and reports the alert count upward", async () => {
+  it("hides an alert, and reports the alert count upward", async () => {
     const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("900000.00", "Ăn uống")] });
     backend.budget.total = "1000000.00";
     const counts: number[] = [];
@@ -668,7 +636,6 @@ describe("budgets and alerts", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ẩn cảnh báo ngân sách cả tháng" }));
     await waitFor(() => expect(screen.queryByRole("status", { name: "Cảnh báo ngân sách" })).not.toBeInTheDocument());
     expect(counts.at(-1)).toBe(0);
-    expect(screen.getByRole("list", { name: "Mức dùng ngân sách" })).toHaveTextContent("90%");
   });
 
   it("still shows the dashboard when the budget request fails", async () => {
@@ -682,34 +649,8 @@ describe("budgets and alerts", () => {
     );
     render(<ExpensePage />);
     expect(await screen.findByLabelText("Tổng của tháng")).toHaveTextContent("Tổng chi50.000 ₫");
-    expect(screen.queryByRole("button", { name: /ngân sách/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Cảnh báo ngân sách" })).not.toBeInTheDocument();
     expect(screen.queryByText("Không tải được dữ liệu, hãy thử lại.")).not.toBeInTheDocument();
-  });
-
-  it("shows the month-end forecast and, with a month budget, how far over it will go", async () => {
-    const backend = fakeBackend({ categoryNames: ["Ăn uống"], seed: [spend("3000000.00", "Ăn uống")] });
-    const inner = (fetch as unknown as typeof backend).getMockImplementation()!;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string, init?: RequestInit) => {
-        const res = await inner(url, init);
-        if (!url.includes("/budgets") || init?.method) return res;
-        const body = await res.json();
-        return new Response(
-          JSON.stringify({ ...body, forecast: { amount: "9300000.00", overBudget: body.total ? "300000.00" : null } }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
-      }),
-    );
-    const { unmount } = render(<ExpensePage />);
-    const first = await screen.findByText(/Dự báo chi cuối tháng/);
-    expect(first.closest("p")).toHaveTextContent("9.300.000 ₫");
-    expect(screen.queryByText(/Dự báo vượt ngân sách/)).not.toBeInTheDocument();
-    unmount();
-
-    backend.budget.total = "9000000.00";
-    render(<ExpensePage />);
-    expect(await screen.findByText(/Dự báo vượt ngân sách 300\.000 ₫/)).toBeInTheDocument();
   });
 
   it("reminds after days without recording, opens the add dialog from it, and not otherwise", async () => {

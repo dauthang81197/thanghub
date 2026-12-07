@@ -30,6 +30,8 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
   const [alertCount, setAlertCount] = useState(0);
   // Raised when the assistant may have changed data: the page loads it again, keeping what it was showing.
   const [version, setVersion] = useState(0);
+  // A question a page puts to the assistant; the id tells two presses of the same one apart.
+  const [ask, setAsk] = useState<{ id: number; text: string }>();
 
   // The expense tabs are one screen: moving between them does not cover the figures again.
   const screen = section === "account" || section in PATHS ? section : "expense";
@@ -40,7 +42,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
         {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
         {(section === "books" || section === "english" || section === "flashcards") && <LearningTabs section={section} onNavigate={navigate} />}
         {page(section)}
-        <ChatBubble onChanged={() => setVersion((v) => v + 1)} />
+        <ChatBubble ask={ask} onChanged={() => setVersion((v) => v + 1)} />
       </AppLayout>
     </PrivacyProvider>
   );
@@ -80,7 +82,15 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
           />
         );
       default:
-        return <ExpensePage tab={current} onTab={navigate} onAlerts={setAlertCount} dataVersion={version} />;
+        return (
+          <ExpensePage
+            tab={current}
+            onTab={navigate}
+            onAlerts={setAlertCount}
+            onAsk={(text) => setAsk((last) => ({ id: (last?.id ?? 0) + 1, text }))}
+            dataVersion={version}
+          />
+        );
     }
   }
 }

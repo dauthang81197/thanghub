@@ -219,6 +219,17 @@ describe("savings plan tab", () => {
     await waitFor(() => expect(api.reads()).toBe(2));
   });
 
+  it("says on the overview how to spend and how far the fund has got", async () => {
+    backend("saved");
+    const onTab = vi.fn();
+    render(<ExpensePage onTab={onTab} />);
+    const advice = await screen.findByRole("region", { name: "Nên tiêu thế nào" });
+    await waitFor(() => expect(advice).toHaveTextContent("Cần giữ mỗi ngày còn lại"));
+    expect(screen.getByRole("list", { name: "Tiến độ tiết kiệm" })).toHaveTextContent("Quỹ dự phòng");
+    await userEvent.click(within(advice).getByRole("button", { name: "Chi tiết" }));
+    expect(onTab).toHaveBeenCalledWith("plan");
+  });
+
   it("puts the plan's warnings on the dashboard, where they can be hidden", async () => {
     const api = backend("saved", [
       { scope: "plan:2026-12-10", level: "daymax", categoryId: null, name: "", amount: "354839.00", spent: "400000.00", percent: 112 },

@@ -81,10 +81,12 @@ class PlanController {
 
     @GetMapping("/balance")
     BalanceResponse balance() {
-        return new BalanceResponse(service.balance()
-                .map(b -> new BalanceView(b.asOf(), b.since(), money(b.recorded()), money(b.income()),
-                        money(b.expense()), money(b.total()), money(b.savings()), money(b.free())))
-                .orElse(null));
+        return new BalanceResponse(service.balance().map(PlanController::balanceView).orElse(null));
+    }
+
+    static BalanceView balanceView(PlanService.Balance b) {
+        return new BalanceView(b.asOf(), b.since(), money(b.recorded()), money(b.income()), money(b.expense()),
+                money(b.total()), money(b.savings()), money(b.free()));
     }
 
     @PutMapping
@@ -110,7 +112,7 @@ class PlanController {
         return ApiProblem.tooLarge("file", TOO_LARGE).getBody();
     }
 
-    private static Response response(PlanService.View view) {
+    static Response response(PlanService.View view) {
         Plan.Assumptions a = view.assumptions();
         PlanView p = new PlanView(plain(a.salary()), plain(a.rent()), plain(a.savingPercent()), plain(a.dailySpend()),
                 String.valueOf(a.payday()), a.balanceDate(), plain(a.totalMoney()), plain(a.savingsBalance()),
