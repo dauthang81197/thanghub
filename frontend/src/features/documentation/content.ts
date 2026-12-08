@@ -352,7 +352,7 @@ export const DOCUMENTATION: Section[] = [
     id: "hoc-tieng-anh",
     title: "Học tiếng Anh",
     status: "done",
-    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: ảnh cho flashcard (nợ kỹ thuật, chưa có ngày làm).",
+    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách, Học tiếng Anh, Ôn lỗi và Flashcard. Sắp làm: ảnh cho flashcard (nợ kỹ thuật, chưa có ngày làm).",
     features: [
       {
         title: "Ghi lỗi và xem bài ôn",
@@ -389,6 +389,15 @@ export const DOCUMENTATION: Section[] = [
           "Thấy câu hỏi hoặc đáp án sai? Bấm \"Câu hỏi sai? Viết lại bài\" trong hộp bài ôn, xác nhận, rồi đợi vài chục giây: AI viết lại cả bài và 10 câu mới. AI lỗi thì bài cũ được giữ nguyên. Điểm đã nộp, task và buổi ôn không đổi. Bài đã đạt thì không có nút này.",
         ],
         story: "7.3",
+      },
+      {
+        title: "Trang Ôn lỗi",
+        summary: "Mọi bài ôn nằm ở một chỗ, bài chưa đạt đứng trước; bấm \"Làm bài\" là làm ngay.",
+        howTo: [
+          "Mở \"Học tập\" rồi \"Ôn lỗi\". Mục \"Cần ôn\" xếp theo ngày buổi ôn, bài của buổi sớm nhất đứng đầu.",
+          "Bấm \"Làm bài\", đọc công thức, làm 10 câu rồi nộp. Đạt từ 8/10 thì task ôn tự sang xong ở module Task và bài chuyển xuống \"Đã đạt\".",
+          "Bài đã đạt vẫn mở lại được bằng \"Xem lại\". Ghi lỗi mới vẫn ở trang Học tiếng Anh.",
+        ],
       },
       {
         title: "Học flashcard",

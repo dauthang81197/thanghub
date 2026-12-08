@@ -12,6 +12,7 @@ export { default as TasksIcon } from "@mui/icons-material/TaskAltOutlined";
 export { default as DocumentIcon } from "@mui/icons-material/DescriptionOutlined";
 export { default as BookIcon } from "@mui/icons-material/MenuBookOutlined";
 export { default as TranslateIcon } from "@mui/icons-material/TranslateOutlined";
+export { default as ReviewIcon } from "@mui/icons-material/FactCheckOutlined";
 export { default as FlashcardIcon } from "@mui/icons-material/StyleOutlined";
 export { default as CalendarIcon } from "@mui/icons-material/CalendarMonthOutlined";
 export { default as LearningIcon } from "@mui/icons-material/SchoolOutlined";
