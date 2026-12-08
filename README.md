@@ -18,6 +18,16 @@ deploy/    docker-compose chạy local
    - `http://localhost:5173/login/oauth2/code/google` (chạy dev với Vite)
 5. Lưu lại *Client ID* và *Client secret*.
 
+### Đẩy sự kiện sang Google Calendar (tùy chọn)
+
+1. **APIs & Services → Library**: bật *Google Calendar API*.
+2. **OAuth consent screen**: thêm scope `https://www.googleapis.com/auth/calendar.events`.
+3. Thêm vào **Authorized redirect URIs** của client trên: `<địa chỉ app>/api/v1/calendar/google/callback`
+   (ví dụ `http://localhost:8081/api/v1/calendar/google/callback`, `http://localhost:5173/api/v1/calendar/google/callback`).
+4. Chuyển *Publishing status* sang **In production**. Để ở *Testing*, Google thu hồi quyền sau 7 ngày và phải kết nối lại.
+   App cá nhân chưa xác minh sẽ có màn cảnh báo khi cấp quyền; chọn *Advanced* để tiếp tục.
+5. Mở trang Lịch, bấm *Kết nối Google Calendar*.
+
 ## 2. Chạy bằng Docker Compose
 
 ```bash

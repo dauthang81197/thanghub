@@ -67,3 +67,4 @@
   .all-day .slot-items { max-height: 140px; }
   .event-lead { grid-column: 2; }
 }
+.google-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; }

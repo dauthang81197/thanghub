@@ -23,3 +23,11 @@ export const listEvents = (from: string, to: string) => requestJson<CalendarEven
 export const createEvent = (event: EventInput) => requestJson<CalendarEvent>(url, jsonInit("POST", event));
 export const updateEvent = (id: string, event: EventInput) => requestJson<CalendarEvent>(`${url}/${id}`, jsonInit("PUT", event));
 export const deleteEvent = (id: string) => requestVoid(`${url}/${id}`, { method: "DELETE" });
+
+export type GoogleStatus = { configured: boolean; connected: boolean; broken: boolean; waiting: number };
+
+const google = "/api/v1/calendar/google";
+
+export const googleStatus = () => requestJson<GoogleStatus>(google);
+export const connectGoogle = () => requestJson<{ url: string }>(`${google}/connect`, { method: "POST" });
+export const disconnectGoogle = () => requestVoid(google, { method: "DELETE" });
