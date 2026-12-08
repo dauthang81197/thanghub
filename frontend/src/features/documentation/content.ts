@@ -432,10 +432,11 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Đẩy sự kiện sang Google Calendar",
-        summary: "Kết nối một lần, sau đó sự kiện thêm, sửa, xóa ở đây được đẩy sang lịch chính của Google Calendar.",
+        summary: "Kết nối một lần, sau đó sự kiện và task có hạn thêm, sửa, xóa ở đây được đẩy sang lịch chính của Google Calendar.",
         howTo: [
           "Ở trang Lịch bấm \"Kết nối Google Calendar\" rồi cho phép quyền quản lý sự kiện. Không thấy dòng này là máy chủ chưa cấu hình Google.",
           "Sự kiện tự thêm, thêm qua chat và buổi ôn tiếng Anh đều được đẩy sau khoảng 15 giây; sửa, xóa ở đây thì Google đổi theo. Sự kiện một lần đã qua thì không đẩy.",
+          "Task có hạn hiện với tiền tố \"Task:\": chỉ có ngày thì là mục cả ngày, có giờ thì đúng giờ. Task Done được thêm dấu ✓; bỏ hạn hoặc xóa task thì mục bên Google mất. Task đã Done hay đã qua từ trước khi kết nối thì không đẩy.",
           "Chỉ đẩy một chiều: sửa bên Google không quay về đây và sẽ bị ghi đè khi sự kiện đó được sửa ở đây. Mỗi sự kiện dài 1 giờ bên Google, kèm nhắc theo mức bạn chọn.",
           "Lỗi mạng thì tự thử lại. Mất quyền thì hiện \"Kết nối lại\". \"Ngắt kết nối\" chỉ ngừng đẩy, không xóa gì bên Google.",
         ],
