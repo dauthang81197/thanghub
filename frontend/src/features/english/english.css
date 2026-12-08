@@ -39,3 +39,15 @@
 .flashcard-hint { margin: 0; color: var(--ink-muted); font-size: 14px; }
 .flashcard-actions { display: flex; justify-content: center; margin-top: 12px; }
 .flashcard-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.flashcards-tabs { max-width: 360px; margin-bottom: 12px; }
+.recall-form { display: flex; flex-direction: column; margin-top: 12px; }
+.recall-result p { margin: 0 0 4px; }
+.recall-result[data-correct="true"] > p:first-child { color: var(--success, #2e7d32); font-weight: 600; }
+.recall-result[data-correct="false"] > p:first-child { color: var(--danger, #c62828); font-weight: 600; }
+.recall-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.recall-levels li { flex: 1 1 120px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; }
+.recall-levels strong { display: block; font-size: 24px; }
+.recall-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.recall-table th, .recall-table td { padding: 8px 4px; text-align: left; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.recall-table thead th { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
+[data-level="forgot"] { color: var(--danger, #c62828); }

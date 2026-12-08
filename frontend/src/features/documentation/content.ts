@@ -396,9 +396,21 @@ export const DOCUMENTATION: Section[] = [
         howTo: [
           "Mở menu Học tập, chọn Flashcard (trên điện thoại: thanh Học tập, tab Flashcard). Thẻ hiện từ, cách đọc IPA và nút loa 🔊.",
           "Nghĩ nghĩa của từ rồi bấm \"Lật thẻ\" để xem nghĩa và câu ví dụ; \"Thẻ trước\" và \"Thẻ sau\" để chuyển thẻ, \"Xáo trộn\" để đổi thứ tự (bắt đầu lại từ thẻ đầu).",
-          "Thẻ lấy từ phần Từ vựng của Học tiếng Anh; thêm, sửa hay xóa thẻ ở đó. Chưa có từ nào thì trang dẫn bạn sang Học tiếng Anh. Chưa theo dõi từ đã thuộc hay chưa.",
+          "Thẻ lấy từ phần Từ vựng của Học tiếng Anh; thêm, sửa hay xóa thẻ ở đó. Chưa có từ nào thì trang dẫn bạn sang Học tiếng Anh.",
+          "Thẻ xếp theo mức nhớ: từ chưa nhớ đứng trước.",
         ],
         story: "7.5",
+      },
+      {
+        title: "Kiểm tra trí nhớ từ vựng",
+        summary: "Gõ lại từ tiếng Anh từ nghĩa của nó; app chấm, nhớ kết quả từng từ và hỏi các từ chưa nhớ trước.",
+        howTo: [
+          "Ở trang Flashcard chọn \"Kiểm tra\". Mỗi lượt tối đa 10 từ: đọc nghĩa và câu ví dụ đã che từ, gõ từ tiếng Anh rồi Enter. \"Không nhớ\" để xem đáp án, tính là sai.",
+          "Chấm không phân biệt hoa thường, khoảng trắng thừa, dấu chấm cuối và chữ \"to\" đầu động từ; sai chính tả là sai.",
+          "Từ gõ sai quay lại sau vài từ trong cùng lượt. Lượt sau lấy từ \"Chưa nhớ\" trước, rồi \"Chưa kiểm tra\", \"Đang nhớ\", cuối cùng \"Đã nhớ\".",
+          "\"Phân tích\" ghi số từ ở mỗi mức, tỉ lệ gõ đúng và số lần đúng, sai của từng từ. \"Đã nhớ\" là gõ đúng ở 3 ngày khác nhau; gõ đúng nhiều lần trong một ngày chỉ tính một, gõ sai thì tính lại từ đầu.",
+          "Sửa chữ của một thẻ thành từ khác thì kết quả của thẻ đó tính lại từ đầu.",
+        ],
       },
       {
         title: "Từ vựng và flashcard",

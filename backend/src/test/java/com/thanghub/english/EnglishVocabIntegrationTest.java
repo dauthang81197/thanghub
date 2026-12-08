@@ -263,4 +263,33 @@ class EnglishVocabIntegrationTest {
         mvc.perform(post("/api/v1/english/vocab/notes").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
+
+    private ResultActions answer(String id, String typed) throws Exception {
+        return mvc.perform(post("/api/v1/english/vocab/cards/" + id + "/answer").header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(Map.of("answer", typed))));
+    }
+
+    @Test
+    void typingAWordBackIsMarkedAndRemembered() throws Exception {
+        modelAnswers("reluctant");
+        submit("reluctant").andExpect(status().isCreated());
+        String id = JsonPath.read(cards("").andReturn().getResponse().getContentAsString(), "$[0].id");
+
+        answer(id, "  Reluctant. ").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(true))
+                .andExpect(jsonPath("$.card.streak").value(1));
+        // a second time the same day does not lengthen the run
+        answer(id, "reluctant").andExpect(jsonPath("$.card.streak").value(1)).andExpect(jsonPath("$.card.rightCount").value(2));
+        jdbc.update("update eng_card set answered_at = answered_at - interval '1 day'");
+        answer(id, "reluctant").andExpect(jsonPath("$.card.streak").value(2));
+        answer(id, "relutant").andExpect(jsonPath("$.correct").value(false)).andExpect(jsonPath("$.card.streak").value(0));
+        answer(id, "").andExpect(jsonPath("$.correct").value(false));
+        cards("").andExpect(jsonPath("$[0].rightCount").value(3)).andExpect(jsonPath("$[0].wrongCount").value(2))
+                .andExpect(jsonPath("$[0].answeredAt").isNotEmpty());
+        answer(UUID.randomUUID().toString(), "x").andExpect(status().isNotFound());
+
+        // changing the word starts over
+        mvc.perform(patch("/api/v1/english/vocab/cards/" + id).header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(Map.of("word", "eager", "meaning", "háo hức", "example", "I am eager."))))
+                .andExpect(jsonPath("$.wrongCount").value(0)).andExpect(jsonPath("$.answeredAt").isEmpty());
+    }
 }
