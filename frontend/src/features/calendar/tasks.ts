@@ -15,4 +15,6 @@ export type TaskSource = {
   list: () => Promise<CalendarTask[]>;
   /** A new task due on `date`, at `time` (HH:mm) when one is given. */
   create: (title: string, date: string, time?: string) => Promise<void>;
+  /** Puts the date it stands on (due, else start) at the task's new date and time. */
+  move: (task: CalendarTask) => Promise<void>;
 };

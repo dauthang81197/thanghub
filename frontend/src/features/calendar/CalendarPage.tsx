@@ -1,28 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isGone } from "../../shared/api";
-import { useIsPhone } from "../../shared/hooks/useIsPhone";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { useResource } from "../../shared/hooks/useResource";
-import { Button, Card, Dialog, ErrorBanner, PageHeader, SegmentedControl, Skeleton } from "../../shared/ui";
+import { Button, Card, Dialog, ErrorBanner, PageHeader, Skeleton } from "../../shared/ui";
 import { type CalendarEvent, createEvent, type EventInput, listEvents, updateEvent } from "./api";
 import { EventForm } from "./components/EventForm";
 import { EventRow } from "./components/EventRow";
 import { GooglePanel } from "./components/GooglePanel";
 import { ItemList } from "./components/ItemList";
-import { MonthGrid } from "./components/MonthGrid";
 import { NewTaskForm } from "./components/NewTaskForm";
 import { SavedNotice, type Saved } from "./components/SavedNotice";
-import { TimeGrid } from "./components/TimeGrid";
-import { WeekStrip } from "./components/WeekStrip";
 import { dayLabel, todayInVietnam } from "./labels";
 import { byDay, type Item, pressing } from "./month";
+import { datesOf } from "./schedule";
 import type { TaskSource } from "./tasks";
-import { atToday, chooseMode, datesOf, MODES, remembered, stepped, switchTo, titleOfView, UNIT, type View } from "./view";
+import { chooseMode, remembered, type View } from "./view";
 import "./calendar.css";
+
+// The calendar grid is the largest part of the app, so it is fetched only when this page is opened.
+const Schedule = lazy(() => import("./components/Schedule"));
 
 /** The one dialog that can be open. */
 type Open =
-  | { kind: "day"; date: string }
   | { kind: "slot"; date: string; time?: string }
   | { kind: "newEvent"; date?: string; time?: string }
   | { kind: "newTask"; date: string; time?: string }
@@ -43,7 +42,6 @@ export function CalendarPage({
   dataVersion?: number;
 }) {
   const today = todayInVietnam();
-  const phone = useIsPhone();
   const [view, setView] = useState(() => remembered(today));
   const dates = datesOf(view);
   const from = dates[0];
@@ -55,6 +53,9 @@ export function CalendarPage({
   const [open, setOpen] = useState<Open | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [gone, setGone] = useState(false);
+  const [moveFailed, setMoveFailed] = useState(false);
+  /** A drop being saved, shown where it landed until the server's answer is in. */
+  const [moving, setMoving] = useState<Item | null>(null);
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -77,7 +78,9 @@ export function CalendarPage({
   const complete = arrived && !!tasks.data;
   const failed = range.loadError || tasks.loadError;
   const nothing = complete ? "Chưa có việc nào." : failed ? "Chưa tải được đủ việc." : "Đang tải…";
-  const days = byDay(range.data?.events ?? [], tasks.data ?? []);
+  // Kept the same between renders, so the grid does not rebuild what has not changed.
+  const days = useMemo(() => byDay(range.data?.events ?? [], tasks.data ?? []), [range.data, tasks.data]);
+  const items = useMemo(() => [...days.values()].flat().map((item) => (item.key === moving?.key ? moving : item)), [days, moving]);
   const press = tasks.data && pressing(tasks.data, today);
 
   function openItem(item: Item) {
@@ -85,18 +88,12 @@ export function CalendarPage({
     else show({ kind: "event", event: item.event });
   }
 
-  const select = (day: string) => setView((v) => ({ ...v, day }));
-
-  /** A day of the month grid: picked either way, so the week and day views open on it. */
-  function pickDay(date: string) {
-    select(date);
-    if (!phone) show({ kind: "day", date });
-  }
-
   /** Looks somewhere else; what was said about the last save no longer applies there. */
   function look(next: View) {
+    if (next.mode !== view.mode) chooseMode(next.mode);
     setSaved(null);
     setGone(false);
+    setMoveFailed(false);
     setView(next);
   }
 
@@ -148,18 +145,47 @@ export function CalendarPage({
     await afterSave(updated, replanned);
   }
 
+  /** A drop: shown where it landed at once, then saved; a refusal puts it back and says so. */
+  async function move(item: Item, date: string, time: string | null) {
+    setMoveFailed(false);
+    setSaved(null);
+    try {
+      if (item.kind === "event") {
+        // An event always has a time, so a drop on a whole day keeps the one it had.
+        const { event } = item;
+        const to = { ...event, date, startDate: date, time: view.mode === "month" || !time ? event.time : time };
+        if (to.date === event.date && to.time === event.time) return;
+        setMoving({ ...item, date, event: to });
+        await saveMoved(event, { title: event.title, date: to.date, time: to.time, note: event.note ?? "", lead: String(event.lead), repeat: event.repeat });
+      } else {
+        const { task } = item;
+        const to = { ...task, date, time: view.mode === "month" ? task.time : time };
+        if (to.date === task.date && to.time === task.time) return;
+        setMoving({ ...item, date, task: to });
+        await source.move(to);
+        await tasks.reload();
+      }
+    } catch {
+      setMoveFailed(true);
+    } finally {
+      setMoving(null);
+    }
+  }
+
+  async function saveMoved(before: CalendarEvent, input: EventInput) {
+    let updated: CalendarEvent;
+    try {
+      updated = await updateEvent(before.id, input);
+    } catch (e) {
+      if (!isGone(e)) throw e;
+      await afterGone();
+      return;
+    }
+    await afterSave(updated);
+  }
+
   // Asked of what arrived for these days, since whether a series reaches them depends on how it repeats.
   const unlisted = !!saved && arrived && !range.data!.events.some((e) => e.id === saved.event.id);
-
-  const dayItems = (date: string) => (
-    <>
-      <ItemList label={`Việc ngày ${dayLabel(date)}`} items={days.get(date) ?? []} empty={nothing} onOpen={openItem} />
-      <div className="day-add">
-        <Button onClick={() => show({ kind: "newEvent", date })}>Thêm sự kiện</Button>
-        <Button onClick={() => show({ kind: "newTask", date })}>Thêm task</Button>
-      </div>
-    </>
-  );
 
   return (
     <section className="calendar" aria-busy={!failed && !complete}>
@@ -193,88 +219,38 @@ export function CalendarPage({
       {(range.loadError || now.loadError) && <ErrorBanner onRetry={() => void reloadEvents()}>Không tải được sự kiện, hãy thử lại.</ErrorBanner>}
       {tasks.loadError && <ErrorBanner onRetry={() => void tasks.reload()}>Không tải được task, hãy thử lại.</ErrorBanner>}
 
-      <div className="view-switch">
-        <SegmentedControl
-          label="Kiểu xem"
-          options={MODES}
-          value={view.mode}
-          onValueChange={(mode) => {
-            chooseMode(mode);
-            look(switchTo(view, mode));
-          }}
-        />
-      </div>
-      <div
-        className="month-bar"
-        onKeyDown={(k) => {
-          if (k.key === "ArrowLeft") look(stepped(view, -1, today));
-          if (k.key === "ArrowRight") look(stepped(view, 1, today));
-        }}
-      >
-        <Button onClick={() => look(atToday(view, today))}>Hôm nay</Button>
-        <Button variant="ghost" aria-label={`${UNIT[view.mode]} trước`} onClick={() => look(stepped(view, -1, today))}>
-          ‹
-        </Button>
-        <Button variant="ghost" aria-label={`${UNIT[view.mode]} sau`} onClick={() => look(stepped(view, 1, today))}>
-          ›
-        </Button>
-        <h2 aria-live="polite">{titleOfView(view)}</h2>
-      </div>
+      {moveFailed && <ErrorBanner>Không dời được, lịch đã trở về như cũ.</ErrorBanner>}
+      {/* Empty hours must not read as free time while their days are not all in. */}
+      {!complete && !(range.loading && tasks.loading) && (
+        <p role="status" className="muted">
+          {nothing}
+        </p>
+      )}
 
       {range.loading && tasks.loading ? (
         <Skeleton />
-      ) : view.mode === "month" ? (
-        <>
-          <Card className="month-card">
-            <MonthGrid month={view.month} today={today} days={days} phone={phone} selected={view.day} onDay={pickDay} onOpen={openItem} />
-          </Card>
-          {phone && (
-            <Card className="day-panel">
-              <h3>{dayLabel(view.day)}</h3>
-              {dayItems(view.day)}
-            </Card>
-          )}
-        </>
       ) : (
-        <>
-          {/* Empty hours must not read as free time while their days are not all in. */}
-          {!complete && (
-            <p role="status" className="muted">
-              {nothing}
-            </p>
-          )}
+        <Suspense fallback={<Skeleton />}>
           <Card className="month-card">
-            {phone && view.mode === "week" && <WeekStrip dates={dates} today={today} selected={view.day} days={days} onDay={select} />}
-            <TimeGrid
-              label={`Lịch ${UNIT[view.mode].toLowerCase()} theo giờ`}
-              dates={phone ? [view.day] : dates}
-              today={today}
-              days={days}
-              complete={complete}
+            <Schedule
+              view={view}
+              items={items}
+              onView={look}
               onSlot={(date, time) => show({ kind: "slot", date, time })}
               onOpen={openItem}
+              onMove={(item, date, time) => void move(item, date, time)}
             />
           </Card>
-        </>
+        </Suspense>
       )}
 
       {open?.kind === "slot" && (
         <Dialog key="slot" title={`${dayLabel(open.date)}, ${open.time ?? "cả ngày"}`} onClose={close}>
+          {!open.time && <ItemList label={`Việc ngày ${dayLabel(open.date)}`} items={days.get(open.date) ?? []} empty={nothing} onOpen={openItem} />}
           <div className="day-add">
             <Button onClick={() => show({ kind: "newEvent", date: open.date, time: open.time })}>Thêm sự kiện</Button>
             <Button onClick={() => show({ kind: "newTask", date: open.date, time: open.time })}>Thêm task</Button>
           </div>
-          <div className="dialog-close">
-            <Button variant="ghost" onClick={close}>
-              Đóng
-            </Button>
-          </div>
-        </Dialog>
-      )}
-
-      {open?.kind === "day" && (
-        <Dialog key="day" title={dayLabel(open.date)} onClose={close}>
-          {dayItems(open.date)}
           <div className="dialog-close">
             <Button variant="ghost" onClick={close}>
               Đóng
