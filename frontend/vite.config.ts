@@ -49,5 +49,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/setup-tests.ts"],
+    // The scheduler's drag library imports folders, which only a bundler resolves, not Node.
+    server: { deps: { inline: [/@mui\/x-/, /@atlaskit/] } },
   },
 });

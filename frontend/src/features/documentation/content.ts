@@ -418,7 +418,7 @@ export const DOCUMENTATION: Section[] = [
     id: "lich",
     title: "Lịch và nhắc việc",
     status: "done",
-    intro: "Xem sự kiện và task trên lịch tháng theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
+    intro: "Xem sự kiện và task trên lịch theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
         title: "Tự dời việc quá hạn",
@@ -453,28 +453,37 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Lịch tháng",
-        summary: "Lưới tháng như Google Calendar, tuần bắt đầu thứ Hai, gồm cả sự kiện và task.",
+        summary: "Lịch kiểu MUI Scheduler, tuần bắt đầu thứ Hai, gồm cả sự kiện và task.",
         howTo: [
-          "Mở mục \"Lịch\". Bấm ‹ hoặc › để đổi tháng, \"Hôm nay\" để về tháng hiện tại.",
-          "Sự kiện có giờ đứng trước tên. Task có dấu ☐, task ở trạng thái đánh dấu \"Xong\" là ☑ và bị gạch ngang. Task nằm ở Due date, không có thì ở Start date; không có ngày nào thì không hiện.",
-          "Ngày nhiều việc ghi \"+N việc nữa\"; bấm để xem đủ. Trên điện thoại mỗi ngày ghi số việc, bấm vào thì danh sách hiện bên dưới.",
+          "Mở mục \"Lịch\". Bấm ‹ hoặc › để đổi tháng, \"Hôm nay\" để về hôm nay; nút khung bên mở lịch nhỏ để nhảy nhanh tới một ngày.",
+          "Sự kiện màu chàm. Task màu cam có dấu ☐, task ở trạng thái đánh dấu \"Xong\" màu xám và là ☑. Task nằm ở Due date, không có thì ở Start date; không có ngày nào thì không hiện.",
+          "Ngày nhiều việc ghi \"+N việc nữa\" (trên điện thoại ghi \"+N\"); bấm để xem đủ.",
           "Bấm một task để sang trang Task và mở nó; nút quay lại của trình duyệt đưa về đúng kiểu xem và ngày đang xem.",
-          "Chưa kéo thả việc sang ngày khác, chưa nhắc hạn task.",
+          "Chưa nhắc hạn task.",
         ],
         story: "5.5",
       },
       {
-        title: "Xem theo tuần và ngày",
-        summary: "Lưới chia theo giờ cho một tuần hoặc một ngày, cùng sự kiện và task như lưới tháng.",
+        title: "Xem theo tuần, ngày và danh sách",
+        summary: "Lưới chia theo giờ cho một tuần hoặc một ngày, hoặc danh sách 12 ngày tới, cùng sự kiện và task như lưới tháng.",
         howTo: [
-          "Chọn Tháng, Tuần hoặc Ngày ở \"Kiểu xem\"; app nhớ kiểu dùng gần nhất trên máy đó. ‹ và › đi một tháng, tuần hay ngày; \"Hôm nay\" về hôm nay.",
-          "Bấm sự kiện để xem, sửa, xóa; bấm task để sang trang Task, nút quay lại của trình duyệt đưa về đúng chỗ.",
-          "Việc có giờ nằm ở hàng giờ đó, việc không giờ ở hàng \"Cả ngày\". Lưới mở từ 07:00, hoặc sớm hơn nếu có việc sớm hơn.",
+          "Chọn Ngày, Tuần, Tháng hoặc Danh sách ở nút kiểu xem (trên điện thoại nằm trong \"Mở menu\"); app nhớ kiểu dùng gần nhất trên máy đó.",
+          "Bấm sự kiện để xem, sửa, xóa; bấm task để sang trang Task. Trên màn hình cảm ứng, chạm vào việc rồi bấm nút bút chì để mở.",
+          "Việc có giờ là một ô dài 1 giờ, việc không giờ ở hàng \"Cả ngày\". Lưới mở từ 07:00.",
           "Bấm chỗ trống của một giờ rồi chọn \"Thêm sự kiện\" hoặc \"Thêm task\" để tạo đúng ngày giờ đó; ở hàng \"Cả ngày\" thì không điền giờ.",
-          "Trên điện thoại, kiểu Tuần là một hàng 7 ngày; bấm ngày nào thì hiện giờ của ngày đó.",
-          "Sự kiện chưa có giờ kết thúc nên mỗi việc là một ô ở giờ bắt đầu; chưa kéo thả hay kéo giãn.",
+          "Chưa có giờ kết thúc nên chưa kéo giãn được thời lượng.",
         ],
         story: "5.7",
+      },
+      {
+        title: "Kéo thả để dời việc",
+        summary: "Kéo sự kiện hoặc task sang giờ hay ngày khác là lưu luôn.",
+        howTo: [
+          "Ở Tuần hoặc Ngày, kéo tới giờ mới (bước 15 phút). Ở Tháng, kéo sang ngày khác và giữ nguyên giờ.",
+          "Task kéo lên hàng \"Cả ngày\" thì bỏ giờ; sự kiện luôn phải có giờ nên giữ giờ cũ.",
+          "Sự kiện lặp không kéo được: bấm vào để sửa cả chuỗi. Task đã xong cũng không kéo được.",
+          "Lưu không được thì việc trở về chỗ cũ và có thông báo.",
+        ],
       },
       {
         title: "Việc hôm nay",

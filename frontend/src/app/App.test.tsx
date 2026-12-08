@@ -229,14 +229,14 @@ describe("budget alert dot", () => {
     });
     window.history.pushState({}, "", "/calendar");
     render(<App />);
-    await userEvent.click(await screen.findByRole("button", { name: "Tháng sau" }));
-    const heading = `Tháng ${Number(next.slice(5, 7))}/${next.slice(0, 4)}`;
-    await userEvent.click(await screen.findByRole("button", { name: "Task Đặt vé" }));
+    await userEvent.click((await screen.findAllByRole("button", { name: "tháng sau" }, { timeout: 5000 }))[0]);
+    const heading = new RegExp(`tháng ${Number(next.slice(5, 7))} năm ${next.slice(0, 4)}`, "i");
+    await userEvent.click(await screen.findByRole("button", { name: /^☐ Đặt vé/ }));
     const form = await screen.findByRole("form", { name: "Sửa task" });
     expect(within(form).getByRole("textbox", { name: "Task name" })).toHaveValue("Đặt vé");
     expect(window.location.pathname + window.location.search).toBe("/tasks?task=t1");
     window.history.back();
-    expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+    expect((await screen.findAllByText(heading)).length).toBeGreaterThan(0);
     expect(window.location.pathname).toBe("/calendar");
     window.history.pushState({}, "", "/");
   });
@@ -277,7 +277,7 @@ describe("budget alert dot", () => {
     expect(screen.getByText("Sửa giá trị của cột")).toBeInTheDocument();
     expect(screen.getByText("Cột riêng")).toBeInTheDocument();
     expect(screen.getByText("Ẩn và hiện cột")).toBeInTheDocument();
-    expect(screen.getByText("Xem theo tuần và ngày")).toBeInTheDocument();
+    expect(screen.getByText("Xem theo tuần, ngày và danh sách")).toBeInTheDocument();
     window.history.pushState({}, "", "/");
   });
 
