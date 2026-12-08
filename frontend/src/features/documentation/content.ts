@@ -421,6 +421,16 @@ export const DOCUMENTATION: Section[] = [
     intro: "Xem sự kiện và task trên lịch tháng theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
+        title: "Tự dời việc quá hạn",
+        summary: "Task chưa Done và bài ôn tiếng Anh chưa đạt mà đã qua ngày thì tự dời sang 2 ngày sau, đúng giờ cũ.",
+        howTo: [
+          "Việc được tính là quá hạn khi đã hết ngày (giờ Việt Nam); trong ngày vẫn còn hạn đến nửa đêm. Ví dụ hạn 22:00 thứ Hai chưa xong thì sang thứ Ba hạn mới là 22:00 thứ Tư.",
+          "Vẫn chưa xong thì dời tiếp, cứ 2 ngày một lần, đến khi task Done. Task đã Done và task không có hạn thì giữ nguyên.",
+          "Bài ôn chưa đạt 8/10 chuyển sang buổi 22:00 của ngày mới và sự kiện trên Lịch dời theo (Google Calendar cũng đổi nếu đã kết nối). Bài đã đạt ở lại buổi cũ.",
+          "Sự kiện bạn tự tạo trên Lịch không bị dời, vì không có trạng thái xong.",
+        ],
+      },
+      {
         title: "Đẩy sự kiện sang Google Calendar",
         summary: "Kết nối một lần, sau đó sự kiện thêm, sửa, xóa ở đây được đẩy sang lịch chính của Google Calendar.",
         howTo: [

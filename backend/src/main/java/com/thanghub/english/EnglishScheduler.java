@@ -1,5 +1,6 @@
 package com.thanghub.english;
 
+import com.thanghub.core.common.Rollover;
 import com.thanghub.core.common.UuidV7;
 import com.thanghub.core.study.StudyEvents;
 import com.thanghub.core.study.StudyTasks;
@@ -9,12 +10,16 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -52,6 +57,53 @@ class EnglishScheduler {
         step("tasks", this::makeTasks);
         step("events", this::makeEvents);
         step("finish", this::finishPassed);
+    }
+
+    /**
+     * Lessons not passed on the day of their session move to the session two days on, and so does the calendar.
+     * Only the sessions touched here get their event written, so an event the owner removed does not come back.
+     */
+    @Scheduled(fixedDelayString = "${app.rollover.scan-ms:300000}", initialDelayString = "${app.rollover.initial-ms:60000}")
+    synchronized void rollOver() {
+        step("rollover", () -> {
+            Set<UUID> touched = tx.execute(s -> moveMissed());
+            saveEvents(session -> touched.contains(session.getId()) || session.getEventId() == null);
+        });
+    }
+
+    private Set<UUID> moveMissed() {
+        Instant now = Instant.now(clock);
+        LocalDate today = LocalDate.ofInstant(now, ZONE);
+        Map<UUID, List<EnglishLesson>> bySession = lessons.findBySessionIdNotNullOrderByCreatedAtAscPositionAsc()
+                .stream().collect(Collectors.groupingBy(EnglishLesson::getSessionId));
+        Set<UUID> touched = new HashSet<>();
+        for (EnglishSession missed : sessions.findByDayLessThanOrderByDay(today)) {
+            List<EnglishLesson> inside = bySession.getOrDefault(missed.getId(), List.of());
+            List<EnglishLesson> open = inside.stream().filter(l -> l.getPassedAt() == null).toList();
+            if (open.isEmpty()) {
+                continue;
+            }
+            LocalDate day = Rollover.next(missed.getDay(), today);
+            if (!startOf(day).isAfter(now)) {
+                day = day.plusDays(Rollover.STEP_DAYS);
+            }
+            EnglishSession target = sessions.findByDay(day).orElse(null);
+            if (target == null && open.size() == inside.size()) {
+                // nothing was done in it: the session and its event move as they are
+                missed.moveTo(day, startOf(day));
+                sessions.saveAndFlush(missed);
+                touched.add(missed.getId());
+                continue;
+            }
+            if (target == null) {
+                target = sessions.saveAndFlush(new EnglishSession(UuidV7.next(), day, startOf(day), now));
+            }
+            for (EnglishLesson l : open) {
+                lessons.moveSession(l.getId(), missed.getId(), target.getId());
+            }
+            touched.add(target.getId());
+        }
+        return touched;
     }
 
     private static void step(String name, Runnable work) {
@@ -134,12 +186,16 @@ class EnglishScheduler {
     }
 
     private void makeEvents() {
+        saveEvents(session -> true);
+    }
+
+    private void saveEvents(Predicate<EnglishSession> which) {
         Instant now = Instant.now(clock);
         Map<UUID, List<EnglishLesson>> bySession = lessons.findBySessionIdNotNullOrderByCreatedAtAscPositionAsc()
                 .stream().collect(Collectors.groupingBy(EnglishLesson::getSessionId));
         for (EnglishSession session : sessions.findByDayGreaterThanEqualOrderByDay(LocalDate.ofInstant(now, ZONE))) {
             List<EnglishLesson> inside = bySession.get(session.getId());
-            if (inside == null || !session.getStartsAt().isAfter(now)) {
+            if (inside == null || !session.getStartsAt().isAfter(now) || !which.test(session)) {
                 continue;
             }
             String title = "Ôn tiếng Anh (" + inside.size() + " bài)";
