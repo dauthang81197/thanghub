@@ -94,6 +94,18 @@ class VocabService {
         return cards.save(card);
     }
 
+    record Answer(boolean correct, Flashcard card) {}
+
+    /** What was typed for a card; an empty answer means the word did not come to mind. */
+    Answer answer(UUID id, String typed) {
+        return tx.execute(s -> {
+            Flashcard card = cards.findById(id).orElseThrow(() -> ApiProblem.notFound("Không có thẻ này"));
+            boolean correct = Recall.matches(card.getWord(), typed == null ? "" : typed);
+            card.answered(correct, Instant.now(clock));
+            return new Answer(correct, cards.save(card));
+        });
+    }
+
     void delete(UUID id) {
         if (!cards.existsById(id)) {
             throw ApiProblem.notFound("Không có thẻ này");

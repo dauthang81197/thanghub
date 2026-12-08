@@ -24,7 +24,12 @@ class VocabController {
 
     record NoteView(UUID id, String text, String status, Instant createdAt) {}
 
-    record CardView(UUID id, String word, String ipa, String meaning, String example, Instant createdAt) {}
+    record CardView(UUID id, String word, String ipa, String meaning, String example, Instant createdAt, int streak, int rightCount,
+            int wrongCount, Instant answeredAt) {}
+
+    record AnswerBody(String answer) {}
+
+    record AnswerView(boolean correct, CardView card) {}
 
     private final VocabService service;
 
@@ -59,6 +64,12 @@ class VocabController {
         return view(service.update(id, body.word(), body.ipa(), body.meaning(), body.example()));
     }
 
+    @PostMapping("/cards/{id}/answer")
+    AnswerView answer(@PathVariable UUID id, @RequestBody AnswerBody body) {
+        VocabService.Answer a = service.answer(id, body.answer());
+        return new AnswerView(a.correct(), view(a.card()));
+    }
+
     @DeleteMapping("/cards/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id) {
@@ -70,6 +81,7 @@ class VocabController {
     }
 
     private static CardView view(Flashcard c) {
-        return new CardView(c.getId(), c.getWord(), c.getIpa(), c.getMeaning(), c.getExample(), c.getCreatedAt());
+        return new CardView(c.getId(), c.getWord(), c.getIpa(), c.getMeaning(), c.getExample(), c.getCreatedAt(), c.getStreak(),
+                c.getRightCount(), c.getWrongCount(), c.getAnsweredAt());
     }
 }

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarEvent } from "./api";
 import { CalendarPage } from "./CalendarPage";
 import type { CalendarTask, TaskSource } from "./tasks";
@@ -84,7 +84,7 @@ function show(source: TaskSource = fakeTasks().source) {
 
 const sum = () => screen.getByRole("group", { name: "Hôm nay" });
 /** An event or task drawn on the calendar, by the words in its name. */
-// The grid is loaded on demand, which the first test to open it has to sit through.
+// Drawing the grid takes longer than the default wait on a busy machine.
 const slow = { timeout: 5000 };
 const drawn = (name: RegExp) => screen.findByRole("button", { name }, slow);
 const next = (unit = "tháng") => userEvent.click(screen.getAllByRole("button", { name: `${unit} sau` })[0]);
@@ -93,6 +93,9 @@ const askedFor = (asked: string[], from: string, to: string) => waitFor(() => ex
 const ready = () => screen.findAllByRole("button", { name: "Hôm nay" }, slow);
 const toToday = async () => userEvent.click((await ready())[0]);
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole("button", { name }));
+
+// The page fetches its grid on demand; fetched here so no test spends its own time on it.
+beforeAll(() => import("./components/Schedule"), 30_000);
 
 // "Today" is Thursday 10 December 2026 in Vietnam, while it is still the 9th in UTC.
 beforeEach(() => {
