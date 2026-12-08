@@ -421,6 +421,16 @@ export const DOCUMENTATION: Section[] = [
     intro: "Xem sự kiện và task trên lịch tháng theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
+        title: "Đẩy sự kiện sang Google Calendar",
+        summary: "Kết nối một lần, sau đó sự kiện thêm, sửa, xóa ở đây được đẩy sang lịch chính của Google Calendar.",
+        howTo: [
+          "Ở trang Lịch bấm \"Kết nối Google Calendar\" rồi cho phép quyền quản lý sự kiện. Không thấy dòng này là máy chủ chưa cấu hình Google.",
+          "Sự kiện tự thêm, thêm qua chat và buổi ôn tiếng Anh đều được đẩy sau khoảng 15 giây; sửa, xóa ở đây thì Google đổi theo. Sự kiện một lần đã qua thì không đẩy.",
+          "Chỉ đẩy một chiều: sửa bên Google không quay về đây và sẽ bị ghi đè khi sự kiện đó được sửa ở đây. Mỗi sự kiện dài 1 giờ bên Google, kèm nhắc theo mức bạn chọn.",
+          "Lỗi mạng thì tự thử lại. Mất quyền thì hiện \"Kết nối lại\". \"Ngắt kết nối\" chỉ ngừng đẩy, không xóa gì bên Google.",
+        ],
+      },
+      {
         title: "Lịch và nhắc việc qua chat",
         summary: "Nhắn cho trợ lý để thêm, sửa, xóa, tìm sự kiện và xử lý nhắc đang hiện.",
         howTo: [

@@ -7,6 +7,7 @@ import { Button, Card, Dialog, ErrorBanner, PageHeader, SegmentedControl, Skelet
 import { type CalendarEvent, createEvent, type EventInput, listEvents, updateEvent } from "./api";
 import { EventForm } from "./components/EventForm";
 import { EventRow } from "./components/EventRow";
+import { GooglePanel } from "./components/GooglePanel";
 import { ItemList } from "./components/ItemList";
 import { MonthGrid } from "./components/MonthGrid";
 import { NewTaskForm } from "./components/NewTaskForm";
@@ -163,6 +164,8 @@ export function CalendarPage({
   return (
     <section className="calendar" aria-busy={!failed && !complete}>
       <PageHeader title="Lịch" action={{ label: "Thêm sự kiện", onClick: () => show({ kind: "newEvent" }) }} />
+
+      <GooglePanel />
 
       {/* A count that could not be loaded is left out rather than shown as nothing to do. */}
       <div className="today-sum" role="group" aria-label="Hôm nay">

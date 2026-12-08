@@ -28,6 +28,8 @@ Book PDFs are uploaded through the app: if the proxy in front limits request bod
 HTTPS is terminated by nginx-proxy-manager (ports 80/443 are taken): add a Proxy Host for your
 domain → `http://127.0.0.1:30180`, enable SSL, tick *Websockets support* off, *Force SSL* on.
 The Google OAuth client must list `<APP_URL>/login/oauth2/code/google` as an authorized redirect URI.
+For Google Calendar sync also list `<APP_URL>/api/v1/calendar/google/callback`, enable the Google Calendar API,
+and see the root README for the consent screen settings.
 
 ## Book PDFs on Cloudflare R2
 
