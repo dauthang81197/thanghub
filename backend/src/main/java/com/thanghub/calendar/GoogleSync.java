@@ -1,6 +1,7 @@
 package com.thanghub.calendar;
 
 import com.thanghub.core.AppProperties;
+import com.thanghub.core.agenda.DatedItems;
 import com.thanghub.core.web.ApiProblem;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -9,6 +10,7 @@ import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -30,8 +32,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
- * Keeps the owner's Google Calendar like this one, one way only. Each run compares the events here with what
- * was last sent, so it does not matter who changed an event, and a send that failed is simply tried again.
+ * Keeps the owner's Google Calendar like this one, one way only: the events, and the tasks that have a due date.
+ * Each run compares what is here with what was last sent, so it does not matter who changed something, and a send
+ * that failed is simply tried again.
  */
 @Service
 class GoogleSync {
@@ -44,13 +47,16 @@ class GoogleSync {
 
     private final CalendarEventRepository events;
     private final GoogleClient google;
+    private final DatedItems tasks;
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final String redirectUri;
     private final SecretKeySpec key;
     private final SecureRandom random = new SecureRandom();
 
-    GoogleSync(CalendarEventRepository events, GoogleClient google, JdbcTemplate jdbc, Clock clock, AppProperties app) {
+    GoogleSync(CalendarEventRepository events, GoogleClient google, DatedItems tasks, JdbcTemplate jdbc, Clock clock,
+            AppProperties app) {
+        this.tasks = tasks;
         this.events = events;
         this.google = google;
         this.jdbc = jdbc;
@@ -163,14 +169,62 @@ class GoogleSync {
             if (!known && Recurrence.NONE.equals(event.getRepeat()) && event.getStartsAt().isBefore(now)) {
                 continue;
             }
-            Map<String, Object> body = body(event);
-            String hash = HexFormat.of().formatHex(sha256(body.toString()));
-            if (!hash.equals(pushed)) {
-                changes.add(new Change(event.getId(), body, hash));
-            }
+            add(changes, event.getId(), body(event), pushed);
         }
+        LocalDate today = LocalDate.ofInstant(now, CalendarService.LOCAL_ZONE);
+        for (DatedItems.Item task : tasks.dated()) {
+            boolean known = sent.containsKey(task.id());
+            String pushed = sent.remove(task.id());
+            // one finished or past before Google ever had it is history; one sent earlier is kept up to date
+            if (!known && (task.done() || task.date().isBefore(today))) {
+                continue;
+            }
+            add(changes, task.id(), body(task), pushed);
+        }
+        // whatever was sent and is neither an event nor a dated task any more has to go
         sent.keySet().forEach(id -> changes.add(new Change(id, null, null)));
         return changes;
+    }
+
+    private static void add(List<Change> changes, UUID id, Map<String, Object> body, String pushed) {
+        String hash = HexFormat.of().formatHex(sha256(body.toString()));
+        if (!hash.equals(pushed)) {
+            changes.add(new Change(id, body, hash));
+        }
+    }
+
+    /** A task: all day when it only has a date, marked with a tick once finished. */
+    static Map<String, Object> body(DatedItems.Item task) {
+        String title = task.title().isBlank() ? "(chưa đặt tên)" : task.title();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", googleId(task.id()));
+        body.put("status", "confirmed");
+        body.put("summary", (task.done() ? "✓ Task: " : "Task: ") + title);
+        body.put("description", task.note() == null ? "" : task.note());
+        if (task.time() == null) {
+            body.put("start", Map.of("date", task.date().toString()));
+            body.put("end", Map.of("date", task.date().plusDays(1).toString()));
+            body.put("reminders", reminders(null));
+        } else {
+            ZonedDateTime start = task.date().atTime(task.time()).atZone(CalendarService.LOCAL_ZONE);
+            body.put("start", moment(start));
+            body.put("end", moment(start.plusMinutes(DURATION_MINUTES)));
+            body.put("reminders", reminders(task.done() ? null : 0));
+        }
+        return body;
+    }
+
+    /** Ordered maps throughout: the text of a body is what tells whether it changed, also after a restart. */
+    private static Map<String, Object> reminders(Integer minutesBefore) {
+        Map<String, Object> reminders = new LinkedHashMap<>();
+        reminders.put("useDefault", false);
+        if (minutesBefore != null) {
+            Map<String, Object> popup = new LinkedHashMap<>();
+            popup.put("method", "popup");
+            popup.put("minutes", minutesBefore);
+            reminders.put("overrides", List.of(popup));
+        }
+        return reminders;
     }
 
     /** Google accepts our own ids made of 0-9 and a-v, which a UUID without dashes is. */
@@ -187,8 +241,7 @@ class GoogleSync {
         body.put("description", event.getNote() == null ? "" : event.getNote());
         body.put("start", moment(start));
         body.put("end", moment(start.plusMinutes(DURATION_MINUTES)));
-        body.put("reminders", Map.of("useDefault", false,
-                "overrides", List.of(Map.of("method", "popup", "minutes", event.getLeadMinutes()))));
+        body.put("reminders", reminders(event.getLeadMinutes()));
         String rule = rule(event.getRepeat(), start.getDayOfMonth());
         if (rule != null) {
             body.put("recurrence", List.of(rule));
