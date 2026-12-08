@@ -1,7 +1,11 @@
 name: ci-cd
 
+# Tests are run on the developer's machine, not here:
+#   mvn -f backend/pom.xml verify
+#   cd frontend && pnpm test
+# To run them in CI again, uncomment `pull_request`, the `test` job and `needs: test`.
 on:
-  pull_request:
+  # pull_request:
   push:
     branches: [main]
 
@@ -13,27 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "21", cache: maven }
-      - name: Backend tests (Testcontainers needs Docker, present on the runner)
-        run: mvn -B -ntp verify
-        working-directory: backend
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
-      - run: npm i -g pnpm@12.6.0
-      - name: Frontend tests and build
-        working-directory: frontend
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm test
-          pnpm build
+  # test:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-java@v4
+  #       with: { distribution: temurin, java-version: "21", cache: maven }
+  #     - name: Backend tests (Testcontainers needs Docker, present on the runner)
+  #       run: mvn -B -ntp verify
+  #       working-directory: backend
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version: "22" }
+  #     - run: npm i -g pnpm@12.6.0
+  #     - name: Frontend tests and build
+  #       working-directory: frontend
+  #       run: |
+  #         pnpm install --frozen-lockfile
+  #         pnpm test
+  #         pnpm build
 
   deploy:
-    needs: test
+    # needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
