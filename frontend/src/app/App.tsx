@@ -4,7 +4,7 @@ import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, u
 import { BooksPage } from "../features/books";
 import { CalendarPage } from "../features/calendar";
 import { DocumentationPage } from "../features/documentation";
-import { EnglishPage, FlashcardPage } from "../features/english";
+import { EnglishPage, FlashcardPage, ReviewPage } from "../features/english";
 import { ExpensePage } from "../features/expense";
 import { ReminderBell } from "../features/reminders";
 import { TasksPage } from "../features/tasks";
@@ -40,7 +40,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
     <PrivacyProvider scope={screen}>
       <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
         {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
-        {(section === "books" || section === "english" || section === "flashcards") && <LearningTabs section={section} onNavigate={navigate} />}
+        {(section === "books" || section === "english" || section === "review" || section === "flashcards") && <LearningTabs section={section} onNavigate={navigate} />}
         {page(section)}
         <ChatBubble ask={ask} onChanged={() => setVersion((v) => v + 1)} />
       </AppLayout>
@@ -57,6 +57,8 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
         return <BooksPage dataVersion={version} />;
       case "english":
         return <EnglishPage dataVersion={version} />;
+      case "review":
+        return <ReviewPage dataVersion={version} onOpenEnglish={() => navigate("english")} />;
       case "flashcards":
         return <FlashcardPage dataVersion={version} onOpenEnglish={() => navigate("english")} />;
       case "calendar":
