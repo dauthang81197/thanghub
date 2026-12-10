@@ -42,3 +42,33 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   sessionExpired?.();
   return res;
 }
+
+/**
+ * Sends a file with the access token and reports how much has gone, which `fetch` cannot. On a 401 refreshes once
+ * and sends again. Resolves with the status and the body as text.
+ */
+export async function apiUpload(
+  path: string,
+  method: string,
+  body: FormData,
+  onProgress?: (fraction: number) => void,
+): Promise<{ status: number; text: string }> {
+  const send = () =>
+    new Promise<{ status: number; text: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, path);
+      xhr.withCredentials = true;
+      if (accessToken) xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+      };
+      xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+      xhr.onerror = () => reject(new Error("upload failed"));
+      xhr.send(body);
+    });
+  const res = await send();
+  if (res.status !== 401) return res;
+  if (await refreshAccessToken()) return send();
+  sessionExpired?.();
+  return res;
+}

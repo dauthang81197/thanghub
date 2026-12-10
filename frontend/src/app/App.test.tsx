@@ -71,6 +71,32 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Học tiếng Anh" })).toBeInTheDocument();
   });
 
+  it("opens Khóa học from the Học tập group, and Back returns from a course to the list", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      if (url.endsWith("/course/courses"))
+        return json([{ id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, createdAt: "2026-12-10T00:00:00Z" }]);
+      if (url.endsWith("/course/courses/k"))
+        return json({ course: { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, createdAt: "2026-12-10T00:00:00Z" }, lessons: [] });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    await screen.findByText("Xin chào, Owner");
+    const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(within(nav).getByRole("link", { name: "Khóa học" })).toHaveAttribute("href", "/courses");
+    await userEvent.click(within(nav).getByRole("link", { name: "Khóa học" }));
+    expect(await screen.findByRole("heading", { name: "Khóa học" })).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Học tập" })).getByRole("button", { name: "Khóa học" })).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole("button", { name: /Nghe chép/ }));
+    expect(await screen.findByRole("heading", { name: "Danh sách bài học" })).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/courses?course=k");
+
+    window.history.back();
+    expect(await screen.findByRole("heading", { name: "Khóa học" })).toBeInTheDocument();
+  });
+
   it("offers Google sign-in when there is no session", async () => {
     mockFetch(() => json({}, 401));
     render(<App />);

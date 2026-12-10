@@ -12,9 +12,10 @@ spring:
     password: ${DB_PASSWORD:}
   servlet:
     multipart:
-      # Book PDFs. Lazy, so a too large upload is answered by the controller that expects it.
-      max-file-size: 50MB
-      max-request-size: 51MB
+      # The largest upload: lesson videos. Each service holds its own limit (PDF 50 MB, video 500 MB, cover 5 MB).
+      # Lazy, so a too large upload is answered by the controller that expects it.
+      max-file-size: 500MB
+      max-request-size: 501MB
       resolve-lazily: true
   mvc:
     problemdetails:
@@ -58,7 +59,7 @@ app:
       # Upload a backup by itself after changes. On only on the server, so a developer's machine cannot overwrite it.
       auto: ${EXPENSE_BACKUP_AUTO:false}
   r2:
-    # Cloudflare R2 for book PDFs and expense backups. Without all four the app runs; only the file calls answer 503.
+    # Cloudflare R2 for book PDFs, course videos and covers, and expense backups. Without all four the app runs; only the file calls answer 503.
     endpoint: ${R2_ENDPOINT:}
     access-key-id: ${R2_ACCESS_KEY_ID:}
     secret-access-key: ${R2_SECRET_ACCESS_KEY:}
@@ -68,7 +69,7 @@ server:
   forward-headers-strategy: framework
   tomcat:
     # Read the rest of a refused upload, so the browser gets the 413 and not a dropped connection.
-    max-swallow-size: 60MB
+    max-swallow-size: 510MB
 
 management:
   endpoints:
