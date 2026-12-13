@@ -306,6 +306,22 @@ describe("exercise syntax", () => {
     expect(previewGapFill("x [[ | ]] y")).toEqual({ ok: false, error: "Chỗ trống số 1 chưa có đáp án" });
   });
 
+  it("fills the exercise from the PDF with the AI, asking before it replaces one", async () => {
+    const sent = backend({ "POST /api/v1/course/exercise/generate": { exerciseTitle: "Fill in.", exerciseText: "I [[am]] here." } });
+    render(<PartForm submitLabel="Lưu" onSubmit={async () => {}} onCancel={() => {}} />);
+    const ai = screen.getByRole("button", { name: "AI tạo đề từ PDF" });
+    expect(ai).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Link PDF Google Drive/), "https://drive.google.com/file/d/X1234567890/view");
+    await userEvent.click(ai);
+    expect(await screen.findByDisplayValue("I [[am]] here.")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Fill in.")).toBeInTheDocument();
+    expect(sent.find((s) => s.method === "POST")?.body).toEqual({ pdfUrl: "https://drive.google.com/file/d/X1234567890/view" });
+
+    await userEvent.click(screen.getByRole("button", { name: "AI tạo đề từ PDF" }));
+    expect(screen.getByRole("button", { name: "Thay đề hiện tại bằng đề AI?" })).toBeInTheDocument();
+    expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
+  });
+
   it("shows the problem in the lesson form while typing", async () => {
     render(<PartForm submitLabel="Lưu" onSubmit={async () => {}} onCancel={() => {}} />);
     // Typed by paste: user-event reads "[" as the start of a key name.

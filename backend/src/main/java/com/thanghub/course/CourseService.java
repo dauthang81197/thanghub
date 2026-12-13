@@ -493,7 +493,7 @@ class CourseService {
 
     /** The file id out of a Drive share link, or null when the link is blank; anything else is not a Drive file. */
     /** The id of a Drive PDF link, or null when blank; its own field in the error so the form can show it. */
-    private static String pdfId(String url) {
+    static String pdfId(String url) {
         try {
             return driveId(url, "PDF");
         } catch (ErrorResponseException e) {

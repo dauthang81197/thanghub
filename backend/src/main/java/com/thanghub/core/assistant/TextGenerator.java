@@ -25,12 +25,25 @@ public class TextGenerator {
     }
 
     public String generate(String system, String user) {
+        return generate(system, null, user);
+    }
+
+    /** As above, with a PDF the model reads along with the question; the pages are billed as input tokens. */
+    public String generate(String system, byte[] pdf, String user) {
         if (!claude.configured()) {
             throw new Unavailable();
         }
         try {
             var params = claude.request(system, List.of());
-            params.addUserMessage(user);
+            if (pdf == null) {
+                params.addUserMessage(user);
+            } else {
+                params.addUserMessageOfContentBlockParams(List.of(
+                        com.anthropic.models.beta.messages.BetaContentBlockParam.ofDocument(
+                                com.anthropic.models.beta.messages.BetaRequestDocumentBlock.builder()
+                                        .base64Source(java.util.Base64.getEncoder().encodeToString(pdf)).build()),
+                        com.anthropic.models.beta.messages.BetaContentBlockParam.ofText(user)));
+            }
             BetaMessage message = claude.send(params.build(), TOTAL, PER_ATTEMPT);
             if (!BetaStopReason.END_TURN.equals(message.stopReason().orElse(null))) {
                 throw new Unavailable();

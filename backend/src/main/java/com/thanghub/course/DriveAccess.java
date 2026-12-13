@@ -225,6 +225,26 @@ class DriveAccess {
         }
     }
 
+    /** The whole file, for a PDF handed to the model; null when it is larger than {@code max} bytes. */
+    byte[] fetch(String driveId, long max) throws IOException {
+        HttpRequest request = HttpRequest.newBuilder(
+                URI.create(apiUrl + "/files/" + encode(driveId) + "?alt=media&supportsAllDrives=true"))
+                .header("Authorization", "Bearer " + accessToken()).timeout(Duration.ofSeconds(60)).build();
+        try {
+            HttpResponse<InputStream> answer = stream.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            try (InputStream in = answer.body()) {
+                if (answer.statusCode() != 200) {
+                    throw new IOException("Drive answered " + answer.statusCode());
+                }
+                byte[] bytes = in.readNBytes((int) max + 1);
+                return bytes.length > max ? null : bytes;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(e);
+        }
+    }
+
     private synchronized String accessToken() {
         if (cachedAccess != null && Instant.now(clock).isBefore(cachedUntil)) {
             return cachedAccess;
