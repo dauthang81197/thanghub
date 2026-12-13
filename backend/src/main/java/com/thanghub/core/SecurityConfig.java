@@ -42,6 +42,8 @@ public class SecurityConfig {
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         http.securityMatcher("/api/**")
                 .csrf(AbstractHttpConfigurer::disable) // refresh cookie is SameSite=Lax; other calls use bearer
+                // a Drive PDF is shown in a frame of our own page
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
@@ -49,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/calendar/google/callback").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/course/drive/callback").permitAll()
                         // a <video> cannot send the token: the link carries its own signature and expiry
-                        .requestMatchers(HttpMethod.GET, "/api/v1/course/drive/stream/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/course/drive/stream/*", "/api/v1/course/drive/pdf/*").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())
                         .bearerTokenResolver(bearerTokenResolver())

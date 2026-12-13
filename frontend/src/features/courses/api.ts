@@ -51,10 +51,12 @@ export type Part = {
   driveEmbedUrl: string | null;
   /** The part's Drive video played through the connected Drive; null while Drive is not connected. */
   driveStreamUrl: string | null;
-  /** The part has a Drive video and the owner has to connect Google Drive before it plays. */
+  /** The part has a Drive video or PDF and the owner has to connect Google Drive before it shows. */
   driveConnect: boolean;
   /** A Google Drive PDF shown with the part: the viewer address and the link that opens it on Drive. */
   pdfEmbedUrl: string | null;
+  /** The Drive PDF shown through the connected Drive; null while Drive is not connected. */
+  pdfStreamUrl: string | null;
   pdfUrl: string | null;
   exerciseTitle: string | null;
   parts: Piece[];

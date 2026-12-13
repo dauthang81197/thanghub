@@ -203,6 +203,28 @@ class DriveAccessIntegrationTest {
     }
 
     @Test
+    void showsAPdfThroughTheSameConnectionInAFrameOfOurOwnPage() throws Exception {
+        String part = partWithDriveVideo();
+        json(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/course/parts/" + part),
+                "{\"title\":\"P\",\"pdfUrl\":\"https://drive.google.com/file/d/" + FILE + "/view\"}");
+        mvc.perform(get("/api/v1/course/parts/" + part).header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(jsonPath("$.driveConnect").value(true)).andExpect(jsonPath("$.pdfStreamUrl").doesNotExist());
+        connect();
+        String view = mvc.perform(get("/api/v1/course/parts/" + part).header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(jsonPath("$.driveConnect").value(false)).andReturn().getResponse().getContentAsString();
+        String link = JsonPath.read(view, "$.pdfStreamUrl");
+        assertThat(link).startsWith("/api/v1/course/drive/pdf/" + FILE + "?exp=");
+        var pdf = mvc.perform(get(link)).andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "SAMEORIGIN")).andReturn().getResponse();
+        assertThat(pdf.getContentType()).isEqualTo("application/pdf");
+        assertThat(pdf.getHeader("Content-Disposition")).isEqualTo("inline");
+        assertThat(pdf.getContentAsByteArray()).isEqualTo(VIDEO);
+        // a video link does not open the PDF path, nor the other way round
+        mvc.perform(get(link.replace("/pdf/", "/stream/"))).andExpect(status().isForbidden());
+        mvc.perform(get(link.replaceFirst("\\?.*", "") + "?exp=9999999999&sig=x")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void aStreamLinkThatIsForgedOrForAnotherFileIsRefused() throws Exception {
         String part = partWithDriveVideo();
         connect();

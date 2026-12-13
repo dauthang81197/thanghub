@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Course, Marked, Part } from "./api";
@@ -181,6 +181,7 @@ describe("PartPlayer", () => {
     driveStreamUrl: null,
     driveConnect: false,
     pdfEmbedUrl: null,
+    pdfStreamUrl: null,
     pdfUrl: null,
     exerciseTitle: "Fill in the blanks with what you hear.",
     parts: [
@@ -210,6 +211,30 @@ describe("PartPlayer", () => {
     await screen.findByLabelText("Chỗ trống 1");
     expect(container.querySelector("iframe")).toHaveAttribute("src", "https://drive.google.com/file/d/X1234567890/preview");
     expect(container.querySelector("video")).toBeNull();
+  });
+
+  it("shows a Drive PDF through the connected Drive, and asks to connect first when it is not", async () => {
+    const pdf = { pdfEmbedUrl: "https://drive.google.com/file/d/P1234567890/preview", pdfUrl: "https://drive.google.com/file/d/P1234567890/view" };
+    backend({ "GET /api/v1/course/parts/a": { ...part, ...pdf, pdfStreamUrl: "/api/v1/course/drive/pdf/P1234567890?exp=1&sig=s" } });
+    const connected = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    await screen.findByLabelText("Chỗ trống 1");
+    expect(screen.getByTitle("Tài liệu PDF")).toHaveAttribute("src", "/api/v1/course/drive/pdf/P1234567890?exp=1&sig=s");
+    connected.unmount();
+
+    backend({ "GET /api/v1/course/parts/a": { ...part, ...pdf, videoUrl: null, driveConnect: true } });
+    render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    expect(await screen.findByRole("button", { name: "Kết nối Google Drive" })).toBeInTheDocument();
+    expect(screen.queryByTitle("Tài liệu PDF")).toBeNull();
+  });
+
+  it("says why a Drive video does not play", async () => {
+    const stream = "/api/v1/course/drive/stream/X1234567890?exp=1&sig=s";
+    backend({ "GET /api/v1/course/parts/a": { ...part, driveEmbedUrl: "https://drive.google.com/file/d/X1234567890/preview", driveStreamUrl: stream } });
+    const { container } = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    await screen.findByLabelText("Chỗ trống 1");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 403 })));
+    fireEvent.error(container.querySelector("video") as HTMLVideoElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Google Drive không cho đọc file này");
   });
 
   it("shows a PDF beside the video, or alone when the part has no video", async () => {

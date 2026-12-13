@@ -163,20 +163,30 @@ class DriveAccess {
     // ---- signed stream links
 
     String streamPath(String driveId) {
-        long expires = Instant.now(clock).plus(LINK_LIFETIME).getEpochSecond();
-        return "/api/v1/course/drive/stream/" + driveId + "?exp=" + expires + "&sig=" + sign(driveId, expires);
+        return link("stream", driveId);
     }
 
-    boolean valid(String driveId, long expires, String sig) {
+    /** The same, for a PDF the browser shows in its own viewer. */
+    String pdfPath(String driveId) {
+        return link("pdf", driveId);
+    }
+
+    private String link(String kind, String driveId) {
+        long expires = Instant.now(clock).plus(LINK_LIFETIME).getEpochSecond();
+        return "/api/v1/course/drive/" + kind + "/" + driveId + "?exp=" + expires + "&sig="
+                + sign(kind + ":" + driveId, expires);
+    }
+
+    boolean valid(String kind, String driveId, long expires, String sig) {
         return expires >= Instant.now(clock).getEpochSecond() && sig != null
-                && MessageDigest.isEqual(sign(driveId, expires).getBytes(StandardCharsets.UTF_8),
+                && MessageDigest.isEqual(sign(kind + ":" + driveId, expires).getBytes(StandardCharsets.UTF_8),
                         sig.getBytes(StandardCharsets.UTF_8));
     }
 
     // ---- the video itself
 
     /** Passes the file on, with Range so the player can seek. Writes the status itself, never throws to the caller. */
-    void play(String driveId, String range, HttpServletResponse out) throws IOException {
+    void play(String driveId, String range, boolean pdf, HttpServletResponse out) throws IOException {
         String access;
         try {
             access = accessToken();
@@ -212,7 +222,12 @@ class DriveAccess {
             }
             out.setStatus(code);
             String type = answer.headers().firstValue("Content-Type").orElse("");
-            out.setContentType(type.isEmpty() || type.startsWith("application/octet-stream") ? "video/mp4" : type);
+            if (pdf) {
+                out.setContentType("application/pdf");
+                out.setHeader("Content-Disposition", "inline");
+            } else {
+                out.setContentType(type.isEmpty() || type.startsWith("application/octet-stream") ? "video/mp4" : type);
+            }
             answer.headers().firstValue("Content-Length").ifPresent(v -> out.setHeader("Content-Length", v));
             answer.headers().firstValue("Content-Range").ifPresent(v -> out.setHeader("Content-Range", v));
             out.setHeader("Accept-Ranges", "bytes");
