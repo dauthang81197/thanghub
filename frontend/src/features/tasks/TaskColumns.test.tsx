@@ -32,6 +32,7 @@ function fake({ tasks = [task("A")], columns = [], hidden = [], offline, refuse 
     const [what, id, sub] = path.split("/");
     if (method === "GET" && path === "tasks") return respond(state.tasks);
     if (method === "GET" && path === "options") return respond(options);
+    if (method === "GET" && path === "default-tags") return respond([]);
     if (method === "GET" && path === "columns") return respond({ columns: state.columns, hidden: state.hidden });
     if (sub === "usage") return respond({ tasks: state.tasks.filter((t) => t.values[id] !== undefined).length });
     if (state.offline) throw new TypeError("offline");

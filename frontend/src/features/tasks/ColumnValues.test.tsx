@@ -22,6 +22,7 @@ function fake(tasks: Task[] = [task("A")], opts: { offline?: boolean; gone?: boo
     const { pathname, search, searchParams } = new URL(url, "http://localhost");
     if (method === "GET" && pathname === "/api/v1/task/tasks") return respond(tasks);
     if (method === "GET" && pathname === "/api/v1/task/options") return respond(options);
+    if (method === "GET" && pathname === "/api/v1/task/default-tags") return respond([]);
     if (method === "GET" && pathname === "/api/v1/task/columns") return respond({ columns: [], hidden: [] });
     if (opts.offline && method !== "GET") throw new TypeError("offline");
     sent.push(`${method} ${pathname.replace("/api/v1/task/", "")}${search} ${init?.body ?? ""}`.trim());

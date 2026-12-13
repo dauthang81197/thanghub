@@ -11,6 +11,7 @@ import {
   deleteTask,
   type Kind,
   listColumns,
+  listDefaultTags,
   listOptions,
   listTasks,
   type Option,
@@ -19,6 +20,7 @@ import {
   type Property,
   renameColumn as changeColumnName,
   setColumnHidden,
+  setDefaultTags,
   type Task,
   type TaskPatch,
   updateOption,
@@ -67,6 +69,7 @@ export function useTasks() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [options, setOptions] = useState<Option[]>([]);
   const [columns, setColumns] = useState<Columns>({ columns: [], hidden: [] });
+  const [defaultTags, setDefaultTagIds] = useState<string[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<string>();
   /** Each task as the server last confirmed it, the changes not yet answered, and the queue of sends. */
@@ -76,7 +79,11 @@ export function useTasks() {
 
   const reload = useCallback(async () => {
     try {
-      const [nextTasks, nextOptions, nextColumns] = await Promise.all([listTasks(), listOptions(), listColumns()]);
+      // The default filter is a convenience: without it the page still opens, on every task.
+      const [nextTasks, nextOptions, nextColumns, nextDefaults] = await Promise.all([
+        listTasks(), listOptions(), listColumns(), listDefaultTags().catch(() => [] as string[]),
+      ]);
+      setDefaultTagIds(nextDefaults);
       stored.current = new Map(nextTasks.map((t) => [t.id, t]));
       setOptions(nextOptions);
       setColumns(nextColumns);
@@ -215,11 +222,14 @@ export function useTasks() {
   const removeColumn = (id: string) => onValues(() => deleteColumn(id), reload);
   const hideColumn = (key: string, hidden: boolean) => onValues(() => setColumnHidden(key, hidden), rereadColumns);
 
+  const saveDefaultTags = (tags: string[]) =>
+    onValues(async () => setDefaultTagIds(await setDefaultTags(tags)), async () => {});
+
   // Deleting moves tasks between values, so both are read again.
   const removeValue = (id: string, replacement?: string) => onValues(() => deleteOption(id, replacement), reload);
 
   return {
-    tasks, options, columns: columns.columns, hidden: columns.hidden, loadError, notice, reload, gone, save, add, remove,
+    tasks, options, defaultTags, saveDefaultTags, columns: columns.columns, hidden: columns.hidden, loadError, notice, reload, gone, save, add, remove,
     createOption: create, addValue, changeValue, valueUsage, removeValue, addColumn, renameColumn, countColumn, removeColumn, hideColumn,
   };
 }

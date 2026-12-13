@@ -69,6 +69,7 @@ class TaskColumnIntegrationTest {
         jdbc.update("delete from task_creation");
         jdbc.update("delete from task_column");
         jdbc.update("delete from task_hidden_column");
+        jdbc.update("delete from task_default_tag");
         jdbc.update("delete from core_refresh_token");
         jdbc.update("delete from core_user");
         var user = new DefaultOidcUser(List.of(new OidcUserAuthority(new OidcIdToken("t", Instant.now(),
@@ -387,5 +388,29 @@ class TaskColumnIntegrationTest {
         send(delete("/api/v1/task/columns/" + first)).andExpect(status().isNoContent());
         assertThat((System.nanoTime() - began) / 1_000_000).isLessThan(3000);
         assertThat(count("task_value")).isEqualTo(4500);
+    }
+
+    @Test
+    void theDefaultTagsAreKeptReplacedAndDroppedWithTheirTag() throws Exception {
+        String work = option("tags", "work");
+        String home = option("tags", "home");
+        send(get("/api/v1/task/default-tags")).andExpect(jsonPath("$").isEmpty());
+
+        send(put("/api/v1/task/default-tags"), "{\"tags\":[\"%s\",\"%s\",\"%s\"]}".formatted(work, home, work))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        send(put("/api/v1/task/default-tags"), "{\"tags\":[\"%s\"]}".formatted(home))
+                .andExpect(jsonPath("$[0]").value(home));
+
+        send(delete("/api/v1/task/options/" + home + "?replacement=none")).andExpect(status().isNoContent());
+        send(get("/api/v1/task/default-tags")).andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void aDefaultTagMustBeATagThatExists() throws Exception {
+        String status = option("status", "Blocked");
+        send(put("/api/v1/task/default-tags"), "{\"tags\":[\"%s\"]}".formatted(status)).andExpect(status().isBadRequest());
+        send(put("/api/v1/task/default-tags"), "{\"tags\":[\"%s\"]}".formatted(java.util.UUID.randomUUID())).andExpect(status().isBadRequest());
+        send(put("/api/v1/task/default-tags"), "{}").andExpect(status().isBadRequest());
+        assertThat(count("task_default_tag")).isZero();
     }
 }

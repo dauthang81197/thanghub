@@ -45,6 +45,8 @@ class TaskController {
 
     record HiddenBody(Boolean hidden) {}
 
+    record DefaultTagsBody(List<UUID> tags) {}
+
     private final TaskService tasks;
     private final TaskOptionService options;
     private final TaskColumnService columns;
@@ -138,6 +140,16 @@ class TaskController {
             throw ApiProblem.badRequest("hidden", "Hãy chọn ẩn hoặc hiện");
         }
         columns.setHidden(key, body.hidden());
+    }
+
+    @GetMapping("/default-tags")
+    List<UUID> defaultTags() {
+        return columns.defaultTags();
+    }
+
+    @PutMapping("/default-tags")
+    List<UUID> setDefaultTags(@RequestBody DefaultTagsBody body) {
+        return columns.setDefaultTags(body.tags());
     }
 
     /** A task was being given a value at the moment that value was deleted. */
