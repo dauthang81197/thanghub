@@ -33,6 +33,10 @@ class CoursePart {
     @Column(name = "video_size")
     private Long videoSize;
 
+    /** The id of a Google Drive file played in place of an uploaded video; null when there is none. */
+    @Column(name = "drive_id", length = 100)
+    private String driveId;
+
     /** The instruction above the exercise, such as "Fill in the blanks with what you hear." */
     @Column(name = "exercise_title", length = 300)
     private String exerciseTitle;
@@ -46,19 +50,21 @@ class CoursePart {
 
     protected CoursePart() {}
 
-    CoursePart(UUID id, UUID lessonId, int position, String title, String exerciseTitle, String exerciseText,
-            Instant createdAt) {
+    CoursePart(UUID id, UUID lessonId, int position, String title, String driveId, String exerciseTitle,
+            String exerciseText, Instant createdAt) {
         this.id = id;
         this.lessonId = lessonId;
         this.position = position;
         this.title = title;
+        this.driveId = driveId;
         this.exerciseTitle = exerciseTitle;
         this.exerciseText = exerciseText;
         this.createdAt = createdAt;
     }
 
-    void update(String title, String exerciseTitle, String exerciseText) {
+    void update(String title, String driveId, String exerciseTitle, String exerciseText) {
         this.title = title;
+        this.driveId = driveId;
         this.exerciseTitle = exerciseTitle;
         this.exerciseText = exerciseText;
     }
@@ -68,6 +74,7 @@ class CoursePart {
     }
 
     void video(String key, String name, long size) {
+        this.driveId = null;
         this.videoKey = key;
         this.videoName = name;
         this.videoSize = size;
@@ -80,6 +87,7 @@ class CoursePart {
     String getVideoKey() { return videoKey; }
     String getVideoName() { return videoName; }
     Long getVideoSize() { return videoSize; }
+    String getDriveId() { return driveId; }
     String getExerciseTitle() { return exerciseTitle; }
     String getExerciseText() { return exerciseText; }
     Instant getCreatedAt() { return createdAt; }

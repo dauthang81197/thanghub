@@ -43,6 +43,8 @@ export type Part = {
   position: number;
   title: string;
   videoUrl: string | null;
+  /** A Google Drive player address; it wins over an uploaded video. */
+  driveEmbedUrl: string | null;
   exerciseTitle: string | null;
   parts: Piece[];
   blanks: number;
@@ -54,6 +56,7 @@ export type PartSource = {
   title: string;
   videoName: string | null;
   videoSize: number | null;
+  driveUrl: string | null;
   exerciseTitle: string | null;
   exerciseText: string | null;
 };
@@ -68,7 +71,7 @@ export type Marked = {
   results: { blank: number; given: string; correct: boolean; answers: string[] }[];
 };
 export type CourseInput = { title: string; level: string; description: string; parentId?: string };
-export type PartInput = { title: string; exerciseTitle: string; exerciseText: string };
+export type PartInput = { title: string; driveUrl: string; exerciseTitle: string; exerciseText: string };
 
 const url = "/api/v1/course";
 
