@@ -4,6 +4,7 @@ import { useResource } from "../../shared/hooks/useResource";
 import { Button, Card, EmptyState, ErrorBanner, Skeleton } from "../../shared/ui";
 import { getCourse, type LessonRow } from "./api";
 import { CourseCover } from "./components/CourseCover";
+import { CourseProgress, Cups } from "./components/Cups";
 
 export const lessonNumber = (position: number) => String(position).padStart(2, "0");
 
@@ -59,7 +60,13 @@ export function CourseLessonsPage({
                       <span className="muted">{lessonContents(l)}</span>
                     </span>
                     <span className="lesson-score">
-                      {l.bestScore === null ? <span className="muted">Chưa làm</span> : `Điểm cao nhất ${l.bestScore}/${l.total}`}
+                      {l.bestScore === null ? (
+                        <span className="muted">Chưa làm</span>
+                      ) : (
+                        <>
+                          <Cups count={l.cups} /> Điểm cao nhất {l.bestScore}/{l.total}
+                        </>
+                      )}
                     </span>
                   </button>
                 </li>
@@ -71,6 +78,8 @@ export function CourseLessonsPage({
               <CourseCover course={data.course} />
               <h2>{data.course.title}</h2>
               {data.course.level && <p className="muted">{data.course.level}</p>}
+              <CourseProgress done={data.course.doneLessons} graded={data.course.gradedLessons} />
+              {data.course.cups > 0 && <p>{data.course.cups} cúp</p>}
               {data.course.description && <p className="course-description">{data.course.description}</p>}
               <Button onClick={onManage}>Sửa khóa học</Button>
             </Card>

@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { useResource } from "../../shared/hooks/useResource";
 import { EmptyState, ErrorBanner, NavTabs, PageHeader, Skeleton, TextField } from "../../shared/ui";
+import { TrophyIcon } from "../../shared/ui/icons";
 import { type Course, listCourses } from "./api";
 import { CourseCover } from "./components/CourseCover";
+import { CourseProgress } from "./components/Cups";
 import { CourseLessonsPage } from "./CourseLessonsPage";
 import { LessonPlayer } from "./LessonPlayer";
 import { ManageCourse } from "./manage/ManageCourse";
@@ -57,6 +59,7 @@ function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpe
   const [query, setQuery] = useState("");
 
   const levels = groupByLevel(courses ?? []);
+  const totalCups = (courses ?? []).reduce((sum, c) => sum + c.cups, 0);
   // The chosen level can vanish with its last course; fall back instead of showing nothing.
   if (courses !== null && level !== ALL && !levels.some(([l]) => l === level)) setLevel(ALL);
   const needle = query.trim().toLowerCase();
@@ -73,6 +76,9 @@ function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpe
       {courses?.length === 0 && <EmptyState message="Chưa có khóa học nào." action={{ label: "Tạo khóa học", onClick: onManage }} />}
       {courses !== null && courses.length > 0 && (
         <>
+          <p className="course-total" role="status">
+            <TrophyIcon fontSize="small" aria-hidden="true" /> Tổng số cúp: <strong>{totalCups}</strong>
+          </p>
           <div className="course-filters">
             <NavTabs
               label="Trình độ"
@@ -94,6 +100,8 @@ function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpe
                       <CourseCover course={c} />
                       <span className="course-card-title">{c.title}</span>
                       <span className="muted">{c.lessonCount} bài học</span>
+                      <CourseProgress done={c.doneLessons} graded={c.gradedLessons} />
+                      {c.cups > 0 && <span className="muted">{c.cups} cúp</span>}
                     </button>
                   </li>
                 ))}

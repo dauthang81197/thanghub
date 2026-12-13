@@ -8,6 +8,10 @@ export type Course = {
   /** A short-lived link to the cover image; null when there is none. */
   coverUrl: string | null;
   lessonCount: number;
+  /** Cups earned across the course's exercises, and how many of them are done. */
+  cups: number;
+  doneLessons: number;
+  gradedLessons: number;
   createdAt: string;
 };
 export type LessonRow = {
@@ -19,6 +23,7 @@ export type LessonRow = {
   bestScore: number | null;
   total: number | null;
   attempts: number;
+  cups: number;
 };
 export type CourseDetail = { course: Course; lessons: LessonRow[] };
 /** A piece of text, or blank number `blank` (from 1). */
@@ -46,6 +51,11 @@ export type LessonSource = {
 export type Marked = {
   score: number;
   total: number;
+  /** Cups this hand-in earned, and the most the lesson holds now. */
+  cups: number;
+  bestCups: number;
+  /** Whether this hand-in raised the lesson's cups. */
+  improved: boolean;
   results: { blank: number; given: string; correct: boolean; answers: string[] }[];
 };
 export type CourseInput = { title: string; level: string; description: string };

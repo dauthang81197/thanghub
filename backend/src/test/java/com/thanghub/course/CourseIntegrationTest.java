@@ -225,7 +225,78 @@ class CourseIntegrationTest {
         call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("a", "b", "x")));
         detail(course).andExpect(jsonPath("$.lessons[0].bestScore").value(1))
                 .andExpect(jsonPath("$.lessons[0].total").value(1))
-                .andExpect(jsonPath("$.lessons[0].attempts").value(2));
+                .andExpect(jsonPath("$.lessons[0].attempts").value(2))
+                .andExpect(jsonPath("$.lessons[0].cups").value(3));
+    }
+
+    @Test
+    void cupsFollowTheShareOfBlanksRight() {
+        assertThat(CourseService.cups(1, 2)).isEqualTo(1);
+        assertThat(CourseService.cups(4, 5)).isEqualTo(2);
+        assertThat(CourseService.cups(5, 5)).isEqualTo(3);
+        assertThat(CourseService.cups(1, 3)).isZero();
+        assertThat(CourseService.cups(0, 0)).isZero();
+    }
+
+    @Test
+    void aWorseHandInNeverTakesACupAway() throws Exception {
+        String course = addCourse("K", null);
+        String lesson = addLesson(course, "B", "[[a]] [[b]] [[c]] [[d]] [[e]]");
+        hand(lesson, "a", "b", "c", "d", "x").andExpect(jsonPath("$.cups").value(2)).andExpect(jsonPath("$.bestCups").value(2))
+                .andExpect(jsonPath("$.improved").value(true));
+        hand(lesson, "a", "b", "c", "d", "x").andExpect(jsonPath("$.improved").value(false));
+        hand(lesson, "a", "b", "c", "d", "e").andExpect(jsonPath("$.cups").value(3)).andExpect(jsonPath("$.bestCups").value(3));
+        hand(lesson, "x", "x", "x", "x", "x").andExpect(jsonPath("$.cups").value(0)).andExpect(jsonPath("$.bestCups").value(3));
+        detail(course).andExpect(jsonPath("$.lessons[0].cups").value(3))
+                .andExpect(jsonPath("$.course.cups").value(3));
+    }
+
+    @Test
+    void aLessonNotYetDoneHasNoCups() throws Exception {
+        String course = addCourse("K", null);
+        addLesson(course, "B", "[[a]]");
+        detail(course).andExpect(jsonPath("$.lessons[0].cups").value(0))
+                .andExpect(jsonPath("$.course.cups").value(0))
+                .andExpect(jsonPath("$.course.doneLessons").value(0))
+                .andExpect(jsonPath("$.course.gradedLessons").value(1));
+    }
+
+    @Test
+    void courseProgressCountsOnlyLessonsWithAnExercise() throws Exception {
+        String course = addCourse("K", "A1");
+        String one = addLesson(course, "Một", "[[a]] [[b]]");
+        String two = addLesson(course, "Hai", "[[a]]");
+        addLesson(course, "Chỉ video", null);
+        hand(one, "a", "b");
+        hand(two, "x");
+        call(get("/api/v1/course/courses")).andExpect(jsonPath("$[0].cups").value(3))
+                .andExpect(jsonPath("$[0].doneLessons").value(1))
+                .andExpect(jsonPath("$[0].gradedLessons").value(2))
+                .andExpect(jsonPath("$[0].lessonCount").value(3));
+    }
+
+    @Test
+    void aCourseWithoutExercisesHasNoProgressToShow() throws Exception {
+        String course = addCourse("K", null);
+        addLesson(course, "Chỉ video", null);
+        call(get("/api/v1/course/courses")).andExpect(jsonPath("$[0].gradedLessons").value(0))
+                .andExpect(jsonPath("$[0].doneLessons").value(0)).andExpect(jsonPath("$[0].cups").value(0));
+    }
+
+    @Test
+    void deletingALessonTakesItsCupsOffTheCourse() throws Exception {
+        String course = addCourse("K", null);
+        String one = addLesson(course, "Một", "[[a]]");
+        String two = addLesson(course, "Hai", "[[a]]");
+        hand(one, "a");
+        hand(two, "a");
+        call(delete("/api/v1/course/lessons/" + one)).andExpect(status().isNoContent());
+        detail(course).andExpect(jsonPath("$.course.cups").value(3)).andExpect(jsonPath("$.course.doneLessons").value(1))
+                .andExpect(jsonPath("$.course.gradedLessons").value(1));
+    }
+
+    private ResultActions hand(String lesson, String... answers) throws Exception {
+        return call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of(answers)));
     }
 
     @Test

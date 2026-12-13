@@ -439,7 +439,7 @@ export const DOCUMENTATION: Section[] = [
     id: "khoa-hoc",
     title: "Khóa học tiếng Anh",
     status: "done",
-    intro: "Tự tạo khóa học có video và bài điền chỗ trống, rồi học từng bài. Nằm trong nhóm \"Học tập\". Sắp làm: cúp và tiến độ khóa, Study Plan, dạng bài khác (trắc nghiệm, chép chính tả), tài liệu đính kèm.",
+    intro: "Tự tạo khóa học có video và bài điền chỗ trống, rồi học từng bài. Nằm trong nhóm \"Học tập\". Sắp làm: Study Plan, nhiệm vụ hoàn thành khóa, dạng bài khác (trắc nghiệm, chép chính tả), tài liệu đính kèm.",
     features: [
       {
         title: "Học một khóa",
@@ -456,6 +456,15 @@ export const DOCUMENTATION: Section[] = [
           "Xem video (tua được, nút lùi và tới 10 giây); \"Thu gọn\" ẩn video để bài tập rộng hơn.",
           "Điền từng chỗ trống rồi bấm \"Gửi bài\". Không phân biệt hoa thường và khoảng trắng thừa; ô bỏ trống tính sai. Mỗi chỗ trống ghi \"Đúng\" hoặc \"Sai\" kèm đáp án; \"Làm lại\" xóa các ô để làm tiếp. Mọi lần gửi đều được lưu.",
           "Ô \"Danh sách bài học\" ở dưới để chuyển sang bài khác; \"Thoát\" về danh sách bài.",
+        ],
+      },
+      {
+        title: "Cúp và tiến độ",
+        summary: "Mỗi bài có tối đa 3 cúp theo điểm cao nhất; khóa cho biết đã xong bao nhiêu bài.",
+        howTo: [
+          "Đúng từ 50% được 1 cúp, từ 80% được 2 cúp, đúng hết được 3 cúp. Làm lại tốt hơn thì lên cúp; làm kém hơn không bị mất cúp.",
+          "Sau khi gửi bài, màn học báo số cúp vừa nhận. Danh sách bài ghi cúp từng bài; thẻ khóa ghi \"x/y bài\" (bài có ít nhất 1 cúp trên số bài có bài tập) và đầu trang Khóa học ghi tổng số cúp.",
+          "Bài chỉ có video không có bài tập nên không có cúp và không tính vào \"y\".",
         ],
       },
       {

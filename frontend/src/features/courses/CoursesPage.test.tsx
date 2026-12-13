@@ -4,16 +4,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Course, Lesson, Marked } from "./api";
 import { CoursesPage, groupByLevel } from "./CoursesPage";
 import { previewGapFill } from "./gapFill";
+import { cupsMessage } from "./LessonPlayer";
 import { LessonForm } from "./manage/LessonForm";
 
-const course = (id: string, title: string, level: string | null, lessonCount = 2): Course => ({
+const course = (id: string, title: string, level: string | null, lessonCount = 2, progress: Partial<Course> = {}): Course => ({
   id,
   title,
   level,
   description: null,
   coverUrl: null,
   lessonCount,
+  cups: 0,
+  doneLessons: 0,
+  gradedLessons: 0,
   createdAt: "2026-12-10T00:00:00Z",
+  ...progress,
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -69,6 +74,22 @@ describe("CoursesPage catalog", () => {
     expect(onGo).toHaveBeenCalledWith("?course=b");
   });
 
+  it("totals the cups and shows how far each course is", async () => {
+    backend({
+      "GET /api/v1/course/courses": [
+        course("a", "Nghe", "A1", 4, { cups: 5, doneLessons: 2, gradedLessons: 4 }),
+        course("b", "Đọc", "A1", 2, { cups: 2, doneLessons: 1, gradedLessons: 1 }),
+        course("c", "Chỉ video", "A1", 1),
+      ],
+    });
+    render(<CoursesPage search="" onGo={() => {}} />);
+    expect(await screen.findByText("Tổng số cúp:")).toHaveTextContent("Tổng số cúp: 7");
+    expect(screen.getByRole("button", { name: /Nghe/ })).toHaveTextContent("2/4 bài");
+    expect(screen.getByRole("button", { name: /Nghe/ })).toHaveTextContent("5 cúp");
+    expect(screen.getByRole("button", { name: /Chỉ video/ })).not.toHaveTextContent("/0 bài");
+    expect(screen.getByRole("button", { name: /Chỉ video/ })).not.toHaveTextContent("cúp");
+  });
+
   it("puts courses without a level last", () => {
     expect(groupByLevel([course("x", "X", null), course("y", "Y", "A")]).map(([l]) => l)).toEqual(["A", "Khác"]);
   });
@@ -80,8 +101,8 @@ describe("CoursesPage lessons", () => {
       "GET /api/v1/course/courses/k": {
         course: course("k", "Nghe chép", "IELTS Nền tảng"),
         lessons: [
-          { id: "l1", position: 1, title: "Bài nghe 1", hasVideo: true, blanks: 3, bestScore: 2, total: 3, attempts: 1 },
-          { id: "l2", position: 2, title: "Bài nghe 2", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0 },
+          { id: "l1", position: 1, title: "Bài nghe 1", hasVideo: true, blanks: 3, bestScore: 2, total: 3, attempts: 1, cups: 1 },
+          { id: "l2", position: 2, title: "Bài nghe 2", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
         ],
       },
     });
@@ -90,6 +111,7 @@ describe("CoursesPage lessons", () => {
     expect(rows[0]).toHaveTextContent("01");
     expect(rows[0]).toHaveTextContent("Video · 3 chỗ trống");
     expect(rows[0]).toHaveTextContent("Điểm cao nhất 2/3");
+    expect(within(rows[0]).getByRole("img", { name: "1/3 cúp" })).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent("Chưa có nội dung");
     expect(rows[1]).toHaveTextContent("Chưa làm");
   });
@@ -115,6 +137,9 @@ describe("LessonPlayer", () => {
   const marked: Marked = {
     score: 1,
     total: 2,
+    cups: 1,
+    bestCups: 1,
+    improved: true,
     results: [
       { blank: 1, given: "photos", correct: true, answers: ["photos", "pictures"] },
       { blank: 2, given: "lost", correct: false, answers: ["forgot"] },
@@ -133,7 +158,7 @@ describe("LessonPlayer", () => {
     expect(container.querySelector("video")).toHaveAttribute("src", "https://files.example/v.mp4");
 
     await userEvent.click(screen.getByRole("button", { name: "Gửi bài →" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Bạn đúng 1/2 chỗ trống.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Bạn đúng 1/2 chỗ trống. Bạn nhận được 1 cúp.");
     expect(sent.find((s) => s.method === "POST")?.body).toEqual({ answers: ["photos", "lost"] });
     expect(screen.getByText("Đúng")).toBeInTheDocument();
     expect(screen.getByText("Sai · đáp án: forgot")).toBeInTheDocument();
@@ -159,6 +184,14 @@ describe("LessonPlayer", () => {
     await screen.findByLabelText("Chỗ trống 1");
     await userEvent.click(screen.getByRole("button", { name: "✕ Thoát" }));
     expect(onGo).toHaveBeenCalledWith("?course=k");
+  });
+});
+
+describe("cups message", () => {
+  it("says what a hand-in earned, and that a worse one keeps the lesson's cups", () => {
+    expect(cupsMessage({ bestCups: 2, improved: true })).toBe("Bạn nhận được 2 cúp.");
+    expect(cupsMessage({ bestCups: 2, improved: false })).toBe("Bài này vẫn giữ 2 cúp.");
+    expect(cupsMessage({ bestCups: 0, improved: false })).toBe("Chưa đủ 50% để nhận cúp, hãy làm lại.");
   });
 });
 
