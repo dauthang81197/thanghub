@@ -215,6 +215,25 @@ class CourseIntegrationTest {
     }
 
     @Test
+    void addsManyLessonsAtOnceAfterTheOnesThereAreAndNoneWhenOneIsBad() throws Exception {
+        String course = addCourse("K", null);
+        addLesson(course, "Lesson 1");
+        call(post("/api/v1/course/courses/" + course + "/lessons/bulk"), Map.of("titles", List.of("Danh từ", " Mind map 1 ", "Mini Test")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].position").value(2)).andExpect(jsonPath("$[2].title").value("Mini Test"));
+        detail(course).andExpect(jsonPath("$.lessons.length()").value(4))
+                .andExpect(jsonPath("$.lessons[2].title").value("Mind map 1")).andExpect(jsonPath("$.lessons[3].position").value(4));
+
+        call(post("/api/v1/course/courses/" + course + "/lessons/bulk"), Map.of("titles", List.of("Ok", " ")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("titles"));
+        call(post("/api/v1/course/courses/" + course + "/lessons/bulk"), Map.of("titles", List.of()))
+                .andExpect(status().isBadRequest());
+        call(post("/api/v1/course/courses/" + parent + "/lessons/bulk"), Map.of("titles", List.of("A")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("courseId"));
+        detail(course).andExpect(jsonPath("$.lessons.length()").value(4));
+    }
+
+    @Test
     void aPartKnowsItsLessonAndCourse() throws Exception {
         String course = addCourse("K", null);
         String lesson = addLesson(course, "Bài");

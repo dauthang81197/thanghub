@@ -34,6 +34,8 @@ class CourseController {
 
     record LessonBody(String title) {}
 
+    record LessonsBody(List<String> titles) {}
+
     record PartBody(String title, String driveUrl, String exerciseTitle, String exerciseText) {}
 
     record OrderBody(List<UUID> lessonIds, List<UUID> partIds) {}
@@ -127,6 +129,12 @@ class CourseController {
     @ResponseStatus(HttpStatus.CREATED)
     LessonRow addLesson(@PathVariable UUID id, @RequestBody LessonBody body) {
         return lessonRows(List.of(service.addLesson(id, body == null ? null : body.title()))).get(0);
+    }
+
+    @PostMapping("/courses/{id}/lessons/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<LessonRow> addLessons(@PathVariable UUID id, @RequestBody LessonsBody body) {
+        return lessonRows(service.addLessons(id, body == null ? null : body.titles()));
     }
 
     @GetMapping("/lessons/{id}")

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Course, CourseDetail, LessonRow } from "./api";
 import { CourseAdminPage } from "./CourseAdminPage";
+import { quickTitles } from "./manage/ManageLessons";
 
 const course = (id: string, title: string, parentId: string | null): Course => ({
   id,
@@ -111,5 +112,31 @@ describe("CourseAdminPage", () => {
     await userEvent.type(screen.getByLabelText("Tên part"), "Part C");
     await userEvent.click(within(screen.getByRole("form", { name: "Part" })).getByRole("button", { name: "Thêm part" }));
     expect(sent.find((s) => s.path.endsWith("/lessons/l2/parts"))?.body).toMatchObject({ title: "Part C" });
+  });
+
+  it("adds many lessons at once from a pasted list, without the leading Lesson number", async () => {
+    const child = course("k", "Nghe", "p");
+    const sent = backend({
+      "GET /api/v1/course/courses/k": { course: child, parent: { id: "p", title: "IELTS" }, children: [], lessons } satisfies CourseDetail,
+      "GET /api/v1/course/courses": [],
+      "POST /api/v1/course/courses/k/lessons/bulk": [],
+    });
+    render(<CourseAdminPage search="?course=k" onGo={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Thêm nhanh nhiều bài" }));
+    const form = screen.getByRole("form", { name: "Thêm nhanh nhiều bài" });
+    await userEvent.click(within(form).getByLabelText("Mỗi dòng một bài học"));
+    await userEvent.paste("Lesson 2 Danh từ\n\nLesson 3 Mind map 1\nMini Test\nZ.Final test");
+    expect(within(form).getByRole("status")).toHaveTextContent("Sẽ thêm 4 bài: Danh từ, Mind map 1, Mini Test…");
+    await userEvent.click(within(form).getByRole("button", { name: "Thêm 4 bài" }));
+    expect(sent.find((s) => s.path.endsWith("/courses/k/lessons/bulk"))?.body).toEqual({
+      titles: ["Danh từ", "Mind map 1", "Mini Test", "Z.Final test"],
+    });
+  });
+});
+
+describe("quickTitles", () => {
+  it("drops blank lines and, when asked, a leading Lesson number but never the whole title", () => {
+    expect(quickTitles("Lesson 10 Mind map 4\n  \nlesson 11: Các mẫu câu\nLesson 12", true)).toEqual(["Mind map 4", "Các mẫu câu", "Lesson 12"]);
+    expect(quickTitles("Lesson 2 Danh từ", false)).toEqual(["Lesson 2 Danh từ"]);
   });
 });

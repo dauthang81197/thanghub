@@ -2,9 +2,10 @@ import { type FormEvent, useState } from "react";
 import { errorMessage } from "../../../shared/api";
 import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { useSubmit } from "../../../shared/hooks/useSubmit";
-import { Button, Card, ConfirmActions, Dialog, EmptyState, ErrorBanner, FormActions, FormError, TextField } from "../../../shared/ui";
+import { Button, Card, CheckField, ConfirmActions, Dialog, EmptyState, ErrorBanner, FormActions, FormError, TextField } from "../../../shared/ui";
 import {
   addLesson,
+  addLessons,
   addPart,
   deleteLesson,
   deletePart,
@@ -25,6 +26,7 @@ import { PartForm } from "./PartForm";
 
 type Dialogs =
   | { kind: "new-lesson" }
+  | { kind: "quick-lessons" }
   | { kind: "rename"; lesson: LessonRow }
   | { kind: "new-part"; lessonId: string }
   | { kind: "part"; source: PartSource };
@@ -68,9 +70,12 @@ export function ManageLessons({ courseId, lessons, onChanged }: { courseId: stri
     <>
       <div className="manage-lessons-head">
         <h2>Bài học</h2>
-        <Button variant="primary" onClick={() => setDialog({ kind: "new-lesson" })}>
-          Thêm bài học
-        </Button>
+        <span className="manage-acts">
+          <Button onClick={() => setDialog({ kind: "quick-lessons" })}>Thêm nhanh nhiều bài</Button>
+          <Button variant="primary" onClick={() => setDialog({ kind: "new-lesson" })}>
+            Thêm bài học
+          </Button>
+        </span>
       </div>
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {lessons.length === 0 && <EmptyState message="Khóa này chưa có bài học." />}
@@ -109,6 +114,18 @@ export function ManageLessons({ courseId, lessons, onChanged }: { courseId: stri
             onCancel={close}
             onSubmit={async (title) => {
               await addLesson(courseId, title);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog?.kind === "quick-lessons" && (
+        <Dialog title="Thêm nhanh nhiều bài" onClose={close}>
+          <QuickLessonsForm
+            onCancel={close}
+            onSubmit={async (titles) => {
+              await addLessons(courseId, titles);
               close();
               onChanged();
             }}
@@ -289,6 +306,50 @@ function PartRowItem({
         />
       </span>
     </li>
+  );
+}
+
+/** A title per line; the number of the lesson shows beside it, so a leading "Lesson 2" can be left out. */
+export function quickTitles(text: string, stripNumber: boolean) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const title = line.trim();
+      const bare = stripNumber ? title.replace(/^lesson\s*\d+\s*[:.\-–]?\s*/i, "") : title;
+      return bare || title;
+    })
+    .filter(Boolean);
+}
+
+function QuickLessonsForm({ onSubmit, onCancel }: { onSubmit: (titles: string[]) => Promise<void>; onCancel: () => void }) {
+  const [text, setText] = useState("");
+  const [strip, setStrip] = useState(true);
+  const form = useSubmit();
+  const titles = quickTitles(text, strip);
+  function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (titles.length === 0) return;
+    void form.run(() => onSubmit(titles));
+  }
+  return (
+    <form onSubmit={submit} aria-label="Thêm nhanh nhiều bài">
+      <TextField
+        label="Mỗi dòng một bài học"
+        autoFocusInDialog
+        rows={10}
+        value={text}
+        onValueChange={setText}
+        placeholder={"Lesson 2 Danh từ\nLesson 3 Mind map 1\nMini Test"}
+        error={form.errorFor("titles")}
+        hint="Dán cả danh sách; các bài được thêm vào cuối khóa theo đúng thứ tự."
+      />
+      <CheckField label={'Bỏ chữ "Lesson N" ở đầu dòng (số bài đã hiện bên cạnh)'} checked={strip} onCheckedChange={setStrip} />
+      <p className="muted" role="status">
+        {titles.length === 0 ? "Chưa có bài nào." : `Sẽ thêm ${titles.length} bài: ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? "…" : ""}`}
+      </p>
+      <FormError message={form.formError} />
+      <FormActions onCancel={onCancel} submitLabel={titles.length > 1 ? `Thêm ${titles.length} bài` : "Thêm bài"} sending={form.sending} />
+    </form>
   );
 }
 
