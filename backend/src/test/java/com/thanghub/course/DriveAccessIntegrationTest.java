@@ -58,6 +58,7 @@ class DriveAccessIntegrationTest {
 
     static final List<Call> CALLS = new ArrayList<>();
     static volatile boolean revoked;
+    static volatile boolean driveDown;
     static final HttpServer GOOGLE = start();
 
     static HttpServer start() {
@@ -75,6 +76,14 @@ class DriveAccessIntegrationTest {
                     exchange.sendResponseHeaders(bad ? 400 : 200, out.length);
                     exchange.getResponseBody().write(out);
                 } else {
+                    if (driveDown) {
+                        byte[] err = "{\"error\":{\"code\":403,\"errors\":[{\"reason\":\"accessNotConfigured\"}]}}"
+                                .getBytes(StandardCharsets.UTF_8);
+                        exchange.sendResponseHeaders(403, err.length);
+                        exchange.getResponseBody().write(err);
+                        exchange.close();
+                        return;
+                    }
                     String range = exchange.getRequestHeaders().getFirst("Range");
                     CALLS.add(new Call(path, exchange.getRequestHeaders().getFirst("Authorization"), range));
                     byte[] out = VIDEO;
@@ -122,6 +131,7 @@ class DriveAccessIntegrationTest {
         jdbc.update("delete from crs_drive_state");
         CALLS.clear();
         revoked = false;
+        driveDown = false;
         bearer = "Bearer " + accessToken();
     }
 
@@ -308,5 +318,22 @@ class DriveAccessIntegrationTest {
         generate(PDF).andExpect(status().isServiceUnavailable());
         mvc.perform(post("/api/v1/course/exercise/generate").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sayswhyDriveRefusedWithGooglesOwnErrorCode() throws Exception {
+        String part = partWithDriveVideo();
+        connect();
+        String link = JsonPath.read(mvc.perform(get("/api/v1/course/parts/" + part)
+                .header(HttpHeaders.AUTHORIZATION, bearer)).andReturn().getResponse().getContentAsString(),
+                "$.driveStreamUrl");
+        driveDown = true;
+        var refused = mvc.perform(get(link)).andExpect(status().isForbidden()).andReturn().getResponse();
+        assertThat(refused.getContentAsString()).isEqualTo("drive:403:accessNotConfigured");
+        driveDown = false;
+        mvc.perform(delete("/api/v1/course/drive").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isNoContent());
+        assertThat(mvc.perform(get(link)).andExpect(status().isForbidden()).andReturn().getResponse()
+                .getContentAsString()).isEqualTo("not-connected");
     }
 }

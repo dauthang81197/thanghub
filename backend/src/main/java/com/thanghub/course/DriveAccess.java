@@ -191,10 +191,13 @@ class DriveAccess {
         try {
             access = accessToken();
         } catch (IllegalStateException | Revoked e) {
-            out.sendError(HttpServletResponse.SC_FORBIDDEN);
+            refuse(out, HttpServletResponse.SC_FORBIDDEN, e instanceof Revoked ? "token:invalid_grant" : "not-connected");
+            return;
+        } catch (HttpClientErrorException e) {
+            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "token:" + reason(e.getResponseBodyAsString()));
             return;
         } catch (RuntimeException e) {
-            out.sendError(HttpServletResponse.SC_BAD_GATEWAY);
+            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "token:" + e.getClass().getSimpleName());
             return;
         }
         HttpRequest.Builder request = HttpRequest.newBuilder(
@@ -208,16 +211,17 @@ class DriveAccess {
             answer = stream.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            out.sendError(HttpServletResponse.SC_BAD_GATEWAY);
+            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "io:interrupted");
             return;
         } catch (IOException e) {
-            out.sendError(HttpServletResponse.SC_BAD_GATEWAY);
+            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "io:" + e.getClass().getSimpleName());
             return;
         }
         try (InputStream in = answer.body()) {
             int code = answer.statusCode();
             if (code != 200 && code != 206) {
-                out.sendError(code == 404 ? 404 : code == 401 || code == 403 ? 403 : 502);
+                String why = "drive:" + code + ":" + reason(new String(in.readNBytes(4096), StandardCharsets.UTF_8));
+                refuse(out, code == 404 ? 404 : code == 401 || code == 403 ? 403 : 502, why);
                 return;
             }
             out.setStatus(code);
@@ -237,6 +241,31 @@ class DriveAccess {
             } catch (IOException e) {
                 // the player closed the connection, as it does when it seeks
             }
+        }
+    }
+
+    /**
+     * Says no with Google's own word for why (an error code such as {@code accessNotConfigured}, never file content),
+     * so the page can tell the owner what to fix; it is logged too.
+     */
+    private static void refuse(HttpServletResponse out, int status, String why) throws IOException {
+        LOG.warn("Drive stream refused: {}", why);
+        out.setStatus(status);
+        out.setContentType("text/plain;charset=UTF-8");
+        out.getWriter().write(why);
+    }
+
+    /** The short error code in a Google error body, or "unknown". */
+    private static String reason(String body) {
+        try {
+            JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
+            JsonNode error = json.path("error");
+            String code = error.isTextual() ? error.asText() : error.path("errors").path(0).path("reason").asText(
+                    error.path("status").asText(""));
+            String clean = code.replaceAll("[^A-Za-z0-9_.-]", "");
+            return clean.isEmpty() ? "unknown" : clean.substring(0, Math.min(60, clean.length()));
+        } catch (IOException | RuntimeException e) {
+            return "unknown";
         }
     }
 
