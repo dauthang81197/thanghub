@@ -471,7 +471,7 @@ export const DOCUMENTATION: Section[] = [
         title: "Tạo và sửa khóa học",
         summary: "Tạo khóa, thêm bài, tải video và ảnh bìa, soạn bài điền chỗ trống, đổi thứ tự bài.",
         howTo: [
-          "Ở trang Khóa học bấm \"Quản lý khóa học\", rồi \"Tạo khóa học\" (tên, trình độ gõ tự do, mô tả).",
+          "Mở nhóm \"Cấu hình\" ở menu bên trái, chọn \"Tạo khóa học\" (trang riêng, đường dẫn /config/courses), rồi bấm \"Tạo khóa học\" (tên, trình độ gõ tự do, mô tả). Trang Khóa học chỉ để học; ở đó nút \"Tạo và sửa khóa học\" và \"Sửa khóa học\" đưa bạn sang trang này.",
           "Trong khóa: \"Tải ảnh bìa\" (jpg, png, webp, tối đa 5 MB), \"Thêm bài học\", nút ↑ ↓ để đổi thứ tự, \"Tải video\" cho từng bài (mp4 hoặc webm, tối đa 500 MB, có hiện phần trăm).",
           "Bài tập: viết đoạn văn, đáp án nằm trong [[ ]], nhiều đáp án đúng ngăn bằng |, ví dụ \"I used it to take [[photos|pictures]]\". Form hiện số chỗ trống và báo ngay khi thiếu \"]]\".",
           "Xóa bài hoặc xóa khóa thì mất luôn video và điểm, không khôi phục được. Video và ảnh lưu trên Cloudflare R2; chưa cấu hình R2 thì không tải lên được nhưng vẫn học được phần chữ.",

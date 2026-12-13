@@ -3,7 +3,7 @@ import { ChatBubble } from "../features/assistant";
 import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, useSession } from "../features/auth";
 import { BooksPage } from "../features/books";
 import { CalendarPage } from "../features/calendar";
-import { CoursesPage } from "../features/courses";
+import { CourseAdminPage, CoursesPage } from "../features/courses";
 import { DocumentationPage } from "../features/documentation";
 import { EnglishPage, FlashcardPage, ReviewPage } from "../features/english";
 import { ExpensePage } from "../features/expense";
@@ -61,7 +61,14 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       case "review":
         return <ReviewPage dataVersion={version} onOpenEnglish={() => navigate("english")} />;
       case "courses":
-        return <CoursesPage search={search} onGo={(query) => navigate("courses", query)} dataVersion={version} />;
+        return <CoursesPage
+            search={search}
+            onGo={(query) => navigate("courses", query)}
+            onManage={(id) => navigate("courseAdmin", id ? `?course=${id}` : "")}
+            dataVersion={version}
+          />;
+      case "courseAdmin":
+        return <CourseAdminPage search={search} onGo={(query) => navigate("courseAdmin", query)} />;
       case "flashcards":
         return <FlashcardPage dataVersion={version} onOpenEnglish={() => navigate("english")} />;
       case "calendar":

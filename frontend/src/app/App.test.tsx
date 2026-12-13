@@ -17,7 +17,10 @@ const emptySummary = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.pushState({}, "", "/");
+});
 
 describe("App", () => {
   it("shows the home page with the user's email once signed in", async () => {
@@ -95,6 +98,44 @@ describe("App", () => {
 
     window.history.back();
     expect(await screen.findByRole("heading", { name: "Khóa học" })).toBeInTheDocument();
+  });
+
+  it("keeps making courses under Cấu hình, apart from the learning pages", async () => {
+    const course = { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, cups: 0, doneLessons: 0, gradedLessons: 0, createdAt: "2026-12-10T00:00:00Z" };
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      if (url.endsWith("/course/courses")) return json([course]);
+      if (url.endsWith("/course/courses/k")) return json({ course, lessons: [] });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    await screen.findByText("Xin chào, Owner");
+    const nav = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(within(nav).getByText("Cấu hình")).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Tạo khóa học" })).toHaveAttribute("href", "/config/courses");
+    await userEvent.click(within(nav).getByRole("link", { name: "Tạo khóa học" }));
+    expect(await screen.findByRole("heading", { name: "Quản lý khóa học" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/config/courses");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Sửa" }));
+    expect(window.location.pathname + window.location.search).toBe("/config/courses?course=k");
+    window.history.back();
+    expect(await screen.findByRole("heading", { name: "Quản lý khóa học" })).toBeInTheDocument();
+  });
+
+  it("sends the course page's edit button to the course in Cấu hình", async () => {
+    const course = { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, cups: 0, doneLessons: 0, gradedLessons: 0, createdAt: "2026-12-10T00:00:00Z" };
+    window.history.pushState({}, "", "/courses?course=k");
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      if (url.endsWith("/course/courses/k")) return json({ course, lessons: [] });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sửa khóa học" }));
+    expect(window.location.pathname + window.location.search).toBe("/config/courses?course=k");
   });
 
   it("offers Google sign-in when there is no session", async () => {

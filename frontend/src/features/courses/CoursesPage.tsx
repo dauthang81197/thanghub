@@ -8,8 +8,6 @@ import { CourseCover } from "./components/CourseCover";
 import { CourseProgress } from "./components/Cups";
 import { CourseLessonsPage } from "./CourseLessonsPage";
 import { LessonPlayer } from "./LessonPlayer";
-import { ManageCourse } from "./manage/ManageCourse";
-import { ManageCourses } from "./manage/ManageCourses";
 import "./courses.css";
 
 const ALL = "\u0000all";
@@ -17,16 +15,24 @@ const OTHER = "Khác";
 
 /**
  * Courses with video lessons and exercises. Where one is comes from the query, so a reload or Back stays put:
- * `?course=` the lessons of a course, `&lesson=` one lesson, `?manage=all` or `?manage=<id>` the owner's editing.
+ * `?course=` the lessons of a course, `&lesson=` one lesson. Making and editing courses is {@link CourseAdminPage}'s.
  */
-export function CoursesPage({ search, onGo, dataVersion = 0 }: { search: string; onGo: (query: string) => void; dataVersion?: number }) {
+export function CoursesPage({
+  search,
+  onGo,
+  onManage,
+  dataVersion = 0,
+}: {
+  search: string;
+  onGo: (query: string) => void;
+  /** Opens the course admin, on one course or on the list. */
+  onManage: (courseId?: string) => void;
+  dataVersion?: number;
+}) {
   const params = new URLSearchParams(search);
   const course = params.get("course");
   const lesson = params.get("lesson");
-  const manage = params.get("manage");
 
-  if (manage === "all") return <ManageCourses onOpen={(id) => onGo(`?manage=${id}`)} onDone={() => onGo("")} />;
-  if (manage) return <ManageCourse id={manage} onBack={() => onGo("?manage=all")} />;
   if (course && lesson) {
     return (
       <LessonPlayer
@@ -45,11 +51,11 @@ export function CoursesPage({ search, onGo, dataVersion = 0 }: { search: string;
         dataVersion={dataVersion}
         onBack={() => onGo("")}
         onOpen={(id) => onGo(`?course=${course}&lesson=${id}`)}
-        onManage={() => onGo(`?manage=${course}`)}
+        onManage={() => onManage(course)}
       />
     );
   }
-  return <Catalog dataVersion={dataVersion} onOpen={(id) => onGo(`?course=${id}`)} onManage={() => onGo("?manage=all")} />;
+  return <Catalog dataVersion={dataVersion} onOpen={(id) => onGo(`?course=${id}`)} onManage={() => onManage()} />;
 }
 
 function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpen: (id: string) => void; onManage: () => void }) {
@@ -70,7 +76,7 @@ function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpe
 
   return (
     <div className="courses courses-wide">
-      <PageHeader title="Khóa học" action={{ label: "Quản lý khóa học", onClick: onManage }} />
+      <PageHeader title="Khóa học" action={{ label: "Tạo và sửa khóa học", onClick: onManage }} />
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được danh sách khóa học.</ErrorBanner>}
       {loading && <Skeleton height={240} />}
       {courses?.length === 0 && <EmptyState message="Chưa có khóa học nào." action={{ label: "Tạo khóa học", onClick: onManage }} />}

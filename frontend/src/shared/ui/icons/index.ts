@@ -16,6 +16,7 @@ export { default as ReviewIcon } from "@mui/icons-material/FactCheckOutlined";
 export { default as FlashcardIcon } from "@mui/icons-material/StyleOutlined";
 export { default as CalendarIcon } from "@mui/icons-material/CalendarMonthOutlined";
 export { default as TrophyIcon } from "@mui/icons-material/EmojiEventsOutlined";
+export { default as CourseAdminIcon } from "@mui/icons-material/VideoLibraryOutlined";
 export { default as CourseIcon } from "@mui/icons-material/OndemandVideoOutlined";
 export { default as LearningIcon } from "@mui/icons-material/SchoolOutlined";
 export { default as AccountIcon } from "@mui/icons-material/AccountCircleOutlined";

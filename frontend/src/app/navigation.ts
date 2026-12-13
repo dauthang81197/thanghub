@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { AccountIcon, BookIcon, CourseIcon, CalendarIcon, DocumentIcon, FlashcardIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
+import { AccountIcon, BookIcon, CourseAdminIcon, CourseIcon, CalendarIcon, DocumentIcon, FlashcardIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
 import { PATHS, type Section } from "./routing";
 
 export type NavItem = {
@@ -30,6 +30,9 @@ const english = item("Học tiếng Anh", "english", TranslateIcon, undefined, {
 const review = item("Ôn lỗi", "review", ReviewIcon, undefined, { group: LEARNING });
 const flashcards = item("Flashcard", "flashcards", FlashcardIcon, undefined, { group: LEARNING });
 const courses = item("Khóa học", "courses", CourseIcon, undefined, { group: LEARNING });
+const CONFIG = "Cấu hình";
+/** Where the owner makes what the learning pages show; more modules to set up go in the same group. */
+const courseAdmin = item("Tạo khóa học", "courseAdmin", CourseAdminIcon, undefined, { group: CONFIG });
 const calendar = item("Lịch", "calendar", CalendarIcon);
 const tasks = item("Task", "tasks", TasksIcon);
 
@@ -44,6 +47,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   flashcards,
   courses,
   calendar,
+  courseAdmin,
 ];
 
 /** Phone bottom bar. */
