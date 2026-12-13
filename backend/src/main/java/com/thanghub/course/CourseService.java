@@ -186,6 +186,30 @@ class CourseService {
                 Instant.now(clock)));
     }
 
+    static final int MAX_BULK = 100;
+
+    /** Many lessons at once, last in the given order; all of them or none. */
+    @Transactional
+    List<CourseLesson> addLessons(UUID courseId, List<String> titles) {
+        if (titles == null || titles.isEmpty()) {
+            throw ApiProblem.badRequest("titles", "Hãy nhập ít nhất một tên bài học");
+        }
+        if (titles.size() > MAX_BULK) {
+            throw ApiProblem.badRequest("titles", "Thêm tối đa " + MAX_BULK + " bài một lần");
+        }
+        Course course = lockCourse(courseId);
+        if (course.getParentId() == null) {
+            throw ApiProblem.badRequest("courseId", "Chỉ khóa con mới có bài học; hãy tạo một khóa con trước");
+        }
+        int position = lessons.lastPosition(courseId);
+        List<CourseLesson> made = new java.util.ArrayList<>();
+        for (int i = 0; i < titles.size(); i++) {
+            String t = required(titles.get(i), "titles", "Tên bài học thứ " + (i + 1), MAX_TITLE);
+            made.add(new CourseLesson(UuidV7.next(), courseId, ++position, t, Instant.now(clock)));
+        }
+        return lessons.saveAll(made);
+    }
+
     @Transactional
     CourseLesson renameLesson(UUID id, String title) {
         CourseLesson lesson = lockLesson(id);

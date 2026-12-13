@@ -84,6 +84,9 @@ export const reorderLessons = (courseId: string, lessonIds: string[]) =>
   requestJson<LessonRow[]>(`${url}/courses/${courseId}/order`, jsonInit("PUT", { lessonIds }));
 
 export const addLesson = (courseId: string, title: string) => requestJson<LessonRow>(`${url}/courses/${courseId}/lessons`, jsonInit("POST", { title }));
+/** Several lessons at once, last in the order given; all of them or none. */
+export const addLessons = (courseId: string, titles: string[]) =>
+  requestJson<LessonRow[]>(`${url}/courses/${courseId}/lessons/bulk`, jsonInit("POST", { titles }));
 export const getLesson = (id: string) => requestJson<LessonDetail>(`${url}/lessons/${id}`);
 export const renameLesson = (id: string, title: string) => requestJson<LessonRow>(`${url}/lessons/${id}`, jsonInit("PUT", { title }));
 export const deleteLesson = (id: string) => requestVoid(`${url}/lessons/${id}`, { method: "DELETE" });
