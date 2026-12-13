@@ -1,0 +1,59 @@
+package com.thanghub.course;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+/** A course the owner made: lessons in order, grouped on the page by its free-text level. */
+@Entity
+@Table(name = "crs_course")
+class Course {
+    @Id
+    private UUID id;
+
+    @Column(nullable = false, length = 200)
+    private String title;
+
+    @Column(length = 60)
+    private String level;
+
+    @Column(columnDefinition = "text")
+    private String description;
+
+    /** Where the cover image is in the file store; null when the course has none. */
+    @Column(name = "cover_key", length = 200)
+    private String coverKey;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    protected Course() {}
+
+    Course(UUID id, String title, String level, String description, Instant createdAt) {
+        this.id = id;
+        this.title = title;
+        this.level = level;
+        this.description = description;
+        this.createdAt = createdAt;
+    }
+
+    void update(String title, String level, String description) {
+        this.title = title;
+        this.level = level;
+        this.description = description;
+    }
+
+    void cover(String key) {
+        this.coverKey = key;
+    }
+
+    UUID getId() { return id; }
+    String getTitle() { return title; }
+    String getLevel() { return level; }
+    String getDescription() { return description; }
+    String getCoverKey() { return coverKey; }
+    Instant getCreatedAt() { return createdAt; }
+}

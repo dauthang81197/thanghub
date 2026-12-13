@@ -3,6 +3,7 @@ import { ChatBubble } from "../features/assistant";
 import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, useSession } from "../features/auth";
 import { BooksPage } from "../features/books";
 import { CalendarPage } from "../features/calendar";
+import { CoursesPage } from "../features/courses";
 import { DocumentationPage } from "../features/documentation";
 import { EnglishPage, FlashcardPage, ReviewPage } from "../features/english";
 import { ExpensePage } from "../features/expense";
@@ -25,7 +26,7 @@ export default function App() {
 }
 
 function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () => void; logoutFailed: boolean }) {
-  const [section, navigate] = useSection();
+  const [section, navigate, search] = useSection();
   // Budget alerts not hidden yet; the app keeps the count so the nav can show a dot.
   const [alertCount, setAlertCount] = useState(0);
   // Raised when the assistant may have changed data: the page loads it again, keeping what it was showing.
@@ -40,7 +41,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
     <PrivacyProvider scope={screen}>
       <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
         {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
-        {(section === "books" || section === "english" || section === "review" || section === "flashcards") && <LearningTabs section={section} onNavigate={navigate} />}
+        {(section === "books" || section === "english" || section === "review" || section === "flashcards" || section === "courses") && <LearningTabs section={section} onNavigate={navigate} />}
         {page(section)}
         <ChatBubble ask={ask} onChanged={() => setVersion((v) => v + 1)} />
       </AppLayout>
@@ -59,6 +60,8 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
         return <EnglishPage dataVersion={version} />;
       case "review":
         return <ReviewPage dataVersion={version} onOpenEnglish={() => navigate("english")} />;
+      case "courses":
+        return <CoursesPage search={search} onGo={(query) => navigate("courses", query)} dataVersion={version} />;
       case "flashcards":
         return <FlashcardPage dataVersion={version} onOpenEnglish={() => navigate("english")} />;
       case "calendar":

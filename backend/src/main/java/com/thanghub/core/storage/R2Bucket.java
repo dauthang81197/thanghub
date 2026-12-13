@@ -18,6 +18,7 @@ import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 /**
  * A private Cloudflare R2 bucket, reached through its S3 API. Without all four settings it is simply off. Failures
@@ -32,6 +33,7 @@ public final class R2Bucket {
     private static final Logger LOG = LoggerFactory.getLogger(R2Bucket.class);
 
     private final S3Client client;
+    private final S3Presigner presigner;
     private final String bucket;
 
     public R2Bucket(String endpoint, String accessKeyId, String secretAccessKey, String bucket) {
@@ -39,6 +41,17 @@ public final class R2Bucket {
         boolean complete = !endpoint.isBlank() && !accessKeyId.isBlank() && !secretAccessKey.isBlank()
                 && !bucket.isBlank();
         this.client = complete ? connect(endpoint.trim(), accessKeyId.trim(), secretAccessKey.trim()) : null;
+        this.presigner = client == null ? null : presigner(endpoint.trim(), accessKeyId.trim(), secretAccessKey.trim());
+    }
+
+    private static S3Presigner presigner(String endpoint, String accessKeyId, String secretAccessKey) {
+        return S3Presigner.builder()
+                .endpointOverride(URI.create(endpoint))
+                .region(Region.of("auto"))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(accessKeyId, secretAccessKey)))
+                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
+                .build();
     }
 
     /** A mistyped endpoint only switches the files off; it must not stop the rest of the app. */
@@ -93,6 +106,16 @@ public final class R2Bucket {
     /** The caller closes the stream. */
     public InputStream open(String key) {
         return client.getObject(r -> r.bucket(bucket).key(key));
+    }
+
+    /**
+     * A link that reads the object without credentials until {@code ttl} passes. Signed locally, no call to R2; the
+     * browser can ask for byte ranges, so a video seeks.
+     */
+    public String presignGet(String key, Duration ttl) {
+        return presigner.presignGetObject(r -> r.signatureDuration(ttl).getObjectRequest(g -> g.bucket(bucket).key(key)))
+                .url()
+                .toString();
     }
 
     public void delete(String key) {

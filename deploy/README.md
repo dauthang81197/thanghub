@@ -22,8 +22,8 @@ Nothing secret lives in this repository (it is public).
 
 ## One-time server step
 
-Book PDFs are uploaded through the app: if the proxy in front limits request bodies, allow at least
-52 MB (the expense chat alone needs 6 MB).
+Book PDFs and course videos are uploaded through the app: if the proxy in front limits request bodies,
+allow at least 501 MB (course videos go up to 500 MB, book PDFs 50 MB, the expense chat 6 MB).
 
 HTTPS is terminated by nginx-proxy-manager (ports 80/443 are taken): add a Proxy Host for your
 domain → `http://127.0.0.1:30180`, enable SSL, tick *Websockets support* off, *Force SSL* on.
