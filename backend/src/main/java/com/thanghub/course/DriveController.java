@@ -57,10 +57,22 @@ class DriveController {
     @GetMapping("/stream/{driveId}")
     void stream(@PathVariable String driveId, @RequestParam long exp, @RequestParam String sig,
             @RequestHeader(value = "Range", required = false) String range, HttpServletResponse out) throws IOException {
-        if (!driveId.matches("[A-Za-z0-9_-]{10,100}") || !drive.valid(driveId, exp, sig)) {
+        send("stream", driveId, exp, sig, range, false, out);
+    }
+
+    /** A PDF for the page's viewer: the same signed link, and the same one connection to Drive. */
+    @GetMapping("/pdf/{driveId}")
+    void pdf(@PathVariable String driveId, @RequestParam long exp, @RequestParam String sig,
+            @RequestHeader(value = "Range", required = false) String range, HttpServletResponse out) throws IOException {
+        send("pdf", driveId, exp, sig, range, true, out);
+    }
+
+    private void send(String kind, String driveId, long exp, String sig, String range, boolean pdf,
+            HttpServletResponse out) throws IOException {
+        if (!driveId.matches("[A-Za-z0-9_-]{10,100}") || !drive.valid(kind, driveId, exp, sig)) {
             out.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
-        drive.play(driveId, range, out);
+        drive.play(driveId, range, pdf, out);
     }
 }

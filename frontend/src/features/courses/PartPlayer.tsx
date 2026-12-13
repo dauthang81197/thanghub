@@ -89,6 +89,27 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
 
+  const [videoProblem, setVideoProblem] = useState<string>();
+
+  /** The player only says "error"; ask the stream why, so the owner knows what to fix. */
+  async function explain(streamUrl: string) {
+    let status = 0;
+    try {
+      status = (await fetch(streamUrl, { headers: { Range: "bytes=0-0" } })).status;
+    } catch {
+      // no answer at all
+    }
+    setVideoProblem(
+      status === 403
+        ? "Google Drive không cho đọc file này. Kiểm tra tài khoản đã kết nối có quyền xem file, hoặc kết nối lại Google Drive."
+        : status === 404
+          ? "Không tìm thấy file trên Google Drive, kiểm tra lại link video."
+          : status === 200 || status === 206
+            ? "Trình duyệt không phát được định dạng video này. Hãy dùng file mp4 (H.264) hoặc webm."
+            : "Không tải được video từ Google Drive lúc này, hãy thử lại sau.",
+    );
+  }
+
   const skip = (seconds: number) => {
     const v = video.current;
     if (v) v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + seconds));
@@ -130,7 +151,19 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
               <iframe className="player-video" title="Video" src={part.driveEmbedUrl} allow="autoplay; fullscreen" allowFullScreen />
             ) : part.driveStreamUrl || part.videoUrl ? (
               <>
-                <video ref={video} className="player-video" src={part.driveStreamUrl ?? part.videoUrl ?? undefined} controls preload="metadata" />
+                <video
+                  ref={video}
+                  className="player-video"
+                  src={part.driveStreamUrl ?? part.videoUrl ?? undefined}
+                  controls
+                  preload="metadata"
+                  onError={() => part.driveStreamUrl && void explain(part.driveStreamUrl)}
+                />
+                {videoProblem && (
+                  <p role="alert" className="player-problem">
+                    {videoProblem}
+                  </p>
+                )}
                 <div className="player-skip">
                   <Button variant="ghost" onClick={() => skip(-10)} aria-label="Lùi 10 giây">
                     ⟲ 10s
@@ -143,9 +176,9 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
             ) : (
               !part.pdfEmbedUrl && <p className="muted">Part này chưa có video.</p>
             )}
-            {part.pdfEmbedUrl && (
+            {part.pdfEmbedUrl && !part.driveConnect && (
               <>
-                <iframe className="player-pdf" title="Tài liệu PDF" src={part.pdfEmbedUrl} />
+                <iframe className="player-pdf" title="Tài liệu PDF" src={part.pdfStreamUrl ?? part.pdfEmbedUrl} />
                 {part.pdfUrl && (
                   <a className="player-pdf-open" href={part.pdfUrl} target="_blank" rel="noopener noreferrer">
                     Mở PDF trên Google Drive
