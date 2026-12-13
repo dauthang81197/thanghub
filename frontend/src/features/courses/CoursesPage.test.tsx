@@ -178,6 +178,8 @@ describe("PartPlayer", () => {
     title: "Part 1",
     videoUrl: "https://files.example/v.mp4",
     driveEmbedUrl: null,
+    driveStreamUrl: null,
+    driveConnect: false,
     pdfEmbedUrl: null,
     pdfUrl: null,
     exerciseTitle: "Fill in the blanks with what you hear.",
@@ -226,6 +228,26 @@ describe("PartPlayer", () => {
     expect(only.container.querySelector("video")).toBeNull();
     expect(screen.queryByText("Part này chưa có video.")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Tài liệu" })).toBeInTheDocument();
+  });
+
+  it("plays a Drive video through the connected Drive", async () => {
+    backend({
+      "GET /api/v1/course/parts/a": { ...part, driveEmbedUrl: "https://drive.google.com/file/d/X1234567890/preview", driveStreamUrl: "/api/v1/course/drive/stream/X1234567890?exp=1&sig=s" },
+    });
+    const { container } = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    await screen.findByLabelText("Chỗ trống 1");
+    expect(container.querySelector("video")).toHaveAttribute("src", "/api/v1/course/drive/stream/X1234567890?exp=1&sig=s");
+    expect(container.querySelector("iframe")).toBeNull();
+  });
+
+  it("asks to connect Google Drive before a Drive video plays", async () => {
+    backend({
+      "GET /api/v1/course/parts/a": { ...part, driveEmbedUrl: "https://drive.google.com/file/d/X1234567890/preview", driveConnect: true },
+    });
+    const { container } = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    expect(await screen.findByRole("button", { name: "Kết nối Google Drive" })).toBeInTheDocument();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("video")).toBeNull();
   });
 
   it("plays the video, sends the answers and shows the score with the right answers", async () => {
