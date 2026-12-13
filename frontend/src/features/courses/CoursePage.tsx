@@ -106,6 +106,17 @@ function Lessons({ data, onOpenPart, onManage }: { data: CourseDetail; onOpenPar
               </span>
               {l.title}
             </h2>
+            {l.documents.length > 0 && (
+              <ul className="lesson-docs" aria-label={`Tài liệu của ${l.title}`}>
+                {l.documents.map((d) => (
+                  <li key={d.id}>
+                    <a href={d.url} target="_blank" rel="noopener noreferrer">
+                      📎 {d.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             {l.parts.length === 0 && <p className="muted">Bài này chưa có part.</p>}
             <ul className="part-list">
               {l.parts.map((p) => (

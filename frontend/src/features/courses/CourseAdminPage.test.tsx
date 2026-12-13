@@ -75,12 +75,13 @@ describe("CourseAdminPage", () => {
       id: "l1",
       position: 1,
       title: "Bài 1",
+      documents: [],
       parts: [
         { id: "a", position: 1, title: "Part A", hasVideo: true, blanks: 2, bestScore: null, total: null, attempts: 0, cups: 0 },
         { id: "b", position: 2, title: "Part B", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
       ],
     },
-    { id: "l2", position: 2, title: "Bài 2", parts: [] },
+    { id: "l2", position: 2, title: "Bài 2", parts: [], documents: [] },
   ];
 
   it("lets the owner order parts and lessons, and add a lesson or a part", async () => {
@@ -131,6 +132,41 @@ describe("CourseAdminPage", () => {
     expect(sent.find((s) => s.path.endsWith("/courses/k/lessons/bulk"))?.body).toEqual({
       titles: ["Danh từ", "Mind map 1", "Mini Test", "Z.Final test"],
     });
+  });
+
+  it("attaches, edits and removes a Google Drive document of a lesson", async () => {
+    const child = course("k", "Nghe", "p");
+    const doc = { id: "d1", title: "Slide", url: "https://drive.google.com/file/d/AAAAAAAAAA/view", driveUrl: "https://drive.google.com/file/d/AAAAAAAAAA/view" };
+    const withDoc = [{ ...lessons[0], documents: [doc] }, lessons[1]];
+    const sent = backend({
+      "GET /api/v1/course/courses/k": { course: child, parent: { id: "p", title: "IELTS" }, children: [], lessons: withDoc } satisfies CourseDetail,
+      "GET /api/v1/course/courses": [],
+      "POST /api/v1/course/lessons/l2/documents": { ...doc, id: "d2" },
+      "PUT /api/v1/course/documents/d1": doc,
+      "DELETE /api/v1/course/documents/d1": null,
+    });
+    render(<CourseAdminPage search="?course=k" onGo={() => {}} />);
+    const link = await screen.findByRole("link", { name: "Slide" });
+    expect(link).toHaveAttribute("href", doc.url);
+    expect(link).toHaveAttribute("target", "_blank");
+
+    await userEvent.click(screen.getByRole("button", { name: "Đính kèm tài liệu vào Bài 2" }));
+    await userEvent.type(screen.getByLabelText("Tên tài liệu"), "Bài tập");
+    await userEvent.type(screen.getByLabelText(/Link Google Drive/), "https://drive.google.com/file/d/BBBBBBBBBB/view");
+    await userEvent.click(within(screen.getByRole("form", { name: "Tài liệu" })).getByRole("button", { name: "Đính kèm" }));
+    expect(sent.find((s) => s.path.endsWith("/lessons/l2/documents"))?.body).toEqual({
+      title: "Bài tập",
+      driveUrl: "https://drive.google.com/file/d/BBBBBBBBBB/view",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Sửa tài liệu Slide" }));
+    await userEvent.type(screen.getByLabelText("Tên tài liệu"), " 2");
+    await userEvent.click(within(screen.getByRole("form", { name: "Tài liệu" })).getByRole("button", { name: "Lưu" }));
+    expect(sent.find((s) => s.method === "PUT" && s.path.endsWith("/documents/d1"))?.body).toMatchObject({ title: "Slide 2" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Xóa tài liệu Slide" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa tài liệu Slide" }));
+    expect(sent.some((s) => s.method === "DELETE" && s.path.endsWith("/documents/d1"))).toBe(true);
   });
 });
 

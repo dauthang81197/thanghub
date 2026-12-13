@@ -5,7 +5,11 @@ import { useSubmit } from "../../../shared/hooks/useSubmit";
 import { Button, Card, CheckField, ConfirmActions, Dialog, EmptyState, ErrorBanner, FormActions, FormError, TextField } from "../../../shared/ui";
 import {
   addLesson,
+  addDocument,
   addLessons,
+  deleteDocument,
+  type DocumentRow,
+  updateDocument,
   addPart,
   deleteLesson,
   deletePart,
@@ -29,6 +33,8 @@ type Dialogs =
   | { kind: "quick-lessons" }
   | { kind: "rename"; lesson: LessonRow }
   | { kind: "new-part"; lessonId: string }
+  | { kind: "new-document"; lessonId: string }
+  | { kind: "document"; document: DocumentRow }
   | { kind: "part"; source: PartSource };
 
 /** The lessons of a child course, each with its parts: order, titles, videos and exercises. */
@@ -94,6 +100,14 @@ export function ManageLessons({ courseId, lessons, onChanged }: { courseId: stri
             }, "Không xóa được bài học.")
           }
           onAddPart={() => setDialog({ kind: "new-part", lessonId: lesson.id })}
+          onAddDocument={() => setDialog({ kind: "new-document", lessonId: lesson.id })}
+          onEditDocument={(document) => setDialog({ kind: "document", document })}
+          onDeleteDocument={(id) =>
+            act(async () => {
+              await deleteDocument(id);
+              onChanged();
+            }, "Không xóa được tài liệu.")
+          }
           onMovePart={(from, to) => void movePart(lesson, from, to)}
           onEditPart={(id) => void act(async () => setDialog({ kind: "part", source: await getPartSource(id) }), "Không mở được part.")}
           onDeletePart={(id) =>
@@ -147,6 +161,33 @@ export function ManageLessons({ courseId, lessons, onChanged }: { courseId: stri
           />
         </Dialog>
       )}
+      {dialog?.kind === "new-document" && (
+        <Dialog title="Đính kèm tài liệu" onClose={close}>
+          <DocumentForm
+            submitLabel="Đính kèm"
+            onCancel={close}
+            onSubmit={async (input) => {
+              await addDocument(dialog.lessonId, input);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog?.kind === "document" && (
+        <Dialog title="Sửa tài liệu" onClose={close}>
+          <DocumentForm
+            submitLabel="Lưu"
+            initial={dialog.document}
+            onCancel={close}
+            onSubmit={async (input) => {
+              await updateDocument(dialog.document.id, input);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
       {dialog?.kind === "new-part" && (
         <Dialog title="Thêm part" onClose={close}>
           <PartForm
@@ -186,6 +227,9 @@ function LessonCard({
   onRename,
   onDelete,
   onAddPart,
+  onAddDocument,
+  onEditDocument,
+  onDeleteDocument,
   onMovePart,
   onEditPart,
   onDeletePart,
@@ -198,6 +242,9 @@ function LessonCard({
   onRename: () => void;
   onDelete: () => Promise<void>;
   onAddPart: () => void;
+  onAddDocument: () => void;
+  onEditDocument: (document: DocumentRow) => void;
+  onDeleteDocument: (id: string) => Promise<void>;
   onMovePart: (from: number, to: number) => void;
   onEditPart: (id: string) => void;
   onDeletePart: (id: string) => Promise<void>;
@@ -249,6 +296,35 @@ function LessonCard({
       </ol>
       <Button onClick={onAddPart} aria-label={`Thêm part vào ${lesson.title}`}>
         Thêm part
+      </Button>
+      <h3 className="manage-docs-head">Tài liệu đính kèm</h3>
+      <ul className="manage-list manage-docs">
+        {lesson.documents.map((d) => (
+          <li key={d.id} className="manage-row">
+            <span className="manage-main">
+              <a href={d.url} target="_blank" rel="noopener noreferrer">
+                {d.title}
+              </a>
+              <span className="muted">Google Drive</span>
+            </span>
+            <span className="manage-acts">
+              <Button onClick={() => onEditDocument(d)} aria-label={`Sửa tài liệu ${d.title}`}>
+                Sửa
+              </Button>
+              <ConfirmActions
+                confirm={confirm}
+                question="Gỡ tài liệu này khỏi bài? File trên Drive không bị xóa."
+                deleteAriaLabel={`Xóa tài liệu ${d.title}`}
+                confirmAriaLabel={`Xác nhận xóa tài liệu ${d.title}`}
+                busy={busy}
+                onConfirm={() => void onDeleteDocument(d.id)}
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Button onClick={onAddDocument} aria-label={`Đính kèm tài liệu vào ${lesson.title}`}>
+        Đính kèm tài liệu (PDF)
       </Button>
     </Card>
   );
@@ -349,6 +425,41 @@ function QuickLessonsForm({ onSubmit, onCancel }: { onSubmit: (titles: string[])
       </p>
       <FormError message={form.formError} />
       <FormActions onCancel={onCancel} submitLabel={titles.length > 1 ? `Thêm ${titles.length} bài` : "Thêm bài"} sending={form.sending} />
+    </form>
+  );
+}
+
+function DocumentForm({
+  submitLabel,
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  submitLabel: string;
+  initial?: DocumentRow;
+  onSubmit: (input: { title: string; driveUrl: string }) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [driveUrl, setDriveUrl] = useState(initial?.driveUrl ?? "");
+  const form = useSubmit();
+  function submit(ev: FormEvent) {
+    ev.preventDefault();
+    void form.run(() => onSubmit({ title, driveUrl }));
+  }
+  return (
+    <form onSubmit={submit} aria-label="Tài liệu">
+      <TextField label="Tên tài liệu" autoFocusInDialog value={title} onValueChange={setTitle} error={form.errorFor("title")} />
+      <TextField
+        label="Link Google Drive của file PDF"
+        placeholder="https://drive.google.com/file/d/…/view"
+        hint="Chia sẻ file ở chế độ “Bất kỳ ai có đường liên kết” rồi dán link vào đây. Người học bấm tên tài liệu để mở trên Drive."
+        value={driveUrl}
+        onValueChange={setDriveUrl}
+        error={form.errorFor("driveUrl")}
+      />
+      <FormError message={form.formError} />
+      <FormActions onCancel={onCancel} submitLabel={submitLabel} sending={form.sending} />
     </form>
   );
 }

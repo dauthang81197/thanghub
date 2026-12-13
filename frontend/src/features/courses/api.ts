@@ -29,7 +29,10 @@ export type PartRow = {
   attempts: number;
   cups: number;
 };
-export type LessonRow = { id: string; position: number; title: string; parts: PartRow[] };
+/** A document attached to a lesson; `url` opens the file on Google Drive. */
+export type DocumentRow = { id: string; title: string; url: string; driveUrl: string };
+export type DocumentInput = { title: string; driveUrl: string };
+export type LessonRow = { id: string; position: number; title: string; parts: PartRow[]; documents: DocumentRow[] };
 export type Crumb = { id: string; title: string };
 /** A parent course has `children`, a child course has `lessons`; `parent` is the way back from a child. */
 export type CourseDetail = { course: Course; parent: Crumb | null; children: Course[]; lessons: LessonRow[] };
@@ -90,6 +93,10 @@ export const addLessons = (courseId: string, titles: string[]) =>
 export const getLesson = (id: string) => requestJson<LessonDetail>(`${url}/lessons/${id}`);
 export const renameLesson = (id: string, title: string) => requestJson<LessonRow>(`${url}/lessons/${id}`, jsonInit("PUT", { title }));
 export const deleteLesson = (id: string) => requestVoid(`${url}/lessons/${id}`, { method: "DELETE" });
+export const addDocument = (lessonId: string, input: DocumentInput) =>
+  requestJson<DocumentRow>(`${url}/lessons/${lessonId}/documents`, jsonInit("POST", input));
+export const updateDocument = (id: string, input: DocumentInput) => requestJson<DocumentRow>(`${url}/documents/${id}`, jsonInit("PUT", input));
+export const deleteDocument = (id: string) => requestVoid(`${url}/documents/${id}`, { method: "DELETE" });
 export const reorderParts = (lessonId: string, partIds: string[]) =>
   requestJson<PartRow[]>(`${url}/lessons/${lessonId}/order`, jsonInit("PUT", { partIds }));
 

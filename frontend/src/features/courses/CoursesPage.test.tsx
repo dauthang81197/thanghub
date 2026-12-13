@@ -132,12 +132,13 @@ describe("CoursesPage courses", () => {
             id: "l1",
             position: 1,
             title: "Bài nghe 1",
+            documents: [{ id: "d", title: "Slide bài 1", url: "https://drive.google.com/file/d/AAAAAAAAAA/view", driveUrl: "https://drive.google.com/file/d/AAAAAAAAAA/view" }],
             parts: [
               { id: "a", position: 1, title: "Part 1", hasVideo: true, blanks: 3, bestScore: 2, total: 3, attempts: 1, cups: 1 },
               { id: "b", position: 2, title: "Part 2", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
             ],
           },
-          { id: "l2", position: 2, title: "Bài nghe 2", parts: [] },
+          { id: "l2", position: 2, title: "Bài nghe 2", parts: [], documents: [] },
         ],
       },
     });
@@ -152,6 +153,9 @@ describe("CoursesPage courses", () => {
     expect(screen.getByRole("button", { name: /Part 2/ })).toHaveTextContent("Chưa có nội dung");
     expect(screen.getByRole("button", { name: /Part 2/ })).toHaveTextContent("Chưa làm");
     expect(screen.getByText("Bài này chưa có part.")).toBeInTheDocument();
+    const slide = within(screen.getByRole("list", { name: "Tài liệu của Bài nghe 1" })).getByRole("link", { name: /Slide bài 1/ });
+    expect(slide).toHaveAttribute("href", "https://drive.google.com/file/d/AAAAAAAAAA/view");
+    expect(slide).toHaveAttribute("target", "_blank");
     await userEvent.click(one);
     expect(onGo).toHaveBeenCalledWith("?course=k&part=a");
   });

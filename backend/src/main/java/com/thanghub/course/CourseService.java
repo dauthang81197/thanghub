@@ -54,15 +54,17 @@ class CourseService {
     private final CourseLessonRepository lessons;
     private final CoursePartRepository parts;
     private final CourseAttemptRepository attempts;
+    private final CourseLessonFileRepository documents;
     private final ObjectMapper json;
     private final Clock clock;
 
     CourseService(CourseRepository courses, CourseLessonRepository lessons, CoursePartRepository parts,
-            CourseAttemptRepository attempts, ObjectMapper json, Clock clock) {
+            CourseAttemptRepository attempts, CourseLessonFileRepository documents, ObjectMapper json, Clock clock) {
         this.courses = courses;
         this.lessons = lessons;
         this.parts = parts;
         this.attempts = attempts;
+        this.documents = documents;
         this.json = json;
         this.clock = clock;
     }
@@ -208,6 +210,51 @@ class CourseService {
             made.add(new CourseLesson(UuidV7.next(), courseId, ++position, t, Instant.now(clock)));
         }
         return lessons.saveAll(made);
+    }
+
+    // Documents attached to a lesson
+
+    /** The documents of each lesson, in order. */
+    Map<UUID, List<CourseLessonFile>> documentsOf(List<CourseLesson> of) {
+        if (of.isEmpty()) {
+            return Map.of();
+        }
+        return documents.findByLessonIdIn(of.stream().map(CourseLesson::getId).toList()).stream()
+                .sorted(java.util.Comparator.comparingInt(CourseLessonFile::getPosition).thenComparing(CourseLessonFile::getCreatedAt))
+                .collect(Collectors.groupingBy(CourseLessonFile::getLessonId));
+    }
+
+    /** A new document goes last in its lesson. The link must be a Google Drive file. */
+    @Transactional
+    CourseLessonFile addDocument(UUID lessonId, String title, String driveUrl) {
+        lockLesson(lessonId);
+        String t = required(title, "title", "Tên tài liệu", MAX_TITLE);
+        return documents.save(new CourseLessonFile(UuidV7.next(), lessonId, documents.lastPosition(lessonId) + 1, t,
+                documentId(driveUrl), Instant.now(clock)));
+    }
+
+    @Transactional
+    CourseLessonFile updateDocument(UUID id, String title, String driveUrl) {
+        CourseLessonFile file = documents.findForUpdate(id).orElseThrow(CourseService::documentGone);
+        file.update(required(title, "title", "Tên tài liệu", MAX_TITLE), documentId(driveUrl));
+        return documents.save(file);
+    }
+
+    @Transactional
+    void deleteDocument(UUID id) {
+        documents.delete(documents.findForUpdate(id).orElseThrow(CourseService::documentGone));
+    }
+
+    private static String documentId(String driveUrl) {
+        String id = driveId(driveUrl, "tài liệu");
+        if (id == null) {
+            throw ApiProblem.badRequest("driveUrl", "Hãy dán link Google Drive của tài liệu");
+        }
+        return id;
+    }
+
+    private static ErrorResponseException documentGone() {
+        return ApiProblem.notFound("Tài liệu không còn tồn tại");
     }
 
     @Transactional
@@ -446,13 +493,17 @@ class CourseService {
 
     /** The file id out of a Drive share link, or null when the link is blank; anything else is not a Drive file. */
     static String driveId(String url) {
+        return driveId(url, "video");
+    }
+
+    static String driveId(String url, String what) {
         String s = url == null ? "" : url.strip();
         if (s.isEmpty()) {
             return null;
         }
         java.util.regex.Matcher m = DRIVE_FILE.matcher(s);
         if (!m.matches()) {
-            throw ApiProblem.badRequest("driveUrl", "Link Google Drive không đúng, hãy dán link chia sẻ của file video");
+            throw ApiProblem.badRequest("driveUrl", "Link Google Drive không đúng, hãy dán link chia sẻ của file " + what);
         }
         return m.group(1);
     }

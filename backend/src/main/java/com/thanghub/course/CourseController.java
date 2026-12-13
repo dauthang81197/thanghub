@@ -51,7 +51,12 @@ class CourseController {
     record PartRow(UUID id, int position, String title, boolean hasVideo, int blanks, Integer bestScore, Integer total,
             long attempts, int cups) {}
 
-    record LessonRow(UUID id, int position, String title, List<PartRow> parts) {}
+    /** A document attached to a lesson; {@code url} opens it on Google Drive. */
+    record DocumentRow(UUID id, String title, String url, String driveUrl) {}
+
+    record DocumentBody(String title, String driveUrl) {}
+
+    record LessonRow(UUID id, int position, String title, List<PartRow> parts, List<DocumentRow> documents) {}
 
     /** A parent course has {@code children}, a child course has {@code lessons}; {@code parent} is the way back. */
     record CourseDetail(CourseView course, Crumb parent, List<CourseView> children, List<LessonRow> lessons) {}
@@ -162,6 +167,25 @@ class CourseController {
         return partRows(service.reorderParts(id, body.partIds()));
     }
 
+    // Documents attached to a lesson
+
+    @PostMapping("/lessons/{id}/documents")
+    @ResponseStatus(HttpStatus.CREATED)
+    DocumentRow addDocument(@PathVariable UUID id, @RequestBody DocumentBody body) {
+        return document(service.addDocument(id, body == null ? null : body.title(), body == null ? null : body.driveUrl()));
+    }
+
+    @PutMapping("/documents/{id}")
+    DocumentRow updateDocument(@PathVariable UUID id, @RequestBody DocumentBody body) {
+        return document(service.updateDocument(id, body == null ? null : body.title(), body == null ? null : body.driveUrl()));
+    }
+
+    @DeleteMapping("/documents/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteDocument(@PathVariable UUID id) {
+        service.deleteDocument(id);
+    }
+
     // Parts
 
     @PostMapping("/lessons/{id}/parts")
@@ -229,11 +253,18 @@ class CourseController {
 
     private List<LessonRow> lessonRows(List<CourseLesson> lessons) {
         Map<UUID, List<CoursePart>> byLesson = service.partsOf(lessons);
+        Map<UUID, List<CourseLessonFile>> documents = service.documentsOf(lessons);
         Map<UUID, CourseService.Stats> stats =
                 service.statsOf(byLesson.values().stream().flatMap(List::stream).toList());
         return lessons.stream().map(l -> new LessonRow(l.getId(), l.getPosition(), l.getTitle(),
-                byLesson.getOrDefault(l.getId(), List.of()).stream().map(p -> row(p, stats.get(p.getId()))).toList()))
+                byLesson.getOrDefault(l.getId(), List.of()).stream().map(p -> row(p, stats.get(p.getId()))).toList(),
+                documents.getOrDefault(l.getId(), List.of()).stream().map(CourseController::document).toList()))
                 .toList();
+    }
+
+    private static DocumentRow document(CourseLessonFile f) {
+        String url = "https://drive.google.com/file/d/" + f.getDriveId() + "/view";
+        return new DocumentRow(f.getId(), f.getTitle(), url, url);
     }
 
     private List<PartRow> partRows(List<CoursePart> parts) {
