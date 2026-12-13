@@ -94,19 +94,23 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
   /** The player only says "error"; ask the stream why, so the owner knows what to fix. */
   async function explain(streamUrl: string) {
     let status = 0;
+    let why = "";
     try {
-      status = (await fetch(streamUrl, { headers: { Range: "bytes=0-0" } })).status;
+      const res = await fetch(streamUrl, { headers: { Range: "bytes=0-0" } });
+      status = res.status;
+      if (status !== 200 && status !== 206) why = (await res.text()).slice(0, 80);
     } catch {
       // no answer at all
     }
+    const detail = why ? ` (Mã lỗi: ${why})` : status === 0 ? " (Mã lỗi: không kết nối được máy chủ)" : "";
     setVideoProblem(
-      status === 403
+      (status === 403
         ? "Google Drive không cho đọc file này. Kiểm tra tài khoản đã kết nối có quyền xem file, hoặc kết nối lại Google Drive."
         : status === 404
           ? "Không tìm thấy file trên Google Drive, kiểm tra lại link video."
           : status === 200 || status === 206
             ? "Trình duyệt không phát được định dạng video này. Hãy dùng file mp4 (H.264) hoặc webm."
-            : "Không tải được video từ Google Drive lúc này, hãy thử lại sau.",
+            : "Không tải được video từ Google Drive lúc này, hãy thử lại sau.") + (status === 200 || status === 206 ? "" : detail),
     );
   }
 
