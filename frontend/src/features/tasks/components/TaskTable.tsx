@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { Card, ConfirmActions } from "../../../shared/ui";
 import type { Task, TaskPatch } from "../api";
+import type { Sort } from "../filtering";
 import { allColumns, type ColumnInfo, nameOf } from "../labels";
 import type { TaskActions } from "../useTasks";
 import { ChoiceCell, DateCell, SelectCell, TextCell } from "./cells";
@@ -11,11 +12,15 @@ export function TaskTable({
   actions,
   tasks,
   fresh,
+  sort,
+  onSort,
   onColumn,
 }: {
   actions: TaskActions;
   tasks: Task[];
   fresh?: string;
+  sort?: Sort;
+  onSort: (key: string) => void;
   onColumn: (key: string) => void;
 }) {
   const shown = allColumns(actions.columns).filter((c) => !actions.hidden.includes(c.key));
@@ -25,7 +30,13 @@ export function TaskTable({
         <thead>
           <tr>
             {shown.map((c) => (
-              <th key={c.key} scope="col" data-column={c.key} data-kind={c.custom?.kind}>
+              <th
+                key={c.key}
+                scope="col"
+                data-column={c.key}
+                data-kind={c.custom?.kind}
+                aria-sort={sort?.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+              >
                 {c.key === "title" ? (
                   c.name
                 ) : (
@@ -33,6 +44,14 @@ export function TaskTable({
                     {c.name}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="sort-btn"
+                  data-dir={sort?.key === c.key ? sort.dir : undefined}
+                  aria-label={`Sắp xếp theo ${c.name}`}
+                  title="Sắp xếp: bấm để tăng dần, giảm dần, rồi về thứ tự mặc định"
+                  onClick={() => onSort(c.key)}
+                />
               </th>
             ))}
             <th scope="col">

@@ -97,7 +97,9 @@ describe("TasksPage on a desktop", () => {
     const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
     expect(heads.slice(0, 9)).toEqual(["Task name", "Status", "Tags", "Start date", "Due date", "Priority", "Task type", "Description", "Effort level"]);
     expect(table.querySelectorAll("input, select, textarea")).toHaveLength(0);
-    expect(table.querySelectorAll("tbody tr")).toHaveLength(500);
+    // 500 tasks are cut into pages of 20, so only 20 rows are mounted.
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(20);
+    expect(screen.getByText("1–20 / 500 task")).toBeInTheDocument();
   }, 20000);
 
   it("saves text on leaving, and drops it on Escape", async () => {
@@ -305,6 +307,84 @@ describe("TasksPage filtered by tag", () => {
     await screen.findByRole("table", { name: "Bảng task" });
     await userEvent.click(screen.getAllByRole("button", { name: "New" })[0]);
     expect(await screen.findByRole("textbox", { name: /^Task name/ })).toBeInTheDocument();
+  });
+});
+
+describe("TasksPage pages, sorting and advanced filter", () => {
+  const many = Array.from({ length: 45 }, (_, i) => task(`t${i}`, `Task ${String(i).padStart(2, "0")}`));
+  const names = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("button")[0].textContent);
+
+  it("shows 20 rows a page and moves between pages", async () => {
+    fakeTasks(many);
+    render(<TasksPage />);
+    const table = await screen.findByRole("table", { name: "Bảng task" });
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(20);
+    expect(screen.getByText("1–20 / 45 task")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trang trước" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Trang sau" }));
+    await userEvent.click(screen.getByRole("button", { name: "Trang sau" }));
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(5);
+    expect(screen.getByText("41–45 / 45 task")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "50" }));
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(45);
+  }, 20000);
+
+  it("opens with overdue tasks first and the done ones last", async () => {
+    fakeTasks([
+      task("done", "Xong rồi", { status: "done", due: { date: "2020-01-01", time: null } }),
+      task("plain", "Bình thường"),
+      task("late", "Quá hạn", { due: { date: "2020-01-01", time: null } }),
+    ]);
+    render(<TasksPage />);
+    const table = await screen.findByRole("table", { name: "Bảng task" });
+    expect(names(table)).toEqual(["Quá hạn", "Bình thường", "Xong rồi"]);
+  });
+
+  it("sorts by a column, both ways, then goes back to the default order", async () => {
+    fakeTasks([task("b", "B"), task("a", "A"), task("c", "C")]);
+    render(<TasksPage />);
+    const table = await screen.findByRole("table", { name: "Bảng task" });
+    const sort = screen.getByRole("button", { name: "Sắp xếp theo Task name" });
+    await userEvent.click(sort);
+    expect(names(table)).toEqual(["A", "B", "C"]);
+    expect(within(table).getByRole("columnheader", { name: /Task name/ })).toHaveAttribute("aria-sort", "ascending");
+    await userEvent.click(sort);
+    expect(names(table)).toEqual(["C", "B", "A"]);
+    await userEvent.click(sort);
+    expect(table.querySelector("[aria-sort]")).toBeNull();
+  });
+
+  it("narrows by the advanced filter, says how many are left, and clears", async () => {
+    fakeTasks([task("a", "Viết báo cáo", { priority: "high" }), task("b", "Họp"), task("c", "Báo giá", { status: "done" })]);
+    render(<TasksPage />);
+    const table = await screen.findByRole("table", { name: "Bảng task" });
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc nâng cao" }));
+    const dialog = await screen.findByRole("dialog", { name: "Bộ lọc nâng cao" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Task name chứa" }), "báo");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Có 2 / 3 task");
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Chưa thực hiện (chưa xong)" }));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Có 1 / 3 task");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xong" }));
+    expect(names(table)).toEqual(["Viết báo cáo"]);
+    expect(screen.getByRole("button", { name: "Bộ lọc nâng cao (2)" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc nâng cao (2)" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Xóa bộ lọc" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xong" }));
+    expect(names(table)).toHaveLength(3);
+  });
+
+  it("offers to clear a filter that leaves nothing", async () => {
+    fakeTasks([task("a", "A")]);
+    render(<TasksPage />);
+    await screen.findByRole("table", { name: "Bảng task" });
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc nâng cao" }));
+    const dialog = await screen.findByRole("dialog", { name: "Bộ lọc nâng cao" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Task name chứa" }), "zzz");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Xong" }));
+    expect(await screen.findByText("Không có task nào khớp bộ lọc.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Xóa bộ lọc" }));
+    expect(await screen.findByRole("table", { name: "Bảng task" })).toBeInTheDocument();
   });
 });
 
