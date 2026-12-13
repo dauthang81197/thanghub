@@ -234,6 +234,44 @@ class CourseIntegrationTest {
     }
 
     @Test
+    void attachesDriveDocumentsToALessonAndKeepsThemWithIt() throws Exception {
+        String course = addCourse("K", null);
+        String lesson = addLesson(course, "Bài");
+        String link = "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view?usp=sharing";
+        String doc = id(call(post("/api/v1/course/lessons/" + lesson + "/documents"), Map.of("title", "Slide", "driveUrl", link))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.url").value("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view")));
+        call(post("/api/v1/course/lessons/" + lesson + "/documents"),
+                Map.of("title", "Bài tập", "driveUrl", "https://docs.google.com/open?id=ZyXwVuTsRqPoNmLkJi")).andExpect(status().isCreated());
+        detail(course).andExpect(jsonPath("$.lessons[0].documents.length()").value(2))
+                .andExpect(jsonPath("$.lessons[0].documents[0].title").value("Slide"))
+                .andExpect(jsonPath("$.lessons[0].documents[1].title").value("Bài tập"));
+
+        call(put("/api/v1/course/documents/" + doc), Map.of("title", "Slide mới", "driveUrl", link)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Slide mới"));
+        call(delete("/api/v1/course/documents/" + doc)).andExpect(status().isNoContent());
+        call(delete("/api/v1/course/documents/" + doc)).andExpect(status().isNotFound());
+        detail(course).andExpect(jsonPath("$.lessons[0].documents.length()").value(1));
+
+        call(delete("/api/v1/course/lessons/" + lesson)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select count(*) from crs_lesson_file", Long.class)).isZero();
+    }
+
+    @Test
+    void refusesADocumentWithoutATitleOrADriveLink() throws Exception {
+        String lesson = addLesson(addCourse("K", null), "Bài");
+        String url = "/api/v1/course/lessons/" + lesson + "/documents";
+        call(post(url), Map.of("title", " ", "driveUrl", "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("title"));
+        call(post(url), Map.of("title", "T", "driveUrl", " ")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("driveUrl"));
+        call(post(url), Map.of("title", "T", "driveUrl", "https://example.com/a.pdf")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("driveUrl"));
+        call(post("/api/v1/course/lessons/" + java.util.UUID.randomUUID() + "/documents"),
+                Map.of("title", "T", "driveUrl", "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void aPartKnowsItsLessonAndCourse() throws Exception {
         String course = addCourse("K", null);
         String lesson = addLesson(course, "Bài");
