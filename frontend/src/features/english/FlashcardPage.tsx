@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { useResource } from "../../shared/hooks/useResource";
-import { Button, Card, EmptyState, ErrorBanner, Skeleton } from "../../shared/ui";
+import { Button, Card, EmptyState, ErrorBanner, SegmentedControl, Skeleton } from "../../shared/ui";
 import { listCards } from "./api";
+import { RecallQuiz } from "./components/RecallQuiz";
+import { RecallReport } from "./components/RecallReport";
+import { byPriority } from "./recall";
 import { canSpeak, speak } from "./speech";
 
 const load = () => listCards("");
+
+type Tab = "browse" | "quiz" | "report";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "browse", label: "Xem thẻ" },
+  { value: "quiz", label: "Kiểm tra" },
+  { value: "report", label: "Phân tích" },
+];
 
 /** Fisher-Yates on a copy; `random` is passed in so a test can fix the order. */
 export function shuffled<T>(items: T[], random: () => number = Math.random): T[] {
@@ -16,13 +26,17 @@ export function shuffled<T>(items: T[], random: () => number = Math.random): T[]
   return out;
 }
 
-/** The words noted in Học tiếng Anh, one card at a time: the word first, the meaning after turning it over. */
+/**
+ * The words noted in Học tiếng Anh: turned over one card at a time, typed back from their meaning, or counted
+ * by how well they are remembered. The least remembered come first.
+ */
 export function FlashcardPage({ dataVersion = 0, onOpenEnglish }: { dataVersion?: number; onOpenEnglish?: () => void }) {
   const cards = useResource(load);
   const { reload } = cards;
   const [order, setOrder] = useState<string[] | null>(null);
   const [index, setIndex] = useState(0);
   const [turned, setTurned] = useState(false);
+  const [tab, setTab] = useState<Tab>("browse");
 
   useEffect(() => {
     if (dataVersion > 0) void reload();
@@ -31,7 +45,7 @@ export function FlashcardPage({ dataVersion = 0, onOpenEnglish }: { dataVersion?
   const byId = useMemo(() => new Map((cards.data ?? []).map((c) => [c.id, c])), [cards.data]);
   // cards added or deleted since the deck was made join or leave it; the chosen order is kept for the rest
   const deck = useMemo(() => {
-    const all = cards.data ?? [];
+    const all = byPriority(cards.data ?? []);
     if (!order) return all;
     const kept = order.filter((id) => byId.has(id)).map((id) => byId.get(id)!);
     const known = new Set(order);
@@ -58,6 +72,21 @@ export function FlashcardPage({ dataVersion = 0, onOpenEnglish }: { dataVersion?
           action={onOpenEnglish ? { label: "Đến Học tiếng Anh", onClick: onOpenEnglish } : undefined}
         />
       ) : (
+        <>
+          <div className="flashcards-tabs">
+            <SegmentedControl
+              label="Cách học"
+              options={TABS}
+              value={tab}
+              onValueChange={(next) => {
+                setTab(next);
+                go(0);
+              }}
+            />
+          </div>
+          {tab === "quiz" && <RecallQuiz cards={cards.data} onAnswered={() => void reload()} />}
+          {tab === "report" && <RecallReport cards={cards.data} />}
+          {tab === "browse" && (
         <>
           <p className="flashcards-count" aria-live="polite">
             Thẻ {position + 1} / {deck.length}
@@ -106,6 +135,8 @@ export function FlashcardPage({ dataVersion = 0, onOpenEnglish }: { dataVersion?
               Xáo trộn
             </Button>
           </div>
+        </>
+          )}
         </>
       )}
     </section>

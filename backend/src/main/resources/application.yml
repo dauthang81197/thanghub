@@ -4,8 +4,8 @@ spring:
   task:
     scheduling:
       pool:
-        # Reminders and backups each get a thread, so a slow upload does not delay a reminder.
-        size: 2
+        # Slow work (a backup upload, a call to Google) must not delay a reminder.
+        size: 4
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/thanghub}
     username: ${DB_USER:thanghub}

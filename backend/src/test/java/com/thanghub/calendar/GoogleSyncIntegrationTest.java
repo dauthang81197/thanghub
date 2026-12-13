@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,7 +135,7 @@ class GoogleSyncIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        for (String table : List.of("cal_event", "cal_google_link", "cal_google_account", "cal_google_state", "core_reminder")) {
+        for (String table : List.of("task_item", "cal_event", "cal_google_link", "cal_google_account", "cal_google_state", "core_reminder")) {
             jdbc.update("delete from " + table);
         }
         CALLS.clear();
@@ -222,6 +223,53 @@ class GoogleSyncIntegrationTest {
         sync.sync();
         assertThat(CALLS).extracting(Call::method).containsExactly("DELETE");
         assertThat(HELD).isEmpty();
+    }
+
+    private UUID task(String title, String date, String time, boolean done) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into task_item (id, title, status_id, due_at, due_has_time, created_at)"
+                + " values (?, ?, ?::uuid, (?::timestamp at time zone 'Asia/Ho_Chi_Minh'), ?, now())", id, title,
+                done ? "019b0000-0000-7000-8000-000000000003" : "019b0000-0000-7000-8000-000000000001",
+                date + " " + (time == null ? "00:00" : time), time != null);
+        return id;
+    }
+
+    @Test
+    void aTaskWithADateIsSentAllDayOrAtItsHourThenTickedAndRemoved() throws Exception {
+        connect();
+        UUID day = task("Nộp báo cáo", "2099-01-05", null, false);
+        task("Gọi điện", "2099-01-05", "14:30", false);
+        task("Xong từ trước", "2099-01-05", null, true);
+        task("Quá hạn", "2020-01-05", null, false);
+
+        sync.sync();
+        sync.sync();
+
+        assertThat(CALLS).hasSize(2);
+        JsonNode allDay = sent("Task: Nộp báo cáo");
+        assertThat(allDay.at("/start/date").asText()).isEqualTo("2099-01-05");
+        assertThat(allDay.at("/end/date").asText()).isEqualTo("2099-01-06");
+        assertThat(sent("Task: Gọi điện").at("/start/dateTime").asText()).isEqualTo("2099-01-05T14:30:00+07:00");
+
+        CALLS.clear();
+        jdbc.update("update task_item set status_id = '019b0000-0000-7000-8000-000000000003' where id = ?", day);
+        sync.sync();
+        assertThat(CALLS.get(CALLS.size() - 1).body()).contains("✓ Task: Nộp báo cáo");
+
+        CALLS.clear();
+        jdbc.update("update task_item set due_at = null where id = ?", day);
+        sync.sync();
+        assertThat(CALLS).extracting(Call::method).containsExactly("DELETE");
+    }
+
+    private static JsonNode sent(String summary) throws Exception {
+        for (Call call : CALLS) {
+            JsonNode body = JSON.readTree(call.body());
+            if (summary.equals(body.path("summary").asText())) {
+                return body;
+            }
+        }
+        throw new AssertionError("not sent: " + summary);
     }
 
     @Test

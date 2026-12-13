@@ -55,7 +55,19 @@ export const submitAttempt = (id: string, answers: number[], version?: number) =
   requestJson<Marked>(`${url}/lessons/${id}/attempts`, jsonInit("POST", { answers, version }));
 
 export type VocabNote = { id: string; text: string; status: NoteStatus; createdAt: string };
-export type Card = { id: string; word: string; ipa: string; meaning: string; example: string; createdAt: string };
+export type Card = {
+  id: string;
+  word: string;
+  ipa: string;
+  meaning: string;
+  example: string;
+  createdAt: string;
+  /** Days in a row the word was typed right. */
+  streak: number;
+  rightCount: number;
+  wrongCount: number;
+  answeredAt: string | null;
+};
 export type CardDraft = { word: string; ipa: string; meaning: string; example: string };
 
 const vocab = `${url}/vocab`;
@@ -65,5 +77,7 @@ export const submitVocab = (text: string) => requestJson<VocabNote>(`${vocab}/no
 export const retryVocab = (id: string) => requestJson<VocabNote>(`${vocab}/notes/${id}/retry`, { method: "POST" });
 export const listCards = (q: string) => requestJson<Card[]>(`${vocab}/cards?q=${encodeURIComponent(q)}`);
 export const updateCard = (id: string, draft: CardDraft) => requestJson<Card>(`${vocab}/cards/${id}`, jsonInit("PATCH", draft));
+export const answerCard = (id: string, answer: string) =>
+  requestJson<{ correct: boolean; card: Card }>(`${vocab}/cards/${id}/answer`, jsonInit("POST", { answer }));
 export const deleteCard = (id: string) => requestVoid(`${vocab}/cards/${id}`, { method: "DELETE" });
 export const regenerateLesson = (id: string) => requestJson<Lesson>(`${url}/lessons/${id}/regenerate`, { method: "POST" });

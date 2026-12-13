@@ -1,4 +1,4 @@
-import { createTask, listOptions, listTasks } from "./api";
+import { createTask, listOptions, listTasks, updateTask } from "./api";
 
 /** Each task with its dates and whether its status counts as done, for views outside the table. */
 export async function listDatedTasks() {
@@ -9,4 +9,8 @@ export async function listDatedTasks() {
 
 export const createDueTask = async (title: string, date: string, time?: string) => {
   await createTask({ title, due: { date, time: time ?? null } });
+};
+
+export const moveTask = async (id: string, field: "due" | "start", date: string, time: string | null) => {
+  await updateTask(id, { [field]: { date, time } });
 };

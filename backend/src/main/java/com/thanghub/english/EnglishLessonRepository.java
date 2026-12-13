@@ -18,6 +18,11 @@ interface EnglishLessonRepository extends JpaRepository<EnglishLesson, UUID> {
 
     @Transactional
     @Modifying
+    @Query("update EnglishLesson l set l.sessionId = :to where l.id = :id and l.sessionId = :from and l.passedAt is null")
+    int moveSession(UUID id, UUID from, UUID to);
+
+    @Transactional
+    @Modifying
     @Query("update EnglishLesson l set l.taskId = :task where l.id = :id")
     int assignTask(UUID id, UUID task);
 

@@ -352,7 +352,7 @@ export const DOCUMENTATION: Section[] = [
     id: "hoc-tieng-anh",
     title: "Học tiếng Anh",
     status: "done",
-    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách và Học tiếng Anh. Sắp làm: ảnh cho flashcard (nợ kỹ thuật, chưa có ngày làm).",
+    intro: "Ghi các lỗi tiếng Anh bạn vừa mắc, AI viết bài ôn cho từng lỗi. Menu có nhóm \"Học tập\" gồm Sách, Học tiếng Anh, Ôn lỗi và Flashcard. Sắp làm: ảnh cho flashcard (nợ kỹ thuật, chưa có ngày làm).",
     features: [
       {
         title: "Ghi lỗi và xem bài ôn",
@@ -391,14 +391,35 @@ export const DOCUMENTATION: Section[] = [
         story: "7.3",
       },
       {
+        title: "Trang Ôn lỗi",
+        summary: "Mọi bài ôn nằm ở một chỗ, bài chưa đạt đứng trước; bấm \"Làm bài\" là làm ngay.",
+        howTo: [
+          "Mở \"Học tập\" rồi \"Ôn lỗi\". Mục \"Cần ôn\" xếp theo ngày buổi ôn, bài của buổi sớm nhất đứng đầu.",
+          "Bấm \"Làm bài\", đọc công thức, làm 10 câu rồi nộp. Đạt từ 8/10 thì task ôn tự sang xong ở module Task và bài chuyển xuống \"Đã đạt\".",
+          "Bài đã đạt vẫn mở lại được bằng \"Xem lại\". Ghi lỗi mới vẫn ở trang Học tiếng Anh.",
+        ],
+      },
+      {
         title: "Học flashcard",
         summary: "Trang Flashcard trong nhóm Học tập cho bạn ôn lại các từ đã ghi ở Học tiếng Anh, từng thẻ một.",
         howTo: [
           "Mở menu Học tập, chọn Flashcard (trên điện thoại: thanh Học tập, tab Flashcard). Thẻ hiện từ, cách đọc IPA và nút loa 🔊.",
           "Nghĩ nghĩa của từ rồi bấm \"Lật thẻ\" để xem nghĩa và câu ví dụ; \"Thẻ trước\" và \"Thẻ sau\" để chuyển thẻ, \"Xáo trộn\" để đổi thứ tự (bắt đầu lại từ thẻ đầu).",
-          "Thẻ lấy từ phần Từ vựng của Học tiếng Anh; thêm, sửa hay xóa thẻ ở đó. Chưa có từ nào thì trang dẫn bạn sang Học tiếng Anh. Chưa theo dõi từ đã thuộc hay chưa.",
+          "Thẻ lấy từ phần Từ vựng của Học tiếng Anh; thêm, sửa hay xóa thẻ ở đó. Chưa có từ nào thì trang dẫn bạn sang Học tiếng Anh.",
+          "Thẻ xếp theo mức nhớ: từ chưa nhớ đứng trước.",
         ],
         story: "7.5",
+      },
+      {
+        title: "Kiểm tra trí nhớ từ vựng",
+        summary: "Gõ lại từ tiếng Anh từ nghĩa của nó; app chấm, nhớ kết quả từng từ và hỏi các từ chưa nhớ trước.",
+        howTo: [
+          "Ở trang Flashcard chọn \"Kiểm tra\". Mỗi lượt tối đa 10 từ: đọc nghĩa và câu ví dụ đã che từ, gõ từ tiếng Anh rồi Enter. \"Không nhớ\" để xem đáp án, tính là sai.",
+          "Chấm không phân biệt hoa thường, khoảng trắng thừa, dấu chấm cuối và chữ \"to\" đầu động từ; sai chính tả là sai.",
+          "Từ gõ sai quay lại sau vài từ trong cùng lượt. Lượt sau lấy từ \"Chưa nhớ\" trước, rồi \"Chưa kiểm tra\", \"Đang nhớ\", cuối cùng \"Đã nhớ\".",
+          "\"Phân tích\" ghi số từ ở mỗi mức, tỉ lệ gõ đúng và số lần đúng, sai của từng từ. \"Đã nhớ\" là gõ đúng ở 3 ngày khác nhau; gõ đúng nhiều lần trong một ngày chỉ tính một, gõ sai thì tính lại từ đầu.",
+          "Sửa chữ của một thẻ thành từ khác thì kết quả của thẻ đó tính lại từ đầu.",
+        ],
       },
       {
         title: "Từ vựng và flashcard",
@@ -453,14 +474,25 @@ export const DOCUMENTATION: Section[] = [
     id: "lich",
     title: "Lịch và nhắc việc",
     status: "done",
-    intro: "Xem sự kiện và task trên lịch tháng theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
+    intro: "Xem sự kiện và task trên lịch theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
+        title: "Tự dời việc quá hạn",
+        summary: "Task chưa Done và bài ôn tiếng Anh chưa đạt mà đã qua ngày thì tự dời sang 2 ngày sau, đúng giờ cũ.",
+        howTo: [
+          "Việc được tính là quá hạn khi đã hết ngày (giờ Việt Nam); trong ngày vẫn còn hạn đến nửa đêm. Ví dụ hạn 22:00 thứ Hai chưa xong thì sang thứ Ba hạn mới là 22:00 thứ Tư.",
+          "Vẫn chưa xong thì dời tiếp, cứ 2 ngày một lần, đến khi task Done. Task đã Done và task không có hạn thì giữ nguyên.",
+          "Bài ôn chưa đạt 8/10 chuyển sang buổi 22:00 của ngày mới và sự kiện trên Lịch dời theo (Google Calendar cũng đổi nếu đã kết nối). Bài đã đạt ở lại buổi cũ.",
+          "Sự kiện bạn tự tạo trên Lịch không bị dời, vì không có trạng thái xong.",
+        ],
+      },
+      {
         title: "Đẩy sự kiện sang Google Calendar",
-        summary: "Kết nối một lần, sau đó sự kiện thêm, sửa, xóa ở đây được đẩy sang lịch chính của Google Calendar.",
+        summary: "Kết nối một lần, sau đó sự kiện và task có hạn thêm, sửa, xóa ở đây được đẩy sang lịch chính của Google Calendar.",
         howTo: [
           "Ở trang Lịch bấm \"Kết nối Google Calendar\" rồi cho phép quyền quản lý sự kiện. Không thấy dòng này là máy chủ chưa cấu hình Google.",
           "Sự kiện tự thêm, thêm qua chat và buổi ôn tiếng Anh đều được đẩy sau khoảng 15 giây; sửa, xóa ở đây thì Google đổi theo. Sự kiện một lần đã qua thì không đẩy.",
+          "Task có hạn hiện với tiền tố \"Task:\": chỉ có ngày thì là mục cả ngày, có giờ thì đúng giờ. Task Done được thêm dấu ✓; bỏ hạn hoặc xóa task thì mục bên Google mất. Task đã Done hay đã qua từ trước khi kết nối thì không đẩy.",
           "Chỉ đẩy một chiều: sửa bên Google không quay về đây và sẽ bị ghi đè khi sự kiện đó được sửa ở đây. Mỗi sự kiện dài 1 giờ bên Google, kèm nhắc theo mức bạn chọn.",
           "Lỗi mạng thì tự thử lại. Mất quyền thì hiện \"Kết nối lại\". \"Ngắt kết nối\" chỉ ngừng đẩy, không xóa gì bên Google.",
         ],
@@ -477,28 +509,37 @@ export const DOCUMENTATION: Section[] = [
       },
       {
         title: "Lịch tháng",
-        summary: "Lưới tháng như Google Calendar, tuần bắt đầu thứ Hai, gồm cả sự kiện và task.",
+        summary: "Lịch kiểu MUI Scheduler, tuần bắt đầu thứ Hai, gồm cả sự kiện và task.",
         howTo: [
-          "Mở mục \"Lịch\". Bấm ‹ hoặc › để đổi tháng, \"Hôm nay\" để về tháng hiện tại.",
-          "Sự kiện có giờ đứng trước tên. Task có dấu ☐, task ở trạng thái đánh dấu \"Xong\" là ☑ và bị gạch ngang. Task nằm ở Due date, không có thì ở Start date; không có ngày nào thì không hiện.",
-          "Ngày nhiều việc ghi \"+N việc nữa\"; bấm để xem đủ. Trên điện thoại mỗi ngày ghi số việc, bấm vào thì danh sách hiện bên dưới.",
+          "Mở mục \"Lịch\". Bấm ‹ hoặc › để đổi tháng, \"Hôm nay\" để về hôm nay; nút khung bên mở lịch nhỏ để nhảy nhanh tới một ngày.",
+          "Sự kiện màu chàm. Task màu cam có dấu ☐, task ở trạng thái đánh dấu \"Xong\" màu xám và là ☑. Task nằm ở Due date, không có thì ở Start date; không có ngày nào thì không hiện.",
+          "Ngày nhiều việc ghi \"+N việc nữa\" (trên điện thoại ghi \"+N\"); bấm để xem đủ.",
           "Bấm một task để sang trang Task và mở nó; nút quay lại của trình duyệt đưa về đúng kiểu xem và ngày đang xem.",
-          "Chưa kéo thả việc sang ngày khác, chưa nhắc hạn task.",
+          "Chưa nhắc hạn task.",
         ],
         story: "5.5",
       },
       {
-        title: "Xem theo tuần và ngày",
-        summary: "Lưới chia theo giờ cho một tuần hoặc một ngày, cùng sự kiện và task như lưới tháng.",
+        title: "Xem theo tuần, ngày và danh sách",
+        summary: "Lưới chia theo giờ cho một tuần hoặc một ngày, hoặc danh sách 12 ngày tới, cùng sự kiện và task như lưới tháng.",
         howTo: [
-          "Chọn Tháng, Tuần hoặc Ngày ở \"Kiểu xem\"; app nhớ kiểu dùng gần nhất trên máy đó. ‹ và › đi một tháng, tuần hay ngày; \"Hôm nay\" về hôm nay.",
-          "Bấm sự kiện để xem, sửa, xóa; bấm task để sang trang Task, nút quay lại của trình duyệt đưa về đúng chỗ.",
-          "Việc có giờ nằm ở hàng giờ đó, việc không giờ ở hàng \"Cả ngày\". Lưới mở từ 07:00, hoặc sớm hơn nếu có việc sớm hơn.",
+          "Chọn Ngày, Tuần, Tháng hoặc Danh sách ở nút kiểu xem (trên điện thoại nằm trong \"Mở menu\"); app nhớ kiểu dùng gần nhất trên máy đó.",
+          "Bấm sự kiện để xem, sửa, xóa; bấm task để sang trang Task. Trên màn hình cảm ứng, chạm vào việc rồi bấm nút bút chì để mở.",
+          "Việc có giờ là một ô dài 1 giờ, việc không giờ ở hàng \"Cả ngày\". Lưới mở từ 07:00.",
           "Bấm chỗ trống của một giờ rồi chọn \"Thêm sự kiện\" hoặc \"Thêm task\" để tạo đúng ngày giờ đó; ở hàng \"Cả ngày\" thì không điền giờ.",
-          "Trên điện thoại, kiểu Tuần là một hàng 7 ngày; bấm ngày nào thì hiện giờ của ngày đó.",
-          "Sự kiện chưa có giờ kết thúc nên mỗi việc là một ô ở giờ bắt đầu; chưa kéo thả hay kéo giãn.",
+          "Chưa có giờ kết thúc nên chưa kéo giãn được thời lượng.",
         ],
         story: "5.7",
+      },
+      {
+        title: "Kéo thả để dời việc",
+        summary: "Kéo sự kiện hoặc task sang giờ hay ngày khác là lưu luôn.",
+        howTo: [
+          "Ở Tuần hoặc Ngày, kéo tới giờ mới (bước 15 phút). Ở Tháng, kéo sang ngày khác và giữ nguyên giờ.",
+          "Task kéo lên hàng \"Cả ngày\" thì bỏ giờ; sự kiện luôn phải có giờ nên giữ giờ cũ.",
+          "Sự kiện lặp không kéo được: bấm vào để sửa cả chuỗi. Task đã xong cũng không kéo được.",
+          "Lưu không được thì việc trở về chỗ cũ và có thông báo.",
+        ],
       },
       {
         title: "Việc hôm nay",

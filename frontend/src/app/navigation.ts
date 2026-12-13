@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { AccountIcon, BookIcon, CourseIcon, CalendarIcon, DocumentIcon, FlashcardIcon, LearningIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
+import { AccountIcon, BookIcon, CourseIcon, CalendarIcon, DocumentIcon, FlashcardIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
 import { PATHS, type Section } from "./routing";
 
 export type NavItem = {
@@ -27,6 +27,7 @@ const documentation = item("Tài liệu", "documentation", DocumentIcon);
 const LEARNING = "Học tập";
 const books = item("Sách", "books", BookIcon, undefined, { group: LEARNING });
 const english = item("Học tiếng Anh", "english", TranslateIcon, undefined, { group: LEARNING });
+const review = item("Ôn lỗi", "review", ReviewIcon, undefined, { group: LEARNING });
 const flashcards = item("Flashcard", "flashcards", FlashcardIcon, undefined, { group: LEARNING });
 const courses = item("Khóa học", "courses", CourseIcon, undefined, { group: LEARNING });
 const calendar = item("Lịch", "calendar", CalendarIcon);
@@ -39,6 +40,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   documentation,
   books,
   english,
+  review,
   flashcards,
   courses,
   calendar,
@@ -48,7 +50,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
 export const TABBAR_ITEMS: NavItem[] = [
   item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "plan", "categories"], showsAlerts: true }),
   tasks,
-  item(LEARNING, "books", LearningIcon, undefined, { covers: ["books", "english", "flashcards", "courses"] }),
+  item(LEARNING, "books", LearningIcon, undefined, { covers: ["books", "english", "review", "flashcards", "courses"] }),
   calendar,
   item("Tài khoản", "account", AccountIcon, "#tai-khoan"),
 ];

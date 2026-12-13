@@ -48,7 +48,7 @@ export function GooglePanel({ leave = (url: string) => window.location.assign(ur
         {on
           ? data.waiting > 0
             ? `Google Calendar: còn ${data.waiting} thay đổi đang chờ đẩy.`
-            : "Google Calendar: đã kết nối, sự kiện được đẩy sang tự động."
+            : "Google Calendar: đã kết nối, sự kiện và task có hạn được đẩy sang tự động."
           : data.broken
             ? "Google Calendar: mất quyền truy cập, hãy kết nối lại."
             : "Google Calendar: chưa kết nối."}

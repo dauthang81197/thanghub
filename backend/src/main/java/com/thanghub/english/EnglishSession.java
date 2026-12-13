@@ -44,5 +44,10 @@ class EnglishSession {
 
     UUID getEventId() { return eventId; }
 
+    void moveTo(LocalDate day, Instant startsAt) {
+        this.day = day;
+        this.startsAt = startsAt;
+    }
+
     void setEventId(UUID eventId) { this.eventId = eventId; }
 }
