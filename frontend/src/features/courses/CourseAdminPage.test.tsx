@@ -134,6 +134,23 @@ describe("CourseAdminPage", () => {
     });
   });
 
+  it("adds many parts to a lesson at once from a pasted list, without the leading Part number", async () => {
+    const child = course("k", "Nghe", "p");
+    const sent = backend({
+      "GET /api/v1/course/courses/k": { course: child, parent: { id: "p", title: "IELTS" }, children: [], lessons } satisfies CourseDetail,
+      "GET /api/v1/course/courses": [],
+      "POST /api/v1/course/lessons/l2/parts/bulk": [],
+    });
+    render(<CourseAdminPage search="?course=k" onGo={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Thêm nhanh nhiều part vào Bài 2" }));
+    const form = screen.getByRole("form", { name: "Thêm nhanh nhiều part" });
+    await userEvent.click(within(form).getByLabelText("Mỗi dòng một part"));
+    await userEvent.paste("Part 1 Nghe\n\nPart 2: Đọc\nBài tập");
+    expect(within(form).getByRole("status")).toHaveTextContent("Sẽ thêm 3 part: Nghe, Đọc, Bài tập");
+    await userEvent.click(within(form).getByRole("button", { name: "Thêm 3 part" }));
+    expect(sent.find((s) => s.path.endsWith("/lessons/l2/parts/bulk"))?.body).toEqual({ titles: ["Nghe", "Đọc", "Bài tập"] });
+  });
+
   it("saves a part with only a Google Drive PDF and says what each part holds", async () => {
     const child = course("k", "Nghe", "p");
     const withPdf = [{ ...lessons[0], parts: [{ ...lessons[0].parts[0], hasVideo: false, hasPdf: true, blanks: 0 }] }, lessons[1]];
@@ -195,5 +212,6 @@ describe("quickTitles", () => {
   it("drops blank lines and, when asked, a leading Lesson number but never the whole title", () => {
     expect(quickTitles("Lesson 10 Mind map 4\n  \nlesson 11: Các mẫu câu\nLesson 12", true)).toEqual(["Mind map 4", "Các mẫu câu", "Lesson 12"]);
     expect(quickTitles("Lesson 2 Danh từ", false)).toEqual(["Lesson 2 Danh từ"]);
+    expect(quickTitles("Part 3 Nghe\nlesson 4 X", true, "part")).toEqual(["Nghe", "lesson 4 X"]);
   });
 });

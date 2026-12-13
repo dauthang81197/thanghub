@@ -7,6 +7,7 @@ import {
   addLesson,
   addDocument,
   addLessons,
+  addParts,
   deleteDocument,
   type DocumentRow,
   updateDocument,
@@ -30,6 +31,7 @@ type Dialogs =
   | { kind: "quick-lessons" }
   | { kind: "rename"; lesson: LessonRow }
   | { kind: "new-part"; lessonId: string }
+  | { kind: "quick-parts"; lessonId: string }
   | { kind: "new-document"; lessonId: string }
   | { kind: "document"; document: DocumentRow }
   | { kind: "part"; source: PartSource };
@@ -97,6 +99,7 @@ export function ManageLessons({ courseId, lessons, onChanged }: { courseId: stri
             }, "Không xóa được bài học.")
           }
           onAddPart={() => setDialog({ kind: "new-part", lessonId: lesson.id })}
+          onQuickParts={() => setDialog({ kind: "quick-parts", lessonId: lesson.id })}
           onAddDocument={() => setDialog({ kind: "new-document", lessonId: lesson.id })}
           onEditDocument={(document) => setDialog({ kind: "document", document })}
           onDeleteDocument={(id) =>
@@ -133,10 +136,24 @@ export function ManageLessons({ courseId, lessons, onChanged }: { courseId: stri
       )}
       {dialog?.kind === "quick-lessons" && (
         <Dialog title="Thêm nhanh nhiều bài" onClose={close}>
-          <QuickLessonsForm
+          <QuickTitlesForm
+            noun="lesson"
             onCancel={close}
             onSubmit={async (titles) => {
               await addLessons(courseId, titles);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog?.kind === "quick-parts" && (
+        <Dialog title="Thêm nhanh nhiều part" onClose={close}>
+          <QuickTitlesForm
+            noun="part"
+            onCancel={close}
+            onSubmit={async (titles) => {
+              await addParts(dialog.lessonId, titles);
               close();
               onChanged();
             }}
@@ -224,6 +241,7 @@ function LessonCard({
   onRename,
   onDelete,
   onAddPart,
+  onQuickParts,
   onAddDocument,
   onEditDocument,
   onDeleteDocument,
@@ -239,6 +257,7 @@ function LessonCard({
   onRename: () => void;
   onDelete: () => Promise<void>;
   onAddPart: () => void;
+  onQuickParts: () => void;
   onAddDocument: () => void;
   onEditDocument: (document: DocumentRow) => void;
   onDeleteDocument: (id: string) => Promise<void>;
@@ -290,9 +309,14 @@ function LessonCard({
           />
         ))}
       </ol>
-      <Button onClick={onAddPart} aria-label={`Thêm part vào ${lesson.title}`}>
-        Thêm part
-      </Button>
+      <span className="manage-acts">
+        <Button onClick={onAddPart} aria-label={`Thêm part vào ${lesson.title}`}>
+          Thêm part
+        </Button>
+        <Button onClick={onQuickParts} aria-label={`Thêm nhanh nhiều part vào ${lesson.title}`}>
+          Thêm nhanh nhiều part
+        </Button>
+      </span>
       <h3 className="manage-docs-head">Tài liệu đính kèm</h3>
       <ul className="manage-list manage-docs">
         {lesson.documents.map((d) => (
@@ -372,46 +396,69 @@ function PartRowItem({
   );
 }
 
-/** A title per line; the number of the lesson shows beside it, so a leading "Lesson 2" can be left out. */
-export function quickTitles(text: string, stripNumber: boolean) {
+/** A title per line; the number shows beside it, so a leading "Lesson 2" or "Part 2" can be left out. */
+export function quickTitles(text: string, stripNumber: boolean, noun: "lesson" | "part" = "lesson") {
+  const prefix = new RegExp(`^${noun}\\s*\\d+\\s*[:.\\-–]?\\s*`, "i");
   return text
     .split(/\r?\n/)
     .map((line) => {
       const title = line.trim();
-      const bare = stripNumber ? title.replace(/^lesson\s*\d+\s*[:.\-–]?\s*/i, "") : title;
+      const bare = stripNumber ? title.replace(prefix, "") : title;
       return bare || title;
     })
     .filter(Boolean);
 }
 
-function QuickLessonsForm({ onSubmit, onCancel }: { onSubmit: (titles: string[]) => Promise<void>; onCancel: () => void }) {
+const QUICK = {
+  lesson: {
+    form: "Thêm nhanh nhiều bài",
+    label: "Mỗi dòng một bài học",
+    placeholder: "Lesson 2 Danh từ\nLesson 3 Mind map 1\nMini Test",
+    hint: "Dán cả danh sách; các bài được thêm vào cuối khóa theo đúng thứ tự.",
+    strip: 'Bỏ chữ "Lesson N" ở đầu dòng (số bài đã hiện bên cạnh)',
+    none: "Chưa có bài nào.",
+    unit: "bài",
+  },
+  part: {
+    form: "Thêm nhanh nhiều part",
+    label: "Mỗi dòng một part",
+    placeholder: "Part 1 Nghe\nPart 2 Đọc\nPart 3 Bài tập",
+    hint: "Dán cả danh sách; các part được thêm vào cuối bài theo đúng thứ tự. Video, PDF và bài tập thêm sau bằng nút Sửa.",
+    strip: 'Bỏ chữ "Part N" ở đầu dòng (số part đã hiện bên cạnh)',
+    none: "Chưa có part nào.",
+    unit: "part",
+  },
+} as const;
+
+function QuickTitlesForm({ noun, onSubmit, onCancel }: { noun: "lesson" | "part"; onSubmit: (titles: string[]) => Promise<void>; onCancel: () => void }) {
+  const t = QUICK[noun];
   const [text, setText] = useState("");
   const [strip, setStrip] = useState(true);
   const form = useSubmit();
-  const titles = quickTitles(text, strip);
+  const titles = quickTitles(text, strip, noun);
   function submit(ev: FormEvent) {
     ev.preventDefault();
     if (titles.length === 0) return;
     void form.run(() => onSubmit(titles));
   }
   return (
-    <form onSubmit={submit} aria-label="Thêm nhanh nhiều bài">
+    <form onSubmit={submit} aria-label={t.form}>
       <TextField
-        label="Mỗi dòng một bài học"
+        label={t.label}
         autoFocusInDialog
         rows={10}
         value={text}
         onValueChange={setText}
-        placeholder={"Lesson 2 Danh từ\nLesson 3 Mind map 1\nMini Test"}
+        placeholder={t.placeholder}
         error={form.errorFor("titles")}
-        hint="Dán cả danh sách; các bài được thêm vào cuối khóa theo đúng thứ tự."
+        hint={t.hint}
       />
-      <CheckField label={'Bỏ chữ "Lesson N" ở đầu dòng (số bài đã hiện bên cạnh)'} checked={strip} onCheckedChange={setStrip} />
+      <CheckField label={t.strip} checked={strip} onCheckedChange={setStrip} />
       <p className="muted" role="status">
-        {titles.length === 0 ? "Chưa có bài nào." : `Sẽ thêm ${titles.length} bài: ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? "…" : ""}`}
+        {titles.length === 0 ? t.none : `Sẽ thêm ${titles.length} ${t.unit}: ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? "…" : ""}`}
       </p>
       <FormError message={form.formError} />
-      <FormActions onCancel={onCancel} submitLabel={titles.length > 1 ? `Thêm ${titles.length} bài` : "Thêm bài"} sending={form.sending} />
+      <FormActions onCancel={onCancel} submitLabel={titles.length > 1 ? `Thêm ${titles.length} ${t.unit}` : `Thêm ${t.unit}`} sending={form.sending} />
     </form>
   );
 }

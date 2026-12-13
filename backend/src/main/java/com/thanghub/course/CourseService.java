@@ -314,6 +314,25 @@ class CourseService {
                 d.driveUrl(), d.pdfUrl(), d.exerciseTitle(), d.exerciseText(), Instant.now(clock)));
     }
 
+    /** Many parts at once, last in the lesson in the given order, each with a title only; all of them or none. */
+    @Transactional
+    List<CoursePart> addParts(UUID lessonId, List<String> titles) {
+        if (titles == null || titles.isEmpty()) {
+            throw ApiProblem.badRequest("titles", "Hãy nhập ít nhất một tên part");
+        }
+        if (titles.size() > MAX_BULK) {
+            throw ApiProblem.badRequest("titles", "Thêm tối đa " + MAX_BULK + " part một lần");
+        }
+        lockLesson(lessonId);
+        int position = parts.lastPosition(lessonId);
+        List<CoursePart> made = new java.util.ArrayList<>();
+        for (int i = 0; i < titles.size(); i++) {
+            String t = required(titles.get(i), "titles", "Tên part thứ " + (i + 1), MAX_TITLE);
+            made.add(new CoursePart(UuidV7.next(), lessonId, ++position, t, null, null, null, null, Instant.now(clock)));
+        }
+        return parts.saveAll(made);
+    }
+
     @Transactional
     CoursePart updatePart(UUID id, PartDraft draft) {
         CoursePart part = lockPart(id);

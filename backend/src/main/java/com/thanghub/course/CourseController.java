@@ -203,6 +203,12 @@ class CourseController {
         return source(service.addPart(id, draft(body)));
     }
 
+    @PostMapping("/lessons/{id}/parts/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<PartRow> addParts(@PathVariable UUID id, @RequestBody LessonsBody body) {
+        return partRows(service.addParts(id, body == null ? null : body.titles()));
+    }
+
     /** Writes an exercise from a Drive PDF with the AI, for the form to show; nothing is saved. */
     @PostMapping("/exercise/generate")
     ExerciseGenerator.Draft generate(@RequestBody GenerateBody body) {
