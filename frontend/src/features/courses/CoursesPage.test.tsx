@@ -50,7 +50,7 @@ describe("CoursesPage catalog", () => {
 
   it("groups courses by level and narrows them by level chip and by search", async () => {
     backend({ "GET /api/v1/course/courses": courses });
-    render(<CoursesPage search="" onGo={() => {}} />);
+    render(<CoursesPage search="" onGo={() => {}} onManage={() => {}} />);
 
     const basic = await screen.findByRole("region", { name: "IELTS Cơ bản" });
     expect(within(basic).getByText("2 khóa học")).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe("CoursesPage catalog", () => {
   it("opens a course by putting it in the query", async () => {
     backend({ "GET /api/v1/course/courses": courses });
     const onGo = vi.fn();
-    render(<CoursesPage search="" onGo={onGo} />);
+    render(<CoursesPage search="" onGo={onGo} onManage={() => {}} />);
     await userEvent.click(await screen.findByRole("button", { name: /Writing Basic/ }));
     expect(onGo).toHaveBeenCalledWith("?course=b");
   });
@@ -82,7 +82,7 @@ describe("CoursesPage catalog", () => {
         course("c", "Chỉ video", "A1", 1),
       ],
     });
-    render(<CoursesPage search="" onGo={() => {}} />);
+    render(<CoursesPage search="" onGo={() => {}} onManage={() => {}} />);
     expect(await screen.findByText("Tổng số cúp:")).toHaveTextContent("Tổng số cúp: 7");
     expect(screen.getByRole("button", { name: /Nghe/ })).toHaveTextContent("2/4 bài");
     expect(screen.getByRole("button", { name: /Nghe/ })).toHaveTextContent("5 cúp");
@@ -106,7 +106,7 @@ describe("CoursesPage lessons", () => {
         ],
       },
     });
-    render(<CoursesPage search="?course=k" onGo={() => {}} />);
+    render(<CoursesPage search="?course=k" onGo={() => {}} onManage={() => {}} />);
     const rows = await screen.findAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("01");
     expect(rows[0]).toHaveTextContent("Video · 3 chỗ trống");
@@ -152,7 +152,7 @@ describe("LessonPlayer", () => {
       "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] },
       "POST /api/v1/course/lessons/l1/attempts": marked,
     });
-    const { container } = render(<CoursesPage search="?course=k&lesson=l1" onGo={() => {}} />);
+    const { container } = render(<CoursesPage search="?course=k&lesson=l1" onGo={() => {}} onManage={() => {}} />);
     await userEvent.type(await screen.findByLabelText("Chỗ trống 1"), "photos");
     await userEvent.type(screen.getByLabelText("Chỗ trống 2"), "lost");
     expect(container.querySelector("video")).toHaveAttribute("src", "https://files.example/v.mp4");
@@ -172,7 +172,7 @@ describe("LessonPlayer", () => {
       "GET /api/v1/course/lessons/l1": { ...lesson, parts: [{ text: "Just listen.", blank: null }], blanks: 0 },
       "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] },
     });
-    render(<CoursesPage search="?course=k&lesson=l1" onGo={() => {}} />);
+    render(<CoursesPage search="?course=k&lesson=l1" onGo={() => {}} onManage={() => {}} />);
     expect(await screen.findByText("Just listen.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Gửi bài →" })).not.toBeInTheDocument();
   });
@@ -180,7 +180,7 @@ describe("LessonPlayer", () => {
   it("leaves the lesson for its course", async () => {
     backend({ "GET /api/v1/course/lessons/l1": lesson, "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] } });
     const onGo = vi.fn();
-    render(<CoursesPage search="?course=k&lesson=l1" onGo={onGo} />);
+    render(<CoursesPage search="?course=k&lesson=l1" onGo={onGo} onManage={() => {}} />);
     await screen.findByLabelText("Chỗ trống 1");
     await userEvent.click(screen.getByRole("button", { name: "✕ Thoát" }));
     expect(onGo).toHaveBeenCalledWith("?course=k");

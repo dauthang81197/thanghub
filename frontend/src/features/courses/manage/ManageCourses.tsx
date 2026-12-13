@@ -5,16 +5,13 @@ import { createCourse, listCourses } from "../api";
 import { CourseForm } from "./CourseForm";
 
 /** The owner's list of courses: make a new one, or open one to edit its lessons. */
-export function ManageCourses({ onOpen, onDone }: { onOpen: (id: string) => void; onDone: () => void }) {
+export function ManageCourses({ onOpen }: { onOpen: (id: string) => void }) {
   const { data: courses, loadError, reload, loading } = useResource(listCourses);
   const [adding, setAdding] = useState(false);
   const levels = [...new Set((courses ?? []).map((c) => c.level).filter((l): l is string => !!l))];
 
   return (
     <div className="courses">
-      <Button variant="ghost" onClick={onDone} className="course-back">
-        ← Về trang khóa học
-      </Button>
       <PageHeader title="Quản lý khóa học" action={{ label: "Tạo khóa học", onClick: () => setAdding(true) }} />
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được danh sách khóa học.</ErrorBanner>}
       {loading && <Skeleton />}
