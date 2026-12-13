@@ -621,6 +621,17 @@ export const DOCUMENTATION: Section[] = [
         ],
       },
       {
+        title: "Bộ lọc nâng cao, sắp xếp và phân trang",
+        summary: "Lọc task theo mọi cột của bảng, sắp xếp bằng cách bấm tiêu đề cột, và xem 20 task mỗi trang. Mặc định task quá hạn và chưa xong đứng đầu.",
+        howTo: [
+          "Bấm \"Bộ lọc nâng cao\" (kèm số tiêu chí đang dùng). Mỗi ô chọn thu hẹp danh sách ngay, đầu hộp ghi \"Có N / M task\"; bấm \"Xong\" để đóng, \"Xóa bộ lọc\" để bỏ hết.",
+          "Có: Chưa thực hiện, Quá hạn, Task name và Description chứa chữ, Status, Tags, Priority, Task type, Effort level (chọn nhiều giá trị, có \"Chưa đặt\" cho ô trống), Start date và Due date theo khoảng ngày, và cả các cột bạn tự thêm (chữ, số, ngày, chọn, checkbox). Các tiêu chí kết hợp với nhau (và).",
+          "Thứ tự mặc định: quá hạn chưa xong, rồi chưa xong (hạn gần nhất trước), rồi đã xong. Task vừa tạo nằm trên cùng.",
+          "Bấm mũi tên cạnh tên cột để sắp xếp tăng dần, bấm lần nữa giảm dần, lần thứ ba về thứ tự mặc định. Ô trống luôn ở cuối.",
+          "Bảng và danh sách trên điện thoại hiện 20 task một trang; dưới bảng chọn 10, 20, 50 hoặc 100 dòng và bấm ‹ › để đổi trang.",
+        ],
+      },
+      {
         title: "Ghi và sửa task",
         summary: "Bảng gồm Task name, Status, Tags, Start date, Due date, Priority, Task type, Description và Effort level.",
         howTo: [

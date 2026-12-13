@@ -150,7 +150,7 @@ describe("values of a column", () => {
     expect(sent).toContain('PATCH options/done {"move":"up"}');
     await userEvent.click(screen.getByRole("button", { name: "Đóng" }));
     await userEvent.click(screen.getByRole("button", { name: "New" }));
-    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Status của/ })[1]).toHaveAccessibleDescription("Done"));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Status của/ })[0]).toHaveAccessibleDescription("Done"));
   });
 
   it("deletes an unused value after asking", async () => {
