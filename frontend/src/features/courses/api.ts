@@ -49,6 +49,10 @@ export type Part = {
   videoUrl: string | null;
   /** A Google Drive player address; it wins over an uploaded video. */
   driveEmbedUrl: string | null;
+  /** The part's Drive video played through the connected Drive; null while Drive is not connected. */
+  driveStreamUrl: string | null;
+  /** The part has a Drive video and the owner has to connect Google Drive before it plays. */
+  driveConnect: boolean;
   /** A Google Drive PDF shown with the part: the viewer address and the link that opens it on Drive. */
   pdfEmbedUrl: string | null;
   pdfUrl: string | null;
@@ -138,3 +142,6 @@ export const uploadVideo = (id: string, file: File, onProgress?: (fraction: numb
   uploadJson<PartSource>(`${url}/parts/${id}/video`, "PUT", form(file), onProgress);
 export const uploadCover = (id: string, file: File, onProgress?: (fraction: number) => void) =>
   uploadJson<Course>(`${url}/courses/${id}/cover`, "PUT", form(file), onProgress);
+
+/** The Google page where the owner connects Drive once; Google sends the browser back to {@code returnTo}. */
+export const connectDrive = (returnTo: string) => requestJson<{ url: string }>(`${url}/drive/connect`, jsonInit("POST", { returnTo }));

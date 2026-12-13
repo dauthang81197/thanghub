@@ -47,6 +47,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         // Google sends the browser back here; a one-time state proves the owner started it
                         .requestMatchers(HttpMethod.GET, "/api/v1/calendar/google/callback").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/course/drive/callback").permitAll()
+                        // a <video> cannot send the token: the link carries its own signature and expiry
+                        .requestMatchers(HttpMethod.GET, "/api/v1/course/drive/stream/*").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())
                         .bearerTokenResolver(bearerTokenResolver())

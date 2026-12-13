@@ -122,3 +122,4 @@
 .player-pdf { display: block; width: 100%; height: 70vh; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .player-pdf-open { display: inline-block; margin-top: 6px; font-size: 14px; color: var(--primary); }
 @media (max-width: 719px) { .player-pdf { height: 60vh; } .player-pdf-open { min-height: 44px; line-height: 44px; } }
+.player-connect { display: grid; gap: 12px; justify-items: start; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }

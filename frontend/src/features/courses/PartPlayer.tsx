@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useCallback, useRef, useState } from "r
 import { errorMessage } from "../../shared/api";
 import { useResource } from "../../shared/hooks/useResource";
 import { Button, ErrorBanner, Skeleton } from "../../shared/ui";
-import { getLesson, getPart, type Marked, type Part, submitAnswers } from "./api";
+import { connectDrive, getLesson, getPart, type Marked, type Part, submitAnswers } from "./api";
 
 /**
  * One part over the whole screen: the video on the left (it can be folded away), the exercise on the right, the other
@@ -54,6 +54,33 @@ export function PartPlayer({ partId, onOpen, onExit }: { partId: string; onOpen:
   );
 }
 
+/** The owner connects Google Drive once; after that every Drive video plays here without a Google sign-in. */
+function DriveConnect({ leave = (url: string) => window.location.assign(url) }: { leave?: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function connect() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      leave((await connectDrive(window.location.pathname + window.location.search)).url);
+    } catch (e) {
+      setError(errorMessage(e, "Không kết nối được Google Drive, hãy thử lại."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="player-connect">
+      <p>Video của part này nằm trên Google Drive. Kết nối Google Drive một lần để xem, các lần sau không cần đăng nhập lại.</p>
+      <Button variant="primary" onClick={() => void connect()} disabled={busy}>
+        Kết nối Google Drive
+      </Button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolean; onFold: () => void; footer: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const hasVideo = !!(part.driveEmbedUrl || part.videoUrl);
@@ -97,11 +124,13 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
         </div>
         {!folded && (
           <>
-            {part.driveEmbedUrl ? (
+            {part.driveConnect ? (
+              <DriveConnect />
+            ) : part.driveEmbedUrl && !part.driveStreamUrl ? (
               <iframe className="player-video" title="Video" src={part.driveEmbedUrl} allow="autoplay; fullscreen" allowFullScreen />
-            ) : part.videoUrl ? (
+            ) : part.driveStreamUrl || part.videoUrl ? (
               <>
-                <video ref={video} className="player-video" src={part.videoUrl} controls preload="metadata" />
+                <video ref={video} className="player-video" src={part.driveStreamUrl ?? part.videoUrl ?? undefined} controls preload="metadata" />
                 <div className="player-skip">
                   <Button variant="ghost" onClick={() => skip(-10)} aria-label="Lùi 10 giây">
                     ⟲ 10s
