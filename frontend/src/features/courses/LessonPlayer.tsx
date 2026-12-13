@@ -139,7 +139,7 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
         </div>
         {marked && (
           <p className="player-score" role="status">
-            Bạn đúng {marked.score}/{marked.total} chỗ trống.
+            Bạn đúng {marked.score}/{marked.total} chỗ trống. {cupsMessage(marked)}
           </p>
         )}
         {error && <ErrorBanner>{error}</ErrorBanner>}
@@ -159,4 +159,11 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
       </footer>
     </form>
   );
+}
+
+/** What the hand-in earned; a worse one keeps what the lesson already has. */
+export function cupsMessage(m: Pick<Marked, "bestCups" | "improved">) {
+  if (m.improved) return `Bạn nhận được ${m.bestCups} cúp.`;
+  if (m.bestCups > 0) return `Bài này vẫn giữ ${m.bestCups} cúp.`;
+  return "Chưa đủ 50% để nhận cúp, hãy làm lại.";
 }

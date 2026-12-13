@@ -22,7 +22,7 @@
   evidence: `ExportWorkbook` ghi mọi khoản, `WorkbookReader.MAX_ROWS` từ chối cả file; giới hạn này đã được duyệt trong plan-chi-tieu-nhap-excel.md nên chưa đổi. Còn nhiều năm mới tới ngưỡng.
 
 - source_plan: none
-  summary: Khóa học tiếng Anh — cúp mỗi bài, tổng cúp, tiến độ x/y Units, nhiệm vụ hoàn thành khóa, tab Study Plan và Khóa học bổ trợ.
+  summary: Khóa học tiếng Anh — nhiệm vụ hoàn thành khóa, tab Study Plan và Khóa học bổ trợ (cúp và tiến độ đã làm ngày 2026-12-13).
   evidence: Tách khỏi yêu cầu module khóa học (2026-12-10); chủ dự án chọn làm trước lát mỏng tạo nội dung + học và nộp bài.
 - source_plan: none
   summary: Khóa học tiếng Anh — thêm dạng bài tập ngoài điền chỗ trống (trắc nghiệm, chép chính tả) và Tài liệu học tập đính kèm bài.

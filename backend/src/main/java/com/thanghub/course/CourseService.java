@@ -30,7 +30,15 @@ class CourseService {
 
     record LessonDraft(String title, String exerciseTitle, String exerciseText) {}
 
-    record Stats(int bestScore, int total, long attempts) {}
+    record Stats(int bestScore, int total, long attempts, int cups) {}
+
+    /** A course's cups and how many of its exercise lessons are done; lessons without blanks cannot earn a cup. */
+    record Progress(int cups, int done, int graded) {
+        static final Progress NONE = new Progress(0, 0, 0);
+    }
+
+    /** What a hand-in earned, and what the lesson holds now (cups never go down). */
+    record Submitted(GapFill.Marked marked, int cups, int bestCups, boolean improved) {}
 
     /** The file keys a removal leaves behind, for the caller to discard once it is committed. */
     record Removed(List<String> keys) {}
@@ -123,9 +131,43 @@ class CourseService {
                     .max(java.util.Comparator.comparingDouble((CourseAttempt a) -> (double) a.getScore() / a.getTotal())
                             .thenComparingInt(CourseAttempt::getScore))
                     .orElseThrow();
-            stats.put(lessonId, new Stats(best.getScore(), best.getTotal(), list.size()));
+            stats.put(lessonId, new Stats(best.getScore(), best.getTotal(), list.size(), cups(best.getScore(), best.getTotal())));
         });
         return stats;
+    }
+
+    /** 1 cup from half right, 2 from four fifths, 3 for all of it. */
+    static int cups(int score, int total) {
+        if (total <= 0) {
+            return 0;
+        }
+        if (score >= total) {
+            return 3;
+        }
+        if (score * 100 >= total * 80) {
+            return 2;
+        }
+        return score * 100 >= total * 50 ? 1 : 0;
+    }
+
+    /** Cups and finished lessons of every course, by course id. */
+    Map<UUID, Progress> progress() {
+        List<CourseLesson> all = lessons.findAll();
+        Map<UUID, Stats> stats = statsOf(all);
+        Map<UUID, int[]> sums = new java.util.HashMap<>();
+        for (CourseLesson lesson : all) {
+            if (GapFill.parse(lesson.getExerciseText()).blanks() == 0) {
+                continue;
+            }
+            Stats s = stats.get(lesson.getId());
+            int[] sum = sums.computeIfAbsent(lesson.getCourseId(), k -> new int[3]);
+            sum[0] += s == null ? 0 : s.cups();
+            sum[1] += s != null && s.cups() > 0 ? 1 : 0;
+            sum[2]++;
+        }
+        Map<UUID, Progress> result = new java.util.HashMap<>();
+        sums.forEach((id, sum) -> result.put(id, new Progress(sum[0], sum[1], sum[2])));
+        return result;
     }
 
     /** A new lesson goes last. Courses are locked so two additions never share a position. */
@@ -197,16 +239,19 @@ class CourseService {
 
     // Exercise
 
-    GapFill.Marked submit(UUID lessonId, List<String> answers) {
+    Submitted submit(UUID lessonId, List<String> answers) {
         CourseLesson lesson = requireLesson(lessonId);
         GapFill exercise = GapFill.parse(lesson.getExerciseText());
         if (exercise.blanks() == 0) {
             throw ApiProblem.badRequest("answers", "Bài này chưa có bài tập");
         }
         GapFill.Marked marked = exercise.mark(answers);
+        Stats before = statsOf(List.of(lesson)).get(lessonId);
         attempts.save(new CourseAttempt(UuidV7.next(), lessonId, marked.score(), marked.total(), toJson(answers),
                 Instant.now(clock)));
-        return marked;
+        Stats best = statsOf(List.of(lesson)).get(lessonId);
+        return new Submitted(marked, cups(marked.score(), marked.total()), best.cups(),
+                best.cups() > (before == null ? 0 : before.cups()));
     }
 
     private String toJson(List<String> answers) {

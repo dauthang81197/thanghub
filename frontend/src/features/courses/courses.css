@@ -96,3 +96,11 @@
   .manage-course { grid-template-columns: 1fr; }
   .manage-row { flex-wrap: wrap; }
 }
+
+.course-total { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.cups { display: inline-flex; gap: 1px; margin-right: 6px; font-size: 16px; vertical-align: middle; }
+.cup { color: var(--border); }
+.cup.is-won { color: var(--ink); }
+.course-progress { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.course-progress-bar { display: block; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.course-progress-bar > span { display: block; height: 100%; background: var(--ink); }

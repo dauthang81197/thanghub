@@ -38,10 +38,13 @@ class CourseController {
     record AnswersBody(List<String> answers) {}
 
     record CourseView(UUID id, String title, String level, String description, String coverUrl, long lessonCount,
-            Instant createdAt) {}
+            int cups, int doneLessons, int gradedLessons, Instant createdAt) {}
 
     record LessonRow(UUID id, int position, String title, boolean hasVideo, int blanks, Integer bestScore,
-            Integer total, long attempts) {}
+            Integer total, long attempts, int cups) {}
+
+    record AttemptView(int score, int total, List<GapFill.Result> results, int cups, int bestCups,
+            boolean improved) {}
 
     record CourseDetail(CourseView course, List<LessonRow> lessons) {}
 
@@ -64,13 +67,15 @@ class CourseController {
     @GetMapping("/courses")
     List<CourseView> list() {
         Map<UUID, Long> counts = service.lessonCounts();
-        return service.list().stream().map(c -> view(c, counts.getOrDefault(c.getId(), 0L))).toList();
+        Map<UUID, CourseService.Progress> progress = service.progress();
+        return service.list().stream()
+                .map(c -> view(c, counts.getOrDefault(c.getId(), 0L), progress.get(c.getId()))).toList();
     }
 
     @PostMapping("/courses")
     @ResponseStatus(HttpStatus.CREATED)
     CourseView create(@RequestBody CourseBody body) {
-        return view(service.create(draft(body)), 0);
+        return view(service.create(draft(body)), 0, null);
     }
 
     @GetMapping("/courses/{id}")
@@ -79,13 +84,13 @@ class CourseController {
         List<CourseLesson> lessons = service.lessonsOf(id);
         Map<UUID, CourseService.Stats> stats = service.statsOf(lessons);
         List<LessonRow> rows = lessons.stream().map(l -> row(l, stats.get(l.getId()))).toList();
-        return new CourseDetail(view(course, lessons.size()), rows);
+        return new CourseDetail(view(course, lessons.size(), service.progress().get(id)), rows);
     }
 
     @PutMapping("/courses/{id}")
     CourseView update(@PathVariable UUID id, @RequestBody CourseBody body) {
         Course course = service.update(id, draft(body));
-        return view(course, service.lessonCounts().getOrDefault(id, 0L));
+        return view(course, service.lessonCounts().getOrDefault(id, 0L), service.progress().get(id));
     }
 
     @DeleteMapping("/courses/{id}")
@@ -97,7 +102,7 @@ class CourseController {
     @PutMapping(path = "/courses/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     CourseView cover(@PathVariable UUID id, @RequestParam(required = false) MultipartFile file) {
         Course course = files.attachCover(id, file);
-        return view(course, service.lessonCounts().getOrDefault(id, 0L));
+        return view(course, service.lessonCounts().getOrDefault(id, 0L), service.progress().get(id));
     }
 
     @PutMapping("/courses/{id}/order")
@@ -145,8 +150,10 @@ class CourseController {
     }
 
     @PostMapping("/lessons/{id}/attempts")
-    GapFill.Marked submit(@PathVariable UUID id, @RequestBody AnswersBody body) {
-        return service.submit(id, body.answers());
+    AttemptView submit(@PathVariable UUID id, @RequestBody AnswersBody body) {
+        CourseService.Submitted s = service.submit(id, body.answers());
+        return new AttemptView(s.marked().score(), s.marked().total(), s.marked().results(), s.cups(), s.bestCups(),
+                s.improved());
     }
 
     /** The servlet container refuses the upload before any method runs; say so about the right field. */
@@ -155,16 +162,17 @@ class CourseController {
         return ApiProblem.tooLarge("file", CourseFileService.UPLOAD_TOO_LARGE).getBody();
     }
 
-    private CourseView view(Course c, long lessonCount) {
+    private CourseView view(Course c, long lessonCount, CourseService.Progress progress) {
+        CourseService.Progress p = progress == null ? CourseService.Progress.NONE : progress;
         return new CourseView(c.getId(), c.getTitle(), c.getLevel(), c.getDescription(), files.link(c.getCoverKey()),
-                lessonCount, c.getCreatedAt());
+                lessonCount, p.cups(), p.done(), p.graded(), c.getCreatedAt());
     }
 
     private static LessonRow row(CourseLesson l, CourseService.Stats stats) {
         return new LessonRow(l.getId(), l.getPosition(), l.getTitle(), l.getVideoKey() != null,
                 GapFill.parse(l.getExerciseText()).blanks(),
                 stats == null ? null : stats.bestScore(), stats == null ? null : stats.total(),
-                stats == null ? 0 : stats.attempts());
+                stats == null ? 0 : stats.attempts(), stats == null ? 0 : stats.cups());
     }
 
     private static LessonSource source(CourseLesson l) {
