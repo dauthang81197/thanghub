@@ -7,6 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 interface CourseAttemptRepository extends JpaRepository<CourseAttempt, UUID> {
-    /** Every hand-in of these lessons; the caller picks the best of each. */
-    List<CourseAttempt> findByLessonIdIn(Collection<UUID> lessonIds);
+    /** Every hand-in of these parts; the caller picks the best of each. */
+    List<CourseAttempt> findByPartIdIn(Collection<UUID> partIds);
 }

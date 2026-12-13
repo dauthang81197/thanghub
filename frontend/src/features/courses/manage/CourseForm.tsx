@@ -7,6 +7,7 @@ export function CourseForm({
   submitLabel,
   initial,
   levels,
+  parentId,
   onSubmit,
   onCancel,
 }: {
@@ -14,6 +15,8 @@ export function CourseForm({
   initial?: Course;
   /** Levels already in use, offered as suggestions. */
   levels: string[];
+  /** Making a child of this parent: no level (the parent's groups the catalog). */
+  parentId?: string;
   onSubmit: (input: CourseInput) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -25,12 +28,13 @@ export function CourseForm({
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
-    void form.run(() => onSubmit({ title, level, description }));
+    void form.run(() => onSubmit({ title, level: parentId ? "" : level, description, parentId }));
   }
 
   return (
     <form onSubmit={submit} aria-label="Khóa học">
       <TextField label="Tên khóa học" autoFocusInDialog value={title} onValueChange={setTitle} error={form.errorFor("title")} />
+      {!parentId && (
       <TextField
         label="Trình độ (không bắt buộc)"
         list={suggestions}
@@ -46,6 +50,7 @@ export function CourseForm({
           </datalist>
         }
       />
+      )}
       <TextField label="Mô tả (không bắt buộc)" rows={3} value={description} onValueChange={setDescription} error={form.errorFor("description")} />
       <FormError message={form.formError} />
       <FormActions onCancel={onCancel} submitLabel={submitLabel} sending={form.sending} />

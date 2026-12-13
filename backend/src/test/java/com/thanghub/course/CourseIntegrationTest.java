@@ -119,6 +119,7 @@ class CourseIntegrationTest {
     @Autowired ObjectMapper json;
 
     String bearer;
+    String parent;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -136,97 +137,183 @@ class CourseIntegrationTest {
     }
 
     @Test
-    void makesACourseWithLessonsInOrder() throws Exception {
-        String course = addCourse("Nghe chép chính tả", "IELTS Nền tảng");
-        String one = addLesson(course, "Bài 1", null);
-        String two = addLesson(course, "Bài 2", "[[a]] [[b]]");
-        String three = addLesson(course, "Bài 3", null);
+    void makesAParentWithChildrenLessonsAndPartsInOrder() throws Exception {
+        String top = id(call(post("/api/v1/course/courses"), Map.of("title", "IELTS", "level", "Cơ bản"))
+                .andExpect(status().isCreated()));
+        String listening = addChild(top, "Nghe");
+        addChild(top, "Đọc");
+        String one = addLesson(listening, "Bài 1");
+        String two = addLesson(listening, "Bài 2");
+        String three = addLesson(listening, "Bài 3");
+        String a = addPartTo(one, "Part 1", "[[a]]");
+        String b = addPartTo(one, "Part 2", null);
 
-        call(get("/api/v1/course/courses")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("Nghe chép chính tả"))
-                .andExpect(jsonPath("$[0].level").value("IELTS Nền tảng"))
-                .andExpect(jsonPath("$[0].lessonCount").value(3))
-                .andExpect(jsonPath("$[0].coverUrl").doesNotExist());
-        detail(course).andExpect(jsonPath("$.lessons[*].title", org.hamcrest.Matchers.contains("Bài 1", "Bài 2", "Bài 3")))
-                .andExpect(jsonPath("$.lessons[*].position", org.hamcrest.Matchers.contains(1, 2, 3)))
-                .andExpect(jsonPath("$.lessons[1].blanks").value(2))
-                .andExpect(jsonPath("$.lessons[1].bestScore").doesNotExist());
+        call(get("/api/v1/course/courses")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("IELTS")).andExpect(jsonPath("$[0].childCount").value(2))
+                .andExpect(jsonPath("$[0].lessonCount").value(3)).andExpect(jsonPath("$[0].parentId").doesNotExist());
+        detail(top).andExpect(jsonPath("$.children[*].title", org.hamcrest.Matchers.contains("Nghe", "Đọc")))
+                .andExpect(jsonPath("$.lessons.length()").value(0)).andExpect(jsonPath("$.parent").doesNotExist());
+        detail(listening).andExpect(jsonPath("$.parent.title").value("IELTS"))
+                .andExpect(jsonPath("$.lessons[*].title", org.hamcrest.Matchers.contains("Bài 1", "Bài 2", "Bài 3")))
+                .andExpect(jsonPath("$.lessons[0].parts[*].title", org.hamcrest.Matchers.contains("Part 1", "Part 2")))
+                .andExpect(jsonPath("$.lessons[0].parts[0].blanks").value(1))
+                .andExpect(jsonPath("$.lessons[0].parts[0].bestScore").doesNotExist())
+                .andExpect(jsonPath("$.lessons[1].parts.length()").value(0));
 
-        call(put("/api/v1/course/courses/" + course + "/order"), Map.of("lessonIds", List.of(three, one, two)))
+        call(put("/api/v1/course/courses/" + listening + "/order"), Map.of("lessonIds", List.of(three, one, two)))
                 .andExpect(status().isOk());
-        detail(course).andExpect(jsonPath("$.lessons[*].title", org.hamcrest.Matchers.contains("Bài 3", "Bài 1", "Bài 2")));
+        detail(listening).andExpect(jsonPath("$.lessons[*].title", org.hamcrest.Matchers.contains("Bài 3", "Bài 1", "Bài 2")));
+        call(put("/api/v1/course/lessons/" + one + "/order"), Map.of("partIds", List.of(b, a))).andExpect(status().isOk());
+        detail(listening).andExpect(jsonPath("$.lessons[1].parts[*].title", org.hamcrest.Matchers.contains("Part 2", "Part 1")));
 
         call(delete("/api/v1/course/lessons/" + three)).andExpect(status().isNoContent());
-        detail(course).andExpect(jsonPath("$.lessons[*].title", org.hamcrest.Matchers.contains("Bài 1", "Bài 2")))
-                .andExpect(jsonPath("$.lessons[*].position", org.hamcrest.Matchers.contains(1, 2)));
+        detail(listening).andExpect(jsonPath("$.lessons[*].position", org.hamcrest.Matchers.contains(1, 2)));
+        call(delete("/api/v1/course/parts/" + b)).andExpect(status().isNoContent());
+        detail(listening).andExpect(jsonPath("$.lessons[0].parts[*].position", org.hamcrest.Matchers.contains(1)));
     }
 
     @Test
-    void refusesAnOrderThatDoesNotNameEveryLessonOnce() throws Exception {
+    void holdsOnlyTwoLevelsOfCourses() throws Exception {
+        String child = addCourse("K", null);
+        call(post("/api/v1/course/courses"), Map.of("title", "Con của con", "parentId", child))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("parentId"));
+        call(post("/api/v1/course/courses"), Map.of("title", "Mồ côi", "parentId", java.util.UUID.randomUUID().toString()))
+                .andExpect(status().isNotFound());
+        call(post("/api/v1/course/courses/" + parent + "/lessons"), Map.of("title", "Bài"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("courseId"));
+        call(get("/api/v1/course/courses")).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void refusesAnOrderThatDoesNotNameEveryLessonOrPartOnce() throws Exception {
         String course = addCourse("K", null);
-        String one = addLesson(course, "1", null);
-        addLesson(course, "2", null);
+        String one = addLesson(course, "1");
+        addLesson(course, "2");
         call(put("/api/v1/course/courses/" + course + "/order"), Map.of("lessonIds", List.of(one, one)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("lessonIds"));
+        call(put("/api/v1/course/courses/" + course + "/order"), Map.of("lessonIds", List.of(java.util.UUID.randomUUID().toString(), one)))
+                .andExpect(status().isBadRequest());
+        String a = addPartTo(one, "a", null);
+        addPartTo(one, "b", null);
+        call(put("/api/v1/course/lessons/" + one + "/order"), Map.of("partIds", List.of(a)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("partIds"));
     }
 
     @Test
-    void validatesCourseAndLesson() throws Exception {
+    void validatesCourseLessonAndPart() throws Exception {
         call(post("/api/v1/course/courses"), Map.of("title", " ")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.field").value("title"));
         String course = addCourse("K", null);
-        call(post("/api/v1/course/courses/" + course + "/lessons"), Map.of("title", "B", "exerciseText", "x [[ y"))
+        call(post("/api/v1/course/courses/" + course + "/lessons"), Map.of("title", " ")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("title"));
+        String lesson = addLesson(course, "B");
+        call(post("/api/v1/course/lessons/" + lesson + "/parts"), Map.of("title", "P", "exerciseText", "x [[ y"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("exercise"));
-        call(post("/api/v1/course/courses/" + course + "/lessons"), Map.of("title", "B", "exerciseText", "x [[]] y"))
+        call(post("/api/v1/course/lessons/" + lesson + "/parts"), Map.of("title", "P", "exerciseText", "x [[]] y"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("exercise"));
-        detail(course).andExpect(jsonPath("$.lessons.length()").value(0));
+        detail(course).andExpect(jsonPath("$.lessons[0].parts.length()").value(0));
     }
 
     @Test
-    void theLessonHidesItsAnswersUntilHandedIn() throws Exception {
+    void aPartKnowsItsLessonAndCourse() throws Exception {
         String course = addCourse("K", null);
-        String lesson = addLesson(course, "Part 1", "Boy: to take [[photos|pictures]] and [[forgot]] it.");
+        String lesson = addLesson(course, "Bài");
+        String part = addPartTo(lesson, "Part 1", "[[a]]");
+        call(get("/api/v1/course/parts/" + part)).andExpect(jsonPath("$.lessonId").value(lesson))
+                .andExpect(jsonPath("$.courseId").value(course));
+        call(get("/api/v1/course/lessons/" + lesson)).andExpect(jsonPath("$.course.id").value(course))
+                .andExpect(jsonPath("$.parent.id").value(parent)).andExpect(jsonPath("$.lesson.parts[0].id").value(part));
+        call(put("/api/v1/course/lessons/" + lesson), Map.of("title", "Đổi tên")).andExpect(jsonPath("$.title").value("Đổi tên"));
+    }
 
-        String body = call(get("/api/v1/course/lessons/" + lesson)).andExpect(status().isOk())
+    @Test
+    void progressAddsUpFromPartsToChildToParent() throws Exception {
+        String top = id(call(post("/api/v1/course/courses"), Map.of("title", "IELTS")).andExpect(status().isCreated()));
+        String one = addChild(top, "Nghe");
+        String two = addChild(top, "Đọc");
+        String p1 = addPart(one, "A", "[[a]]");
+        addPart(one, "B", "[[a]]");
+        String p3 = addPart(two, "C", "[[a]] [[b]]");
+        hand(p1, "a");
+        hand(p3, "a", "b");
+        detail(one).andExpect(jsonPath("$.course.cups").value(3)).andExpect(jsonPath("$.course.doneParts").value(1))
+                .andExpect(jsonPath("$.course.gradedParts").value(2));
+        detail(top).andExpect(jsonPath("$.course.cups").value(6)).andExpect(jsonPath("$.course.doneParts").value(2))
+                .andExpect(jsonPath("$.course.gradedParts").value(3));
+        call(get("/api/v1/course/courses")).andExpect(jsonPath("$[0].cups").value(6));
+    }
+
+    @Test
+    void deletingALessonRemovesItsPartsAndVideos() throws Exception {
+        String course = addCourse("K", null);
+        String lesson = addLesson(course, "Bài");
+        String part = addPartTo(lesson, "P", "[[a]]");
+        upload("/api/v1/course/parts/" + part + "/video", "a.mp4", MP4).andExpect(status().isOk());
+        hand(part, "a");
+        call(delete("/api/v1/course/lessons/" + lesson)).andExpect(status().isNoContent());
+        assertThat(store.files).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from crs_part", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from crs_attempt", Integer.class)).isZero();
+    }
+
+    @Test
+    void deletingAParentRemovesItsChildrenAndTheirFiles() throws Exception {
+        String child = addCourse("K", null);
+        String part = addPart(child, "P", "[[a]]");
+        upload("/api/v1/course/parts/" + part + "/video", "a.mp4", MP4).andExpect(status().isOk());
+        upload("/api/v1/course/courses/" + child + "/cover", "c.png", PNG).andExpect(status().isOk());
+        upload("/api/v1/course/courses/" + parent + "/cover", "c.png", PNG).andExpect(status().isOk());
+        assertThat(store.files).hasSize(3);
+        call(delete("/api/v1/course/courses/" + parent)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select count(*) from crs_course", Integer.class)).isZero();
+        assertThat(store.files).isEmpty();
+    }
+
+    @Test
+    void thePartHidesItsAnswersUntilHandedIn() throws Exception {
+        String course = addCourse("K", null);
+        String part = addPart(course, "Part 1", "Boy: to take [[photos|pictures]] and [[forgot]] it.");
+
+        String body = call(get("/api/v1/course/parts/" + part)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.blanks").value(2))
                 .andExpect(jsonPath("$.parts[1].blank").value(1))
                 .andExpect(jsonPath("$.videoUrl").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("photos").doesNotContain("forgot");
 
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of(" Pictures ", "")))
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of(" Pictures ", "")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.score").value(1))
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.results[0].correct").value(true))
                 .andExpect(jsonPath("$.results[1].correct").value(false))
                 .andExpect(jsonPath("$.results[1].answers[0]").value("forgot"));
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("photos", "forgot")))
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of("photos", "forgot")))
                 .andExpect(jsonPath("$.score").value(2));
 
-        detail(course).andExpect(jsonPath("$.lessons[0].bestScore").value(2))
-                .andExpect(jsonPath("$.lessons[0].total").value(2))
-                .andExpect(jsonPath("$.lessons[0].attempts").value(2));
+        detail(course).andExpect(jsonPath("$.lessons[0].parts[0].bestScore").value(2))
+                .andExpect(jsonPath("$.lessons[0].parts[0].total").value(2))
+                .andExpect(jsonPath("$.lessons[0].parts[0].attempts").value(2));
 
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("photos")))
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of("photos")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("answers"));
         assertThat(jdbc.queryForObject("select count(*) from crs_attempt", Integer.class)).isEqualTo(2);
 
-        call(get("/api/v1/course/lessons/" + lesson + "/source"))
+        call(get("/api/v1/course/parts/" + part + "/source"))
                 .andExpect(jsonPath("$.exerciseText").value("Boy: to take [[photos|pictures]] and [[forgot]] it."));
     }
 
     @Test
     void theBestScoreKeepsTheTotalOfItsOwnHandIn() throws Exception {
         String course = addCourse("K", null);
-        String lesson = addLesson(course, "B", "[[a]]");
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("a")));
-        call(put("/api/v1/course/lessons/" + lesson), Map.of("title", "B", "exerciseText", "[[a]] [[b]] [[c]]"));
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("a", "b", "x")));
-        detail(course).andExpect(jsonPath("$.lessons[0].bestScore").value(1))
-                .andExpect(jsonPath("$.lessons[0].total").value(1))
-                .andExpect(jsonPath("$.lessons[0].attempts").value(2))
-                .andExpect(jsonPath("$.lessons[0].cups").value(3));
+        String part = addPart(course, "B", "[[a]]");
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of("a")));
+        call(put("/api/v1/course/parts/" + part), Map.of("title", "B", "exerciseText", "[[a]] [[b]] [[c]]"));
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of("a", "b", "x")));
+        detail(course).andExpect(jsonPath("$.lessons[0].parts[0].bestScore").value(1))
+                .andExpect(jsonPath("$.lessons[0].parts[0].total").value(1))
+                .andExpect(jsonPath("$.lessons[0].parts[0].attempts").value(2))
+                .andExpect(jsonPath("$.lessons[0].parts[0].cups").value(3));
     }
 
     @Test
@@ -241,117 +328,117 @@ class CourseIntegrationTest {
     @Test
     void aWorseHandInNeverTakesACupAway() throws Exception {
         String course = addCourse("K", null);
-        String lesson = addLesson(course, "B", "[[a]] [[b]] [[c]] [[d]] [[e]]");
-        hand(lesson, "a", "b", "c", "d", "x").andExpect(jsonPath("$.cups").value(2)).andExpect(jsonPath("$.bestCups").value(2))
+        String part = addPart(course, "B", "[[a]] [[b]] [[c]] [[d]] [[e]]");
+        hand(part, "a", "b", "c", "d", "x").andExpect(jsonPath("$.cups").value(2)).andExpect(jsonPath("$.bestCups").value(2))
                 .andExpect(jsonPath("$.improved").value(true));
-        hand(lesson, "a", "b", "c", "d", "x").andExpect(jsonPath("$.improved").value(false));
-        hand(lesson, "a", "b", "c", "d", "e").andExpect(jsonPath("$.cups").value(3)).andExpect(jsonPath("$.bestCups").value(3));
-        hand(lesson, "x", "x", "x", "x", "x").andExpect(jsonPath("$.cups").value(0)).andExpect(jsonPath("$.bestCups").value(3));
-        detail(course).andExpect(jsonPath("$.lessons[0].cups").value(3))
+        hand(part, "a", "b", "c", "d", "x").andExpect(jsonPath("$.improved").value(false));
+        hand(part, "a", "b", "c", "d", "e").andExpect(jsonPath("$.cups").value(3)).andExpect(jsonPath("$.bestCups").value(3));
+        hand(part, "x", "x", "x", "x", "x").andExpect(jsonPath("$.cups").value(0)).andExpect(jsonPath("$.bestCups").value(3));
+        detail(course).andExpect(jsonPath("$.lessons[0].parts[0].cups").value(3))
                 .andExpect(jsonPath("$.course.cups").value(3));
     }
 
     @Test
-    void aLessonNotYetDoneHasNoCups() throws Exception {
+    void aPartNotYetDoneHasNoCups() throws Exception {
         String course = addCourse("K", null);
-        addLesson(course, "B", "[[a]]");
-        detail(course).andExpect(jsonPath("$.lessons[0].cups").value(0))
+        addPart(course, "B", "[[a]]");
+        detail(course).andExpect(jsonPath("$.lessons[0].parts[0].cups").value(0))
                 .andExpect(jsonPath("$.course.cups").value(0))
-                .andExpect(jsonPath("$.course.doneLessons").value(0))
-                .andExpect(jsonPath("$.course.gradedLessons").value(1));
+                .andExpect(jsonPath("$.course.doneParts").value(0))
+                .andExpect(jsonPath("$.course.gradedParts").value(1));
     }
 
     @Test
-    void courseProgressCountsOnlyLessonsWithAnExercise() throws Exception {
+    void courseProgressCountsOnlyPartsWithAnExercise() throws Exception {
         String course = addCourse("K", "A1");
-        String one = addLesson(course, "Một", "[[a]] [[b]]");
-        String two = addLesson(course, "Hai", "[[a]]");
-        addLesson(course, "Chỉ video", null);
+        String one = addPart(course, "Một", "[[a]] [[b]]");
+        String two = addPart(course, "Hai", "[[a]]");
+        addPart(course, "Chỉ video", null);
         hand(one, "a", "b");
         hand(two, "x");
         call(get("/api/v1/course/courses")).andExpect(jsonPath("$[0].cups").value(3))
-                .andExpect(jsonPath("$[0].doneLessons").value(1))
-                .andExpect(jsonPath("$[0].gradedLessons").value(2))
+                .andExpect(jsonPath("$[0].doneParts").value(1))
+                .andExpect(jsonPath("$[0].gradedParts").value(2))
                 .andExpect(jsonPath("$[0].lessonCount").value(3));
     }
 
     @Test
     void aCourseWithoutExercisesHasNoProgressToShow() throws Exception {
         String course = addCourse("K", null);
-        addLesson(course, "Chỉ video", null);
-        call(get("/api/v1/course/courses")).andExpect(jsonPath("$[0].gradedLessons").value(0))
-                .andExpect(jsonPath("$[0].doneLessons").value(0)).andExpect(jsonPath("$[0].cups").value(0));
+        addPart(course, "Chỉ video", null);
+        call(get("/api/v1/course/courses")).andExpect(jsonPath("$[0].gradedParts").value(0))
+                .andExpect(jsonPath("$[0].doneParts").value(0)).andExpect(jsonPath("$[0].cups").value(0));
     }
 
     @Test
-    void deletingALessonTakesItsCupsOffTheCourse() throws Exception {
+    void deletingAPartTakesItsCupsOffTheCourse() throws Exception {
         String course = addCourse("K", null);
-        String one = addLesson(course, "Một", "[[a]]");
-        String two = addLesson(course, "Hai", "[[a]]");
+        String one = addPart(course, "Một", "[[a]]");
+        String two = addPart(course, "Hai", "[[a]]");
         hand(one, "a");
         hand(two, "a");
-        call(delete("/api/v1/course/lessons/" + one)).andExpect(status().isNoContent());
-        detail(course).andExpect(jsonPath("$.course.cups").value(3)).andExpect(jsonPath("$.course.doneLessons").value(1))
-                .andExpect(jsonPath("$.course.gradedLessons").value(1));
+        call(delete("/api/v1/course/parts/" + one)).andExpect(status().isNoContent());
+        detail(course).andExpect(jsonPath("$.course.cups").value(3)).andExpect(jsonPath("$.course.doneParts").value(1))
+                .andExpect(jsonPath("$.course.gradedParts").value(1));
     }
 
-    private ResultActions hand(String lesson, String... answers) throws Exception {
-        return call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of(answers)));
+    private ResultActions hand(String part, String... answers) throws Exception {
+        return call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of(answers)));
     }
 
     @Test
-    void aLessonWithoutBlanksTakesNoHandIn() throws Exception {
-        String lesson = addLesson(addCourse("K", null), "Chỉ video", null);
-        call(get("/api/v1/course/lessons/" + lesson)).andExpect(jsonPath("$.blanks").value(0));
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of()))
+    void aPartWithoutBlanksTakesNoHandIn() throws Exception {
+        String part = addPart(addCourse("K", null), "Chỉ video", null);
+        call(get("/api/v1/course/parts/" + part)).andExpect(jsonPath("$.blanks").value(0));
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of()))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void storesTheVideoAndReplacesIt() throws Exception {
-        String lesson = addLesson(addCourse("K", null), "B", null);
-        upload("/api/v1/course/lessons/" + lesson + "/video", "Bài một.mp4", MP4).andExpect(status().isOk())
+        String part = addPart(addCourse("K", null), "B", null);
+        upload("/api/v1/course/parts/" + part + "/video", "Bài một.mp4", MP4).andExpect(status().isOk())
                 .andExpect(jsonPath("$.videoName").value("Bài một.mp4"))
                 .andExpect(jsonPath("$.videoSize").value(MP4.length));
         assertThat(store.files).hasSize(1);
         String first = store.files.keySet().iterator().next();
         assertThat(store.types.get(first)).isEqualTo("video/mp4");
-        call(get("/api/v1/course/lessons/" + lesson)).andExpect(jsonPath("$.videoUrl").value(
+        call(get("/api/v1/course/parts/" + part)).andExpect(jsonPath("$.videoUrl").value(
                 "https://files.example/" + first + "?ttl=" + CourseFileService.LINK_TTL.toSeconds()));
 
-        upload("/api/v1/course/lessons/" + lesson + "/video", "two.mp4", MP4).andExpect(status().isOk());
+        upload("/api/v1/course/parts/" + part + "/video", "two.mp4", MP4).andExpect(status().isOk());
         assertThat(store.files).hasSize(1).doesNotContainKey(first);
     }
 
     @Test
     void refusesAFileThatIsNotAVideo() throws Exception {
-        String lesson = addLesson(addCourse("K", null), "B", null);
-        upload("/api/v1/course/lessons/" + lesson + "/video", "a.mp4", "hello world!".getBytes(StandardCharsets.UTF_8))
+        String part = addPart(addCourse("K", null), "B", null);
+        upload("/api/v1/course/parts/" + part + "/video", "a.mp4", "hello world!".getBytes(StandardCharsets.UTF_8))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("file"));
-        upload("/api/v1/course/lessons/" + lesson + "/video", "a.mp4", new byte[0])
+        upload("/api/v1/course/parts/" + part + "/video", "a.mp4", new byte[0])
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("file"));
         assertThat(store.files).isEmpty();
     }
 
     @Test
     void keepsTheOldVideoWhenTheNewFileIsNotAVideo() throws Exception {
-        String lesson = addLesson(addCourse("K", null), "B", null);
-        upload("/api/v1/course/lessons/" + lesson + "/video", "one.mp4", MP4).andExpect(status().isOk());
-        upload("/api/v1/course/lessons/" + lesson + "/video", "two.mp4", PNG).andExpect(status().isBadRequest());
-        call(get("/api/v1/course/lessons/" + lesson + "/source")).andExpect(jsonPath("$.videoName").value("one.mp4"));
+        String part = addPart(addCourse("K", null), "B", null);
+        upload("/api/v1/course/parts/" + part + "/video", "one.mp4", MP4).andExpect(status().isOk());
+        upload("/api/v1/course/parts/" + part + "/video", "two.mp4", PNG).andExpect(status().isBadRequest());
+        call(get("/api/v1/course/parts/" + part + "/source")).andExpect(jsonPath("$.videoName").value("one.mp4"));
         assertThat(store.files).hasSize(1);
     }
 
     @Test
     void refusesAVideoOver500Mb() throws Exception {
-        String lesson = addLesson(addCourse("K", null), "B", null);
+        String part = addPart(addCourse("K", null), "B", null);
         MockMultipartFile big = new MockMultipartFile("file", "big.mp4", "video/mp4", MP4) {
             @Override
             public long getSize() {
                 return CourseFileService.MAX_VIDEO + 1;
             }
         };
-        call(multipart(HttpMethod.PUT, "/api/v1/course/lessons/" + lesson + "/video").file(big))
+        call(multipart(HttpMethod.PUT, "/api/v1/course/parts/" + part + "/video").file(big))
                 .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.field").value("file"));
         assertThat(store.files).isEmpty();
     }
@@ -368,72 +455,91 @@ class CourseIntegrationTest {
 
     @Test
     void keepsTheOldVideoWhenTheStoreFails() throws Exception {
-        String lesson = addLesson(addCourse("K", null), "B", null);
-        upload("/api/v1/course/lessons/" + lesson + "/video", "one.mp4", MP4).andExpect(status().isOk());
+        String part = addPart(addCourse("K", null), "B", null);
+        upload("/api/v1/course/parts/" + part + "/video", "one.mp4", MP4).andExpect(status().isOk());
         store.failPut = true;
-        upload("/api/v1/course/lessons/" + lesson + "/video", "two.mp4", MP4).andExpect(status().isServiceUnavailable());
-        call(get("/api/v1/course/lessons/" + lesson + "/source")).andExpect(jsonPath("$.videoName").value("one.mp4"));
+        upload("/api/v1/course/parts/" + part + "/video", "two.mp4", MP4).andExpect(status().isServiceUnavailable());
+        call(get("/api/v1/course/parts/" + part + "/source")).andExpect(jsonPath("$.videoName").value("one.mp4"));
     }
 
     @Test
     void answers503ToFilesWhenNotConfiguredButTheRestWorks() throws Exception {
         String course = addCourse("K", null);
-        String lesson = addLesson(course, "B", "[[a]]");
+        String part = addPart(course, "B", "[[a]]");
         store.configured = false;
-        upload("/api/v1/course/lessons/" + lesson + "/video", "a.mp4", MP4).andExpect(status().isServiceUnavailable())
+        upload("/api/v1/course/parts/" + part + "/video", "a.mp4", MP4).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.detail").exists());
         upload("/api/v1/course/courses/" + course + "/cover", "c.png", PNG).andExpect(status().isServiceUnavailable());
         call(get("/api/v1/course/courses")).andExpect(status().isOk());
-        call(get("/api/v1/course/lessons/" + lesson)).andExpect(status().isOk());
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("a")))
+        call(get("/api/v1/course/parts/" + part)).andExpect(status().isOk());
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of("a")))
                 .andExpect(jsonPath("$.score").value(1));
     }
 
     @Test
-    void deletingACourseRemovesItsLessonsHandInsAndFiles() throws Exception {
+    void deletingACourseRemovesItsLessonsPartsHandInsAndFiles() throws Exception {
         String course = addCourse("K", null);
-        String lesson = addLesson(course, "B", "[[a]]");
-        upload("/api/v1/course/lessons/" + lesson + "/video", "a.mp4", MP4).andExpect(status().isOk());
+        String part = addPart(course, "B", "[[a]]");
+        upload("/api/v1/course/parts/" + part + "/video", "a.mp4", MP4).andExpect(status().isOk());
         upload("/api/v1/course/courses/" + course + "/cover", "c.png", PNG).andExpect(status().isOk());
-        call(post("/api/v1/course/lessons/" + lesson + "/attempts"), Map.of("answers", List.of("a")));
+        call(post("/api/v1/course/parts/" + part + "/attempts"), Map.of("answers", List.of("a")));
         assertThat(store.files).hasSize(2);
 
-        call(delete("/api/v1/course/courses/" + course)).andExpect(status().isNoContent());
+        call(delete("/api/v1/course/courses/" + parent)).andExpect(status().isNoContent());
         call(get("/api/v1/course/courses")).andExpect(jsonPath("$.length()").value(0));
-        call(get("/api/v1/course/lessons/" + lesson)).andExpect(status().isNotFound());
+        call(get("/api/v1/course/parts/" + part)).andExpect(status().isNotFound());
         assertThat(jdbc.queryForObject("select count(*) from crs_attempt", Integer.class)).isZero();
         assertThat(store.files).isEmpty();
     }
 
     @Test
-    void editsACourseAndALesson() throws Exception {
+    void editsACourseAndAPart() throws Exception {
         String course = addCourse("K", null);
         call(put("/api/v1/course/courses/" + course), Map.of("title", "Khóa mới", "level", "  IELTS   Cơ bản "))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.level").value("IELTS Cơ bản"));
-        String lesson = addLesson(course, "B", null);
-        call(put("/api/v1/course/lessons/" + lesson),
+        String part = addPart(course, "B", null);
+        call(put("/api/v1/course/parts/" + part),
                 Map.of("title", "Part 1", "exerciseTitle", "Fill in the blanks.", "exerciseText", "I [[am]]"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Part 1"));
-        call(get("/api/v1/course/lessons/" + lesson)).andExpect(jsonPath("$.exerciseTitle").value("Fill in the blanks."))
+        call(get("/api/v1/course/parts/" + part)).andExpect(jsonPath("$.exerciseTitle").value("Fill in the blanks."))
                 .andExpect(jsonPath("$.blanks").value(1));
     }
 
+    /** A parent course holding one child; the child's id comes back, the parent's is {@link #parent}. */
     private String addCourse(String title, String level) throws Exception {
         Map<String, Object> body = new java.util.HashMap<>();
         body.put("title", title);
         body.put("level", level);
-        String res = call(post("/api/v1/course/courses"), body).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(res, "$.id");
+        parent = id(call(post("/api/v1/course/courses"), body).andExpect(status().isCreated()));
+        return addChild(parent, title);
     }
 
-    private String addLesson(String course, String title, String exercise) throws Exception {
+    private String addChild(String parentId, String title) throws Exception {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("title", title);
+        body.put("parentId", parentId);
+        return id(call(post("/api/v1/course/courses"), body).andExpect(status().isCreated()));
+    }
+
+    private String addLesson(String course, String title) throws Exception {
+        return id(call(post("/api/v1/course/courses/" + course + "/lessons"), Map.of("title", title))
+                .andExpect(status().isCreated()));
+    }
+
+    private String addPartTo(String lesson, String title, String exercise) throws Exception {
         Map<String, Object> body = new java.util.HashMap<>();
         body.put("title", title);
         body.put("exerciseText", exercise);
-        String res = call(post("/api/v1/course/courses/" + course + "/lessons"), body).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(res, "$.id");
+        return id(call(post("/api/v1/course/lessons/" + lesson + "/parts"), body).andExpect(status().isCreated()));
+    }
+
+    /** A lesson of its own with one part, in the course; the part's id comes back. */
+    private String addPart(String course, String title, String exercise) throws Exception {
+        return addPartTo(addLesson(course, title), title, exercise);
+    }
+
+    private static String id(ResultActions result) throws Exception {
+        return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id");
     }
 
     private ResultActions detail(String course) throws Exception {

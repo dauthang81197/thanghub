@@ -3,42 +3,26 @@ import { errorMessage } from "../../../shared/api";
 import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { useResource } from "../../../shared/hooks/useResource";
 import { Button, Card, ConfirmActions, Dialog, EmptyState, ErrorBanner, Skeleton } from "../../../shared/ui";
-import {
-  addLesson,
-  coverProblem,
-  deleteCourse,
-  deleteLesson,
-  getCourse,
-  getLessonSource,
-  type LessonRow,
-  type LessonSource,
-  listCourses,
-  reorderLessons,
-  updateCourse,
-  updateLesson,
-  uploadCover,
-  uploadVideo,
-  videoProblem,
-} from "../api";
+import { coverProblem, createCourse, deleteCourse, getCourse, listCourses, updateCourse, uploadCover } from "../api";
 import { CourseCover } from "../components/CourseCover";
-import { lessonContents, lessonNumber } from "../CourseLessonsPage";
 import { CourseForm } from "./CourseForm";
 import { FileUpload } from "./FileUpload";
-import { LessonForm } from "./LessonForm";
+import { ManageLessons } from "./ManageLessons";
 
-type Editing = { kind: "course" } | { kind: "new-lesson" } | { kind: "lesson"; source: LessonSource };
-
-/** The owner edits one course: its details and cover, and its lessons with their order, videos and exercises. */
-export function ManageCourse({ id, onBack }: { id: string; onBack: () => void }) {
+/**
+ * The owner edits one course: its details and cover; a parent also its child courses, a child its lessons and their
+ * parts (see {@link ManageLessons}).
+ */
+export function ManageCourse({ id, onOpen, onBack }: { id: string; onOpen: (id: string) => void; onBack: (parentId?: string) => void }) {
   const load = useCallback(() => getCourse(id), [id]);
   const { data, loadError, reload, loading } = useResource(load);
   const { data: all } = useResource(listCourses);
-  const [editing, setEditing] = useState<Editing>();
+  const [dialog, setDialog] = useState<"edit" | "new-child">();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
   const levels = [...new Set((all ?? []).map((c) => c.level).filter((l): l is string => !!l))];
-  const close = () => setEditing(undefined);
+  const close = () => setDialog(undefined);
 
   async function act(action: () => Promise<unknown>, failed: string) {
     setBusy(true);
@@ -52,22 +36,11 @@ export function ManageCourse({ id, onBack }: { id: string; onBack: () => void })
     }
   }
 
-  const move = (lessons: LessonRow[], from: number, to: number) => {
-    const ids = lessons.map((l) => l.id);
-    [ids[from], ids[to]] = [ids[to], ids[from]];
-    return act(async () => {
-      await reorderLessons(id, ids);
-      await reload();
-    }, "Không đổi được thứ tự, hãy thử lại.");
-  };
-
-  const edit = (lessonId: string) =>
-    act(async () => setEditing({ kind: "lesson", source: await getLessonSource(lessonId) }), "Không mở được bài học.");
-
+  const isParent = data?.course.parentId === null;
   return (
     <div className="courses">
-      <Button variant="ghost" onClick={onBack} className="course-back">
-        ← Quản lý khóa học
+      <Button variant="ghost" onClick={() => onBack(data?.parent?.id)} className="course-back">
+        {data?.parent ? `← ${data.parent.title}` : "← Quản lý khóa học"}
       </Button>
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được khóa học.</ErrorBanner>}
       {loading && <Skeleton height={240} />}
@@ -80,10 +53,10 @@ export function ManageCourse({ id, onBack }: { id: string; onBack: () => void })
             </div>
             <div className="manage-course-info">
               <h1>{data.course.title}</h1>
-              <p className="muted">{data.course.level ?? "Chưa có trình độ"}</p>
+              <p className="muted">{isParent ? (data.course.level ?? "Chưa có trình độ") : `Khóa con của ${data.parent?.title ?? ""}`}</p>
               {data.course.description && <p className="course-description">{data.course.description}</p>}
               <div className="manage-acts">
-                <Button onClick={() => setEditing({ kind: "course" })}>Sửa thông tin</Button>
+                <Button onClick={() => setDialog("edit")}>Sửa thông tin</Button>
                 <FileUpload
                   label={data.course.coverUrl ? "Thay ảnh bìa" : "Tải ảnh bìa"}
                   accept="image/jpeg,image/png,image/webp"
@@ -93,13 +66,13 @@ export function ManageCourse({ id, onBack }: { id: string; onBack: () => void })
                 />
                 <ConfirmActions
                   confirm={confirm}
-                  question="Xóa khóa học, mọi bài, video và điểm? Không khôi phục được."
+                  question={isParent ? "Xóa khóa học cùng mọi khóa con, bài, video và điểm? Không khôi phục được." : "Xóa khóa con cùng mọi bài, video và điểm? Không khôi phục được."}
                   deleteLabel="Xóa khóa học"
                   busy={busy}
                   onConfirm={() =>
                     void act(async () => {
                       await deleteCourse(id);
-                      onBack();
+                      onBack(data.parent?.id);
                     }, "Không xóa được khóa học.")
                   }
                 />
@@ -107,43 +80,44 @@ export function ManageCourse({ id, onBack }: { id: string; onBack: () => void })
             </div>
           </Card>
 
-          <div className="manage-lessons-head">
-            <h2>Bài học</h2>
-            <Button variant="primary" onClick={() => setEditing({ kind: "new-lesson" })}>
-              Thêm bài học
-            </Button>
-          </div>
-          {data.lessons.length === 0 && <EmptyState message="Khóa này chưa có bài học." />}
-          {data.lessons.length > 0 && (
-            <Card>
-              <ol className="manage-list">
-                {data.lessons.map((l, n) => (
-                  <ManageLessonRow
-                    key={l.id}
-                    lesson={l}
-                    busy={busy}
-                    onUp={n > 0 ? () => void move(data.lessons, n, n - 1) : undefined}
-                    onDown={n < data.lessons.length - 1 ? () => void move(data.lessons, n, n + 1) : undefined}
-                    onEdit={() => void edit(l.id)}
-                    onDelete={() =>
-                      act(async () => {
-                        await deleteLesson(l.id);
-                        await reload();
-                      }, "Không xóa được bài học.")
-                    }
-                    onChanged={() => void reload()}
-                  />
-                ))}
-              </ol>
-            </Card>
+          {isParent ? (
+            <>
+              <div className="manage-lessons-head">
+                <h2>Khóa học con</h2>
+                <Button variant="primary" onClick={() => setDialog("new-child")}>
+                  Thêm khóa học con
+                </Button>
+              </div>
+              {data.children.length === 0 && <EmptyState message="Chưa có khóa học con." />}
+              {data.children.length > 0 && (
+                <Card>
+                  <ul className="manage-list">
+                    {data.children.map((c) => (
+                      <li key={c.id} className="manage-row">
+                        <span className="manage-main">
+                          <strong>{c.title}</strong>
+                          <span className="muted">{c.lessonCount} bài học</span>
+                        </span>
+                        <Button onClick={() => onOpen(c.id)} aria-label={`Sửa ${c.title}`}>
+                          Sửa
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </>
+          ) : (
+            <ManageLessons courseId={id} lessons={data.lessons} onChanged={() => void reload()} />
           )}
 
-          {editing?.kind === "course" && (
+          {dialog === "edit" && (
             <Dialog title="Sửa khóa học" onClose={close}>
               <CourseForm
                 submitLabel="Lưu"
                 initial={data.course}
                 levels={levels}
+                parentId={isParent ? undefined : (data.parent?.id ?? undefined)}
                 onCancel={close}
                 onSubmit={async (input) => {
                   await updateCourse(id, input);
@@ -153,29 +127,17 @@ export function ManageCourse({ id, onBack }: { id: string; onBack: () => void })
               />
             </Dialog>
           )}
-          {editing?.kind === "new-lesson" && (
-            <Dialog title="Thêm bài học" onClose={close}>
-              <LessonForm
-                submitLabel="Thêm bài học"
+          {dialog === "new-child" && (
+            <Dialog title="Thêm khóa học con" onClose={close}>
+              <CourseForm
+                submitLabel="Thêm khóa học con"
+                levels={levels}
+                parentId={id}
                 onCancel={close}
                 onSubmit={async (input) => {
-                  await addLesson(id, input);
+                  const made = await createCourse(input);
                   close();
-                  await reload();
-                }}
-              />
-            </Dialog>
-          )}
-          {editing?.kind === "lesson" && (
-            <Dialog title="Sửa bài học" onClose={close}>
-              <LessonForm
-                submitLabel="Lưu"
-                initial={editing.source}
-                onCancel={close}
-                onSubmit={async (input) => {
-                  await updateLesson(editing.source.id, input);
-                  close();
-                  await reload();
+                  onOpen(made.id);
                 }}
               />
             </Dialog>
@@ -183,59 +145,5 @@ export function ManageCourse({ id, onBack }: { id: string; onBack: () => void })
         </>
       )}
     </div>
-  );
-}
-
-function ManageLessonRow({
-  lesson,
-  busy,
-  onUp,
-  onDown,
-  onEdit,
-  onDelete,
-  onChanged,
-}: {
-  lesson: LessonRow;
-  busy: boolean;
-  onUp?: () => void;
-  onDown?: () => void;
-  onEdit: () => void;
-  onDelete: () => Promise<void>;
-  onChanged: () => void;
-}) {
-  const confirm = useConfirm();
-  return (
-    <li className="manage-row">
-      <span className="lesson-no small" aria-hidden="true">
-        {lessonNumber(lesson.position)}
-      </span>
-      <span className="manage-main">
-        <strong>{lesson.title}</strong>
-        <span className="muted">{lessonContents(lesson)}</span>
-      </span>
-      <span className="manage-acts">
-        <Button variant="ghost" aria-label={`Đưa ${lesson.title} lên`} disabled={!onUp || busy} onClick={onUp}>
-          ↑
-        </Button>
-        <Button variant="ghost" aria-label={`Đưa ${lesson.title} xuống`} disabled={!onDown || busy} onClick={onDown}>
-          ↓
-        </Button>
-        <Button onClick={onEdit}>Sửa</Button>
-        <FileUpload
-          label={lesson.hasVideo ? "Thay video" : "Tải video"}
-          accept="video/mp4,video/webm"
-          problem={videoProblem}
-          upload={(file, progress) => uploadVideo(lesson.id, file, progress)}
-          onDone={onChanged}
-        />
-        <ConfirmActions
-          confirm={confirm}
-          question="Xóa bài này cùng video và điểm?"
-          deleteAriaLabel={`Xóa ${lesson.title}`}
-          busy={busy}
-          onConfirm={() => void onDelete()}
-        />
-      </span>
-    </li>
   );
 }

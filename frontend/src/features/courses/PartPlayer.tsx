@@ -2,43 +2,44 @@ import { type FormEvent, type ReactNode, useCallback, useRef, useState } from "r
 import { errorMessage } from "../../shared/api";
 import { useResource } from "../../shared/hooks/useResource";
 import { Button, ErrorBanner, Skeleton } from "../../shared/ui";
-import { getCourse, getLesson, type Lesson, type Marked, submitAnswers } from "./api";
-import { lessonNumber } from "./CourseLessonsPage";
+import { getLesson, getPart, type Marked, type Part, submitAnswers } from "./api";
 
 /**
- * One lesson over the whole screen: the video on the left (it can be folded away), the exercise on the right,
- * the other lessons and "Gửi bài" at the bottom. Answers are marked by the server and shown beside each blank.
+ * One part over the whole screen: the video on the left (it can be folded away), the exercise on the right, the other
+ * parts of its lesson and "Gửi bài" at the bottom. Answers are marked by the server and shown beside each blank.
  */
-export function LessonPlayer({ lessonId, onOpen, onExit }: { lessonId: string; onOpen: (id: string) => void; onExit: () => void }) {
-  const load = useCallback(() => getLesson(lessonId), [lessonId]);
-  const { data: lesson, loadError, reload } = useResource(load);
-  const loadCourse = useCallback(() => (lesson ? getCourse(lesson.courseId) : Promise.resolve(null)), [lesson]);
-  const { data: course } = useResource(loadCourse);
+export function PartPlayer({ partId, onOpen, onExit }: { partId: string; onOpen: (id: string) => void; onExit: (courseId: string) => void }) {
+  const load = useCallback(() => getPart(partId), [partId]);
+  const { data: part, loadError, reload } = useResource(load);
+  const loadLesson = useCallback(() => (part ? getLesson(part.lessonId) : Promise.resolve(null)), [part]);
+  const { data: lesson } = useResource(loadLesson);
   const [folded, setFolded] = useState(false);
 
   return (
-    <div className="player" role="region" aria-label={lesson?.title ?? "Bài học"}>
+    <div className="player" role="region" aria-label={part?.title ?? "Part"}>
       <header className="player-head">
-        <Button onClick={onExit}>✕ Thoát</Button>
-        <h1>{lesson ? `${lessonNumber(lesson.position)}. ${lesson.title}` : ""}</h1>
+        <Button onClick={() => part && onExit(part.courseId)} disabled={!part}>
+          ✕ Thoát
+        </Button>
+        <h1>{part ? (lesson ? `${lesson.lesson.title} · ${part.title}` : part.title) : ""}</h1>
         <span />
       </header>
-      {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được bài học.</ErrorBanner>}
-      {!lesson && !loadError && <Skeleton height={320} />}
-      {lesson && (
+      {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được part.</ErrorBanner>}
+      {!part && !loadError && <Skeleton height={320} />}
+      {part && (
         <Exercise
-          key={lesson.id}
-          lesson={lesson}
+          key={part.id}
+          part={part}
           folded={folded}
           onFold={() => setFolded((f) => !f)}
           footer={
-            course && course.lessons.length > 1 ? (
+            lesson && lesson.lesson.parts.length > 1 ? (
               <label className="player-pick">
-                <span>Danh sách bài học</span>
-                <select value={lesson.id} onChange={(e) => onOpen(e.target.value)}>
-                  {course.lessons.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {lessonNumber(l.position)}. {l.title}
+                <span>Các part của bài</span>
+                <select value={part.id} onChange={(e) => onOpen(e.target.value)}>
+                  {lesson.lesson.parts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.position}. {p.title}
                     </option>
                   ))}
                 </select>
@@ -53,9 +54,9 @@ export function LessonPlayer({ lessonId, onOpen, onExit }: { lessonId: string; o
   );
 }
 
-function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: boolean; onFold: () => void; footer: ReactNode }) {
+function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolean; onFold: () => void; footer: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [answers, setAnswers] = useState<string[]>(() => Array(lesson.blanks).fill(""));
+  const [answers, setAnswers] = useState<string[]>(() => Array(part.blanks).fill(""));
   const [marked, setMarked] = useState<Marked>();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
@@ -70,7 +71,7 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
     setSending(true);
     setError(undefined);
     try {
-      setMarked(await submitAnswers(lesson.id, answers));
+      setMarked(await submitAnswers(part.id, answers));
     } catch (err) {
       setError(errorMessage(err, "Không gửi được bài, hãy thử lại."));
     } finally {
@@ -80,7 +81,7 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
 
   function again() {
     setMarked(undefined);
-    setAnswers(Array(lesson.blanks).fill(""));
+    setAnswers(Array(part.blanks).fill(""));
   }
 
   const result = (blank: number) => marked?.results.find((r) => r.blank === blank);
@@ -94,9 +95,9 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
           </Button>
         </div>
         {!folded &&
-          (lesson.videoUrl ? (
+          (part.videoUrl ? (
             <>
-              <video ref={video} className="player-video" src={lesson.videoUrl} controls preload="metadata" />
+              <video ref={video} className="player-video" src={part.videoUrl} controls preload="metadata" />
               <div className="player-skip">
                 <Button variant="ghost" onClick={() => skip(-10)} aria-label="Lùi 10 giây">
                   ⟲ 10s
@@ -107,14 +108,14 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
               </div>
             </>
           ) : (
-            <p className="muted">Bài này chưa có video.</p>
+            <p className="muted">Part này chưa có video.</p>
           ))}
       </section>
       <section className="player-exercise" aria-label="Bài tập">
-        {lesson.exerciseTitle && <p className="player-instruction">{lesson.exerciseTitle}</p>}
-        {lesson.blanks === 0 && lesson.parts.length === 0 && <p className="muted">Bài này chưa có bài tập.</p>}
+        {part.exerciseTitle && <p className="player-instruction">{part.exerciseTitle}</p>}
+        {part.blanks === 0 && part.parts.length === 0 && <p className="muted">Part này chưa có bài tập.</p>}
         <div className="gap-text">
-          {lesson.parts.map((p, i) =>
+          {part.parts.map((p, i) =>
             p.blank === null ? (
               <span key={i}>{p.text}</span>
             ) : (
@@ -146,7 +147,7 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
       </section>
       <footer className="player-foot">
         {footer}
-        {lesson.blanks > 0 &&
+        {part.blanks > 0 &&
           (marked ? (
             <Button variant="primary" onClick={again}>
               Làm lại
@@ -161,7 +162,7 @@ function Exercise({ lesson, folded, onFold, footer }: { lesson: Lesson; folded: 
   );
 }
 
-/** What the hand-in earned; a worse one keeps what the lesson already has. */
+/** What the hand-in earned; a worse one keeps what the part already has. */
 export function cupsMessage(m: Pick<Marked, "bestCups" | "improved">) {
   if (m.improved) return `Bạn nhận được ${m.bestCups} cúp.`;
   if (m.bestCups > 0) return `Bài này vẫn giữ ${m.bestCups} cúp.`;

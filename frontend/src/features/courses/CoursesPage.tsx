@@ -4,10 +4,9 @@ import { useResource } from "../../shared/hooks/useResource";
 import { EmptyState, ErrorBanner, NavTabs, PageHeader, Skeleton, TextField } from "../../shared/ui";
 import { TrophyIcon } from "../../shared/ui/icons";
 import { type Course, listCourses } from "./api";
-import { CourseCover } from "./components/CourseCover";
-import { CourseProgress } from "./components/Cups";
-import { CourseLessonsPage } from "./CourseLessonsPage";
-import { LessonPlayer } from "./LessonPlayer";
+import { CourseCard } from "./components/CourseCard";
+import { CoursePage } from "./CoursePage";
+import { PartPlayer } from "./PartPlayer";
 import "./courses.css";
 
 const ALL = "\u0000all";
@@ -15,7 +14,8 @@ const OTHER = "Khác";
 
 /**
  * Courses with video lessons and exercises. Where one is comes from the query, so a reload or Back stays put:
- * `?course=` the lessons of a course, `&lesson=` one lesson. Making and editing courses is {@link CourseAdminPage}'s.
+ * `?course=` a parent course (its child courses) or a child course (its lessons with their parts), `&part=` one part
+ * to learn. Making and editing courses is {@link CourseAdminPage}'s.
  */
 export function CoursesPage({
   search,
@@ -31,26 +31,27 @@ export function CoursesPage({
 }) {
   const params = new URLSearchParams(search);
   const course = params.get("course");
-  const lesson = params.get("lesson");
+  const part = params.get("part");
 
-  if (course && lesson) {
+  if (part) {
     return (
-      <LessonPlayer
-        key={lesson}
-        lessonId={lesson}
-        onOpen={(id) => onGo(`?course=${course}&lesson=${id}`)}
-        onExit={() => onGo(`?course=${course}`)}
+      <PartPlayer
+        key={part}
+        partId={part}
+        onOpen={(id) => onGo(`?course=${course ?? ""}&part=${id}`)}
+        onExit={(courseId) => onGo(`?course=${courseId}`)}
       />
     );
   }
   if (course) {
     return (
-      <CourseLessonsPage
+      <CoursePage
         key={course}
         courseId={course}
         dataVersion={dataVersion}
-        onBack={() => onGo("")}
-        onOpen={(id) => onGo(`?course=${course}&lesson=${id}`)}
+        onBack={(parentId) => onGo(parentId ? `?course=${parentId}` : "")}
+        onOpenCourse={(id) => onGo(`?course=${id}`)}
+        onOpenPart={(id) => onGo(`?course=${course}&part=${id}`)}
         onManage={() => onManage(course)}
       />
     );
@@ -102,13 +103,7 @@ function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpe
               <ul className="course-grid">
                 {list.map((c) => (
                   <li key={c.id}>
-                    <button type="button" className="course-card" onClick={() => onOpen(c.id)}>
-                      <CourseCover course={c} />
-                      <span className="course-card-title">{c.title}</span>
-                      <span className="muted">{c.lessonCount} bài học</span>
-                      <CourseProgress done={c.doneLessons} graded={c.gradedLessons} />
-                      {c.cups > 0 && <span className="muted">{c.cups} cúp</span>}
-                    </button>
+                    <CourseCard course={c} onOpen={() => onOpen(c.id)} />
                   </li>
                 ))}
               </ul>

@@ -4,7 +4,7 @@ import { Button, Card, Dialog, EmptyState, ErrorBanner, PageHeader, Skeleton } f
 import { createCourse, listCourses } from "../api";
 import { CourseForm } from "./CourseForm";
 
-/** The owner's list of courses: make a new one, or open one to edit its lessons. */
+/** The owner's list of parent courses: make a new one, or open one to edit its child courses. */
 export function ManageCourses({ onOpen }: { onOpen: (id: string) => void }) {
   const { data: courses, loadError, reload, loading } = useResource(listCourses);
   const [adding, setAdding] = useState(false);
@@ -23,9 +23,7 @@ export function ManageCourses({ onOpen }: { onOpen: (id: string) => void }) {
               <li key={c.id} className="manage-row">
                 <span className="manage-main">
                   <strong>{c.title}</strong>
-                  <span className="muted">
-                    {[c.level, `${c.lessonCount} bài học`].filter(Boolean).join(" · ")}
-                  </span>
+                  <span className="muted">{[c.level, `${c.childCount} khóa học con`, `${c.lessonCount} bài học`].filter(Boolean).join(" · ")}</span>
                 </span>
                 <Button onClick={() => onOpen(c.id)}>Sửa</Button>
               </li>

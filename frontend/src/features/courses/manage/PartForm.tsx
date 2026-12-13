@@ -1,20 +1,20 @@
 import { type FormEvent, useState } from "react";
 import { useSubmit } from "../../../shared/hooks/useSubmit";
 import { FormActions, FormError, TextField } from "../../../shared/ui";
-import type { LessonInput, LessonSource } from "../api";
+import type { PartInput, PartSource } from "../api";
 import { previewGapFill } from "../gapFill";
 
 export const EXERCISE_HINT = "Viết đáp án trong [[ ]], nhiều đáp án đúng ngăn bằng |. Ví dụ: I used it to take [[photos|pictures]].";
 
-export function LessonForm({
+export function PartForm({
   submitLabel,
   initial,
   onSubmit,
   onCancel,
 }: {
   submitLabel: string;
-  initial?: LessonSource;
-  onSubmit: (input: LessonInput) => Promise<void>;
+  initial?: PartSource;
+  onSubmit: (input: PartInput) => Promise<void>;
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -29,8 +29,8 @@ export function LessonForm({
   }
 
   return (
-    <form onSubmit={submit} aria-label="Bài học">
-      <TextField label="Tên bài học" autoFocusInDialog value={title} onValueChange={setTitle} error={form.errorFor("title")} />
+    <form onSubmit={submit} aria-label="Part">
+      <TextField label="Tên part" autoFocusInDialog value={title} onValueChange={setTitle} error={form.errorFor("title")} />
       <TextField
         label="Đề bài (không bắt buộc)"
         placeholder="Fill in the blanks with what you hear."

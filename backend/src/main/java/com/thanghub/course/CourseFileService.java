@@ -19,7 +19,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Lesson videos and course covers. As with book PDFs: a new file always gets a new key and is stored before the row
+ * Part videos and course covers. As with book PDFs: a new file always gets a new key and is stored before the row
  * points at it, and the old one is removed last, so a failure half way never loses the file in use. The browser reads
  * them through short-lived signed links, since a {@code <video>} cannot send the session token.
  */
@@ -31,7 +31,7 @@ class CourseFileService {
     static final String COVER_TOO_LARGE = "Ảnh bìa tối đa 5 MB";
     /** Refused by the container, before it is known which kind of file it was. */
     static final String UPLOAD_TOO_LARGE = "File quá lớn: video tối đa 500 MB, ảnh bìa tối đa 5 MB";
-    /** Long enough to watch a long video with pauses; the page asks again when it opens a lesson. */
+    /** Long enough to watch a long video with pauses; the page asks again when it opens a part. */
     static final Duration LINK_TTL = Duration.ofHours(6);
     private static final int MAX_FILE_NAME = 255;
     private static final Logger LOG = LoggerFactory.getLogger(CourseFileService.class);
@@ -46,19 +46,19 @@ class CourseFileService {
         this.store = store;
     }
 
-    CourseLesson attachVideo(UUID lessonId, MultipartFile file) {
-        service.requireLesson(lessonId);
+    CoursePart attachVideo(UUID partId, MultipartFile file) {
+        service.requirePart(partId);
         Kind kind = video(file);
-        String key = upload("courses/videos/" + lessonId + "/", kind, file);
+        String key = upload("courses/videos/" + partId + "/", kind, file);
         String old;
         try {
-            old = service.replaceVideo(lessonId, key, fileName(file), file.getSize());
+            old = service.replaceVideo(partId, key, fileName(file), file.getSize());
         } catch (RuntimeException e) {
             discard(key);
             throw e;
         }
         discard(old);
-        return service.requireLesson(lessonId);
+        return service.requirePart(partId);
     }
 
     Course attachCover(UUID courseId, MultipartFile file) {
@@ -82,6 +82,10 @@ class CourseFileService {
 
     void deleteLesson(UUID id) {
         discardAfterCommit(service.deleteLesson(id).keys());
+    }
+
+    void deletePart(UUID id) {
+        discardAfterCommit(service.deletePart(id).keys());
     }
 
     /** Null when there is no file, or no store to read it from: the page then shows no picture or no video. */

@@ -1,0 +1,321 @@
+import { type FormEvent, useState } from "react";
+import { errorMessage } from "../../../shared/api";
+import { useConfirm } from "../../../shared/hooks/useConfirm";
+import { useSubmit } from "../../../shared/hooks/useSubmit";
+import { Button, Card, ConfirmActions, Dialog, EmptyState, ErrorBanner, FormActions, FormError, TextField } from "../../../shared/ui";
+import {
+  addLesson,
+  addPart,
+  deleteLesson,
+  deletePart,
+  getPartSource,
+  type LessonRow,
+  type PartRow,
+  type PartSource,
+  renameLesson,
+  reorderLessons,
+  reorderParts,
+  updatePart,
+  uploadVideo,
+  videoProblem,
+} from "../api";
+import { lessonNumber, partContents } from "../CoursePage";
+import { FileUpload } from "./FileUpload";
+import { PartForm } from "./PartForm";
+
+type Dialogs =
+  | { kind: "new-lesson" }
+  | { kind: "rename"; lesson: LessonRow }
+  | { kind: "new-part"; lessonId: string }
+  | { kind: "part"; source: PartSource };
+
+/** The lessons of a child course, each with its parts: order, titles, videos and exercises. */
+export function ManageLessons({ courseId, lessons, onChanged }: { courseId: string; lessons: LessonRow[]; onChanged: () => void }) {
+  const [dialog, setDialog] = useState<Dialogs>();
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const close = () => setDialog(undefined);
+
+  async function act(action: () => Promise<unknown>, failed: string) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await action();
+    } catch (e) {
+      setError(errorMessage(e, failed));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const swap = <T extends { id: string }>(list: T[], from: number, to: number) => {
+    const ids = list.map((x) => x.id);
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    return ids;
+  };
+  const moveLesson = (from: number, to: number) =>
+    act(async () => {
+      await reorderLessons(courseId, swap(lessons, from, to));
+      onChanged();
+    }, "Không đổi được thứ tự, hãy thử lại.");
+  const movePart = (lesson: LessonRow, from: number, to: number) =>
+    act(async () => {
+      await reorderParts(lesson.id, swap(lesson.parts, from, to));
+      onChanged();
+    }, "Không đổi được thứ tự, hãy thử lại.");
+
+  return (
+    <>
+      <div className="manage-lessons-head">
+        <h2>Bài học</h2>
+        <Button variant="primary" onClick={() => setDialog({ kind: "new-lesson" })}>
+          Thêm bài học
+        </Button>
+      </div>
+      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {lessons.length === 0 && <EmptyState message="Khóa này chưa có bài học." />}
+      {lessons.map((lesson, n) => (
+        <LessonCard
+          key={lesson.id}
+          lesson={lesson}
+          busy={busy}
+          onUp={n > 0 ? () => void moveLesson(n, n - 1) : undefined}
+          onDown={n < lessons.length - 1 ? () => void moveLesson(n, n + 1) : undefined}
+          onRename={() => setDialog({ kind: "rename", lesson })}
+          onDelete={() =>
+            act(async () => {
+              await deleteLesson(lesson.id);
+              onChanged();
+            }, "Không xóa được bài học.")
+          }
+          onAddPart={() => setDialog({ kind: "new-part", lessonId: lesson.id })}
+          onMovePart={(from, to) => void movePart(lesson, from, to)}
+          onEditPart={(id) => void act(async () => setDialog({ kind: "part", source: await getPartSource(id) }), "Không mở được part.")}
+          onDeletePart={(id) =>
+            act(async () => {
+              await deletePart(id);
+              onChanged();
+            }, "Không xóa được part.")
+          }
+          onChanged={onChanged}
+        />
+      ))}
+
+      {dialog?.kind === "new-lesson" && (
+        <Dialog title="Thêm bài học" onClose={close}>
+          <TitleForm
+            label="Tên bài học"
+            submitLabel="Thêm bài học"
+            onCancel={close}
+            onSubmit={async (title) => {
+              await addLesson(courseId, title);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog?.kind === "rename" && (
+        <Dialog title="Đổi tên bài học" onClose={close}>
+          <TitleForm
+            label="Tên bài học"
+            submitLabel="Lưu"
+            initial={dialog.lesson.title}
+            onCancel={close}
+            onSubmit={async (title) => {
+              await renameLesson(dialog.lesson.id, title);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog?.kind === "new-part" && (
+        <Dialog title="Thêm part" onClose={close}>
+          <PartForm
+            submitLabel="Thêm part"
+            onCancel={close}
+            onSubmit={async (input) => {
+              await addPart(dialog.lessonId, input);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+      {dialog?.kind === "part" && (
+        <Dialog title="Sửa part" onClose={close}>
+          <PartForm
+            submitLabel="Lưu"
+            initial={dialog.source}
+            onCancel={close}
+            onSubmit={async (input) => {
+              await updatePart(dialog.source.id, input);
+              close();
+              onChanged();
+            }}
+          />
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function LessonCard({
+  lesson,
+  busy,
+  onUp,
+  onDown,
+  onRename,
+  onDelete,
+  onAddPart,
+  onMovePart,
+  onEditPart,
+  onDeletePart,
+  onChanged,
+}: {
+  lesson: LessonRow;
+  busy: boolean;
+  onUp?: () => void;
+  onDown?: () => void;
+  onRename: () => void;
+  onDelete: () => Promise<void>;
+  onAddPart: () => void;
+  onMovePart: (from: number, to: number) => void;
+  onEditPart: (id: string) => void;
+  onDeletePart: (id: string) => Promise<void>;
+  onChanged: () => void;
+}) {
+  const confirm = useConfirm();
+  return (
+    <Card className="manage-lesson">
+      <div className="manage-row">
+        <span className="lesson-no small" aria-hidden="true">
+          {lessonNumber(lesson.position)}
+        </span>
+        <span className="manage-main">
+          <strong>{lesson.title}</strong>
+          <span className="muted">{lesson.parts.length} part</span>
+        </span>
+        <span className="manage-acts">
+          <Button variant="ghost" aria-label={`Đưa bài ${lesson.title} lên`} disabled={!onUp || busy} onClick={onUp}>
+            ↑
+          </Button>
+          <Button variant="ghost" aria-label={`Đưa bài ${lesson.title} xuống`} disabled={!onDown || busy} onClick={onDown}>
+            ↓
+          </Button>
+          <Button onClick={onRename} aria-label={`Đổi tên bài ${lesson.title}`}>
+            Đổi tên
+          </Button>
+          <ConfirmActions
+            confirm={confirm}
+            question="Xóa bài này cùng mọi part, video và điểm?"
+            deleteAriaLabel={`Xóa bài ${lesson.title}`}
+            busy={busy}
+            onConfirm={() => void onDelete()}
+          />
+        </span>
+      </div>
+      <ol className="manage-list manage-parts">
+        {lesson.parts.map((p, n) => (
+          <PartRowItem
+            key={p.id}
+            part={p}
+            busy={busy}
+            onUp={n > 0 ? () => onMovePart(n, n - 1) : undefined}
+            onDown={n < lesson.parts.length - 1 ? () => onMovePart(n, n + 1) : undefined}
+            onEdit={() => onEditPart(p.id)}
+            onDelete={() => onDeletePart(p.id)}
+            onChanged={onChanged}
+          />
+        ))}
+      </ol>
+      <Button onClick={onAddPart} aria-label={`Thêm part vào ${lesson.title}`}>
+        Thêm part
+      </Button>
+    </Card>
+  );
+}
+
+function PartRowItem({
+  part,
+  busy,
+  onUp,
+  onDown,
+  onEdit,
+  onDelete,
+  onChanged,
+}: {
+  part: PartRow;
+  busy: boolean;
+  onUp?: () => void;
+  onDown?: () => void;
+  onEdit: () => void;
+  onDelete: () => Promise<void>;
+  onChanged: () => void;
+}) {
+  const confirm = useConfirm();
+  return (
+    <li className="manage-row">
+      <span className="manage-main">
+        <strong>
+          {part.position}. {part.title}
+        </strong>
+        <span className="muted">{partContents(part)}</span>
+      </span>
+      <span className="manage-acts">
+        <Button variant="ghost" aria-label={`Đưa ${part.title} lên`} disabled={!onUp || busy} onClick={onUp}>
+          ↑
+        </Button>
+        <Button variant="ghost" aria-label={`Đưa ${part.title} xuống`} disabled={!onDown || busy} onClick={onDown}>
+          ↓
+        </Button>
+        <Button onClick={onEdit} aria-label={`Sửa ${part.title}`}>
+          Sửa
+        </Button>
+        <FileUpload
+          label={part.hasVideo ? "Thay video" : "Tải video"}
+          accept="video/mp4,video/webm"
+          problem={videoProblem}
+          upload={(file, progress) => uploadVideo(part.id, file, progress)}
+          onDone={onChanged}
+        />
+        <ConfirmActions
+          confirm={confirm}
+          question="Xóa part này cùng video và điểm?"
+          deleteAriaLabel={`Xóa ${part.title}`}
+          busy={busy}
+          onConfirm={() => void onDelete()}
+        />
+      </span>
+    </li>
+  );
+}
+
+function TitleForm({
+  label,
+  submitLabel,
+  initial,
+  onSubmit,
+  onCancel,
+}: {
+  label: string;
+  submitLabel: string;
+  initial?: string;
+  onSubmit: (title: string) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(initial ?? "");
+  const form = useSubmit();
+  function submit(ev: FormEvent) {
+    ev.preventDefault();
+    void form.run(() => onSubmit(title));
+  }
+  return (
+    <form onSubmit={submit} aria-label="Bài học">
+      <TextField label={label} autoFocusInDialog value={title} onValueChange={setTitle} error={form.errorFor("title")} />
+      <FormError message={form.formError} />
+      <FormActions onCancel={onCancel} submitLabel={submitLabel} sending={form.sending} />
+    </form>
+  );
+}

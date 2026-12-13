@@ -1,6 +1,7 @@
 package com.thanghub.course;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,12 +10,9 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 interface CourseLessonRepository extends JpaRepository<CourseLesson, UUID> {
-    record Count(UUID courseId, long lessons) {}
-
     List<CourseLesson> findByCourseIdOrderByPositionAscCreatedAtAsc(UUID courseId);
 
-    @Query("select new com.thanghub.course.CourseLessonRepository$Count(l.courseId, count(l)) from CourseLesson l group by l.courseId")
-    List<Count> countByCourse();
+    List<CourseLesson> findByCourseIdIn(Collection<UUID> courseIds);
 
     @Query("select coalesce(max(l.position), 0) from CourseLesson l where l.courseId = :courseId")
     int lastPosition(UUID courseId);
