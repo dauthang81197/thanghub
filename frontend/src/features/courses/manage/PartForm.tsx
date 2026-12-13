@@ -18,6 +18,7 @@ export function PartForm({
   onCancel: () => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
+  const [driveUrl, setDriveUrl] = useState(initial?.driveUrl ?? "");
   const [exerciseTitle, setExerciseTitle] = useState(initial?.exerciseTitle ?? "");
   const [exerciseText, setExerciseText] = useState(initial?.exerciseText ?? "");
   const form = useSubmit();
@@ -25,12 +26,20 @@ export function PartForm({
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
-    void form.run(() => onSubmit({ title, exerciseTitle, exerciseText }));
+    void form.run(() => onSubmit({ title, driveUrl, exerciseTitle, exerciseText }));
   }
 
   return (
     <form onSubmit={submit} aria-label="Part">
       <TextField label="Tên part" autoFocusInDialog value={title} onValueChange={setTitle} error={form.errorFor("title")} />
+      <TextField
+        label="Link video Google Drive (không bắt buộc)"
+        placeholder="https://drive.google.com/file/d/…/view"
+        hint="Chia sẻ file ở chế độ “Bất kỳ ai có đường liên kết” rồi dán link vào đây. Có link Drive thì video tải lên không được dùng."
+        value={driveUrl}
+        onValueChange={setDriveUrl}
+        error={form.errorFor("driveUrl")}
+      />
       <TextField
         label="Đề bài (không bắt buộc)"
         placeholder="Fill in the blanks with what you hear."

@@ -31,7 +31,7 @@ class CourseService {
 
     record CourseDraft(UUID parentId, String title, String level, String description) {}
 
-    record PartDraft(String title, String exerciseTitle, String exerciseText) {}
+    record PartDraft(String title, String driveUrl, String exerciseTitle, String exerciseText) {}
 
     record Stats(int bestScore, int total, long attempts, int cups) {}
 
@@ -240,14 +240,14 @@ class CourseService {
         lockLesson(lessonId);
         PartDraft d = parse(draft);
         return parts.save(new CoursePart(UuidV7.next(), lessonId, parts.lastPosition(lessonId) + 1, d.title(),
-                d.exerciseTitle(), d.exerciseText(), Instant.now(clock)));
+                d.driveUrl(), d.exerciseTitle(), d.exerciseText(), Instant.now(clock)));
     }
 
     @Transactional
     CoursePart updatePart(UUID id, PartDraft draft) {
         CoursePart part = lockPart(id);
         PartDraft d = parse(draft);
-        part.update(d.title(), d.exerciseTitle(), d.exerciseText());
+        part.update(d.title(), d.driveUrl(), d.exerciseTitle(), d.exerciseText());
         return parts.save(part);
     }
 
@@ -414,7 +414,23 @@ class CourseService {
         String exerciseTitle = optional(draft.exerciseTitle(), "exerciseTitle", "Đề bài", MAX_EXERCISE_TITLE);
         String text = optional(draft.exerciseText(), "exercise", "Bài tập", MAX_EXERCISE);
         GapFill.parse(text);
-        return new PartDraft(title, exerciseTitle, text);
+        return new PartDraft(title, driveId(draft.driveUrl()), exerciseTitle, text);
+    }
+
+    private static final java.util.regex.Pattern DRIVE_FILE = java.util.regex.Pattern.compile(
+            "^https://(?:drive|docs)\\.google\\.com/(?:file/d/|(?:open|uc)\\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{10,100})(?:[/?&#].*)?$");
+
+    /** The file id out of a Drive share link, or null when the link is blank; anything else is not a Drive file. */
+    static String driveId(String url) {
+        String s = url == null ? "" : url.strip();
+        if (s.isEmpty()) {
+            return null;
+        }
+        java.util.regex.Matcher m = DRIVE_FILE.matcher(s);
+        if (!m.matches()) {
+            throw ApiProblem.badRequest("driveUrl", "Link Google Drive không đúng, hãy dán link chia sẻ của file video");
+        }
+        return m.group(1);
     }
 
     private static String required(String value, String field, String name, int max) {

@@ -473,7 +473,7 @@ export const DOCUMENTATION: Section[] = [
         howTo: [
           "Mở nhóm \"Cấu hình\" ở menu bên trái, chọn \"Tạo khóa học\" (trang riêng, đường dẫn /config/courses), rồi bấm \"Tạo khóa học\" để tạo khóa cha (tên, trình độ gõ tự do, mô tả). Trang Khóa học chỉ để học; ở đó nút \"Tạo và sửa khóa học\" và \"Sửa khóa học\" đưa bạn sang trang này.",
           "Mở khóa cha, bấm \"Thêm khóa học con\". Khóa con không chứa khóa con khác (chỉ hai tầng) và không có trình độ riêng. Mở khóa con để \"Thêm bài học\"; trong mỗi bài bấm \"Thêm part\". Khóa cha chỉ chứa khóa con, bài học chỉ nằm trong khóa con.",
-          "Ảnh bìa (jpg, png, webp, tối đa 5 MB) tải cho khóa cha hoặc khóa con. Nút ↑ ↓ đổi thứ tự bài học và part (khóa con xếp theo ngày tạo). \"Tải video\" cho từng part (mp4 hoặc webm, tối đa 500 MB, có hiện phần trăm).",
+          "Ảnh bìa (jpg, png, webp, tối đa 5 MB) tải cho khóa cha hoặc khóa con. Nút ↑ ↓ đổi thứ tự bài học và part (khóa con xếp theo ngày tạo). \"Tải video\" cho từng part (mp4 hoặc webm, tối đa 500 MB, có hiện phần trăm). Hoặc dán link Google Drive vào ô \"Link video Google Drive\" khi sửa part: video phát ngay trong màn học, không cần tải lên. File trên Drive phải chia sẻ \"Bất kỳ ai có đường liên kết\" (người có link đều xem được); có link Drive thì video tải lên không được dùng.",
           "Bài tập: viết đoạn văn, đáp án nằm trong [[ ]], nhiều đáp án đúng ngăn bằng |, ví dụ \"I used it to take [[photos|pictures]]\". Form hiện số chỗ trống và báo ngay khi thiếu \"]]\".",
           "Xóa part, bài học hoặc khóa thì mất luôn mọi thứ bên dưới, kể cả video và điểm, không khôi phục được. Video và ảnh lưu trên Cloudflare R2; chưa cấu hình R2 thì không tải lên được nhưng vẫn học được phần chữ.",
         ],

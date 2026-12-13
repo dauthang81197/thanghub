@@ -173,6 +173,7 @@ describe("PartPlayer", () => {
     position: 1,
     title: "Part 1",
     videoUrl: "https://files.example/v.mp4",
+    driveEmbedUrl: null,
     exerciseTitle: "Fill in the blanks with what you hear.",
     parts: [
       { text: "I used it to take ", blank: null },
@@ -194,6 +195,14 @@ describe("PartPlayer", () => {
       { blank: 2, given: "lost", correct: false, answers: ["forgot"] },
     ],
   };
+
+  it("plays a Google Drive video in a frame when the part has one", async () => {
+    backend({ "GET /api/v1/course/parts/a": { ...part, driveEmbedUrl: "https://drive.google.com/file/d/X1234567890/preview" } });
+    const { container } = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    await screen.findByLabelText("Chỗ trống 1");
+    expect(container.querySelector("iframe")).toHaveAttribute("src", "https://drive.google.com/file/d/X1234567890/preview");
+    expect(container.querySelector("video")).toBeNull();
+  });
 
   it("plays the video, sends the answers and shows the score with the right answers", async () => {
     const sent = backend({

@@ -505,6 +505,24 @@ class CourseIntegrationTest {
                 .andExpect(jsonPath("$.blanks").value(1));
     }
 
+    @Test
+    void playsAPartFromGoogleDrive() throws Exception {
+        String part = addPart(addCourse("K", null), "B", null);
+        call(put("/api/v1/course/parts/" + part), Map.of("title", "B",
+                "driveUrl", "https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view?usp=sharing"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.driveUrl").value("https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view"));
+        call(get("/api/v1/course/parts/" + part))
+                .andExpect(jsonPath("$.driveEmbedUrl").value("https://drive.google.com/file/d/1AbCdEfGhIjKlMn/preview"));
+        call(put("/api/v1/course/parts/" + part), Map.of("title", "B", "driveUrl", "https://drive.google.com/open?id=1AbCdEfGhIjKlMn"))
+                .andExpect(status().isOk());
+        call(put("/api/v1/course/parts/" + part), Map.of("title", "B", "driveUrl", "https://evil.example/file/d/1AbCdEfGhIjKlMn/view"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("driveUrl"));
+        call(put("/api/v1/course/parts/" + part), Map.of("title", "B", "driveUrl", " "))
+                .andExpect(status().isOk());
+        call(get("/api/v1/course/parts/" + part)).andExpect(jsonPath("$.driveEmbedUrl").doesNotExist());
+    }
+
     /** A parent course holding one child; the child's id comes back, the parent's is {@link #parent}. */
     private String addCourse(String title, String level) throws Exception {
         Map<String, Object> body = new java.util.HashMap<>();

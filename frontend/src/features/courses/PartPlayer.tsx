@@ -95,7 +95,15 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
           </Button>
         </div>
         {!folded &&
-          (part.videoUrl ? (
+          (part.driveEmbedUrl ? (
+            <iframe
+              className="player-video"
+              title="Video"
+              src={part.driveEmbedUrl}
+              allow="autoplay; fullscreen"
+              allowFullScreen
+            />
+          ) : part.videoUrl ? (
             <>
               <video ref={video} className="player-video" src={part.videoUrl} controls preload="metadata" />
               <div className="player-skip">
