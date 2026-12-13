@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from "react";
 import { useSubmit } from "../../../shared/hooks/useSubmit";
-import { FormActions, FormError, TextField } from "../../../shared/ui";
-import type { PartInput, PartSource } from "../api";
+import { Button, FormActions, FormError, TextField } from "../../../shared/ui";
+import { errorMessage } from "../../../shared/api";
+import { generateExercise, type PartInput, type PartSource } from "../api";
 import { previewGapFill } from "../gapFill";
 
 export const EXERCISE_HINT = "Viết đáp án trong [[ ]], nhiều đáp án đúng ngăn bằng |. Ví dụ: I used it to take [[photos|pictures]].";
@@ -23,7 +24,30 @@ export function PartForm({
   const [exerciseTitle, setExerciseTitle] = useState(initial?.exerciseTitle ?? "");
   const [exerciseText, setExerciseText] = useState(initial?.exerciseText ?? "");
   const form = useSubmit();
+  const [writing, setWriting] = useState(false);
+  const [writeError, setWriteError] = useState<string>();
+  const [replace, setReplace] = useState(false);
   const preview = previewGapFill(exerciseText);
+
+  /** The AI writes the exercise into the fields; an exercise already there is only replaced after a second click. */
+  async function write() {
+    if (exerciseText.trim() && !replace) {
+      setReplace(true);
+      return;
+    }
+    setReplace(false);
+    setWriting(true);
+    setWriteError(undefined);
+    try {
+      const draft = await generateExercise(pdfUrl);
+      setExerciseTitle(draft.exerciseTitle);
+      setExerciseText(draft.exerciseText);
+    } catch (e) {
+      setWriteError(errorMessage(e, "Không tạo được đề, hãy thử lại."));
+    } finally {
+      setWriting(false);
+    }
+  }
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
@@ -49,6 +73,13 @@ export function PartForm({
         onValueChange={setPdfUrl}
         error={form.errorFor("pdfUrl")}
       />
+      <div className="exercise-ai">
+        <Button onClick={() => void write()} disabled={!pdfUrl.trim() || writing}>
+          {writing ? "Đang tạo đề…" : replace ? "Thay đề hiện tại bằng đề AI?" : "AI tạo đề từ PDF"}
+        </Button>
+        <span className="muted">Mỗi lần bấm là một lần gọi AI, có tính phí. Đề chỉ điền vào form, bạn xem và sửa rồi mới lưu.</span>
+        {writeError && <p role="alert">{writeError}</p>}
+      </div>
       <TextField
         label="Đề bài (không bắt buộc)"
         placeholder="Fill in the blanks with what you hear."

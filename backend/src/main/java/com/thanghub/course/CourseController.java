@@ -54,6 +54,8 @@ class CourseController {
     /** A document attached to a lesson; {@code url} opens it on Google Drive. */
     record DocumentRow(UUID id, String title, String url, String driveUrl) {}
 
+    record GenerateBody(String pdfUrl) {}
+
     record DocumentBody(String title, String driveUrl) {}
 
     record LessonRow(UUID id, int position, String title, List<PartRow> parts, List<DocumentRow> documents) {}
@@ -77,11 +79,14 @@ class CourseController {
     private final CourseFileService files;
 
     private final DriveAccess drive;
+    private final ExerciseGenerator generator;
 
-    CourseController(CourseService service, CourseFileService files, DriveAccess drive) {
+    CourseController(CourseService service, CourseFileService files, DriveAccess drive,
+            ExerciseGenerator generator) {
         this.service = service;
         this.files = files;
         this.drive = drive;
+        this.generator = generator;
     }
 
     // Courses
@@ -196,6 +201,12 @@ class CourseController {
     @ResponseStatus(HttpStatus.CREATED)
     PartSource addPart(@PathVariable UUID id, @RequestBody PartBody body) {
         return source(service.addPart(id, draft(body)));
+    }
+
+    /** Writes an exercise from a Drive PDF with the AI, for the form to show; nothing is saved. */
+    @PostMapping("/exercise/generate")
+    ExerciseGenerator.Draft generate(@RequestBody GenerateBody body) {
+        return generator.generate(body == null ? null : body.pdfUrl());
     }
 
     @GetMapping("/parts/{id}")

@@ -21,11 +21,8 @@ import {
   reorderLessons,
   reorderParts,
   updatePart,
-  uploadVideo,
-  videoProblem,
 } from "../api";
 import { lessonNumber, partContents } from "../CoursePage";
-import { FileUpload } from "./FileUpload";
 import { PartForm } from "./PartForm";
 
 type Dialogs =
@@ -290,7 +287,6 @@ function LessonCard({
             onDown={n < lesson.parts.length - 1 ? () => onMovePart(n, n + 1) : undefined}
             onEdit={() => onEditPart(p.id)}
             onDelete={() => onDeletePart(p.id)}
-            onChanged={onChanged}
           />
         ))}
       </ol>
@@ -337,7 +333,6 @@ function PartRowItem({
   onDown,
   onEdit,
   onDelete,
-  onChanged,
 }: {
   part: PartRow;
   busy: boolean;
@@ -345,7 +340,6 @@ function PartRowItem({
   onDown?: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
-  onChanged: () => void;
 }) {
   const confirm = useConfirm();
   return (
@@ -366,16 +360,9 @@ function PartRowItem({
         <Button onClick={onEdit} aria-label={`Sửa ${part.title}`}>
           Sửa
         </Button>
-        <FileUpload
-          label={part.hasVideo ? "Thay video" : "Tải video"}
-          accept="video/mp4,video/webm"
-          problem={videoProblem}
-          upload={(file, progress) => uploadVideo(part.id, file, progress)}
-          onDone={onChanged}
-        />
         <ConfirmActions
           confirm={confirm}
-          question="Xóa part này cùng video và điểm?"
+          question="Xóa part này cùng điểm?"
           deleteAriaLabel={`Xóa ${part.title}`}
           busy={busy}
           onConfirm={() => void onDelete()}
