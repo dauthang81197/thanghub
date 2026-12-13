@@ -108,6 +108,8 @@ class DriveAccessIntegrationTest {
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean com.thanghub.core.assistant.TextGenerator ai;
+
     @Autowired MockMvc mvc;
     @Autowired OidcLoginSuccessHandler handler;
     @Autowired JdbcTemplate jdbc;
@@ -249,5 +251,40 @@ class DriveAccessIntegrationTest {
                 .andExpect(jsonPath("$.broken").value(true)).andExpect(jsonPath("$.connected").value(false));
         mvc.perform(get("/api/v1/course/parts/" + part).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(jsonPath("$.driveConnect").value(true));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions generate(String pdfUrl) throws Exception {
+        return mvc.perform(post("/api/v1/course/exercise/generate").header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"pdfUrl\":" + (pdfUrl == null ? "null" : "\"" + pdfUrl + "\"") + "}"));
+    }
+
+    private static final String PDF = "https://drive.google.com/file/d/" + FILE + "/view";
+
+    @Test
+    void writesAnExerciseFromThePdfForTheOwnerToReview() throws Exception {
+        org.mockito.Mockito.when(ai.generate(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(byte[].class),
+                org.mockito.ArgumentMatchers.anyString())).thenReturn("TITLE: Fill in the blanks.\nI [[am|'m]] here.");
+        generate(PDF).andExpect(status().isConflict()).andExpect(jsonPath("$.field").value("drive"));
+        connect();
+        generate(PDF).andExpect(status().isOk()).andExpect(jsonPath("$.exerciseTitle").value("Fill in the blanks."))
+                .andExpect(jsonPath("$.exerciseText").value("I [[am|'m]] here."));
+        org.mockito.Mockito.verify(ai).generate(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(VIDEO), org.mockito.ArgumentMatchers.anyString());
+        assertThat(CALLS.get(0).auth()).isEqualTo("Bearer access-1");
+    }
+
+    @Test
+    void refusesWhatItCannotTurnIntoAnExercise() throws Exception {
+        connect();
+        generate(null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("pdfUrl"));
+        generate("https://evil.example/file/d/" + FILE + "/view").andExpect(status().isBadRequest());
+        org.mockito.Mockito.when(ai.generate(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(byte[].class),
+                org.mockito.ArgumentMatchers.anyString())).thenReturn("Nothing to blank here");
+        generate(PDF).andExpect(status().isBadGateway());
+        org.mockito.Mockito.when(ai.generate(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(byte[].class),
+                org.mockito.ArgumentMatchers.anyString())).thenThrow(new com.thanghub.core.assistant.TextGenerator.Unavailable());
+        generate(PDF).andExpect(status().isServiceUnavailable());
+        mvc.perform(post("/api/v1/course/exercise/generate").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
     }
 }

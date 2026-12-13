@@ -119,15 +119,8 @@ export const updatePart = (id: string, input: PartInput) => requestJson<PartSour
 export const deletePart = (id: string) => requestVoid(`${url}/parts/${id}`, { method: "DELETE" });
 export const submitAnswers = (id: string, answers: string[]) => requestJson<Marked>(`${url}/parts/${id}/attempts`, jsonInit("POST", { answers }));
 
-export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 export const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
-/** Why this file cannot be sent, if it cannot. The server checks the bytes again. */
-export function videoProblem(file: File) {
-  if (!/\.(mp4|m4v|webm)$/i.test(file.name) && !/^video\/(mp4|webm)$/.test(file.type)) return "Video phải là file mp4 hoặc webm.";
-  if (file.size > MAX_VIDEO_BYTES) return "Video tối đa 500 MB.";
-  return undefined;
-}
 
 export function coverProblem(file: File) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) return "Ảnh bìa phải là jpg, png hoặc webp.";
@@ -141,10 +134,13 @@ const form = (file: File) => {
   return body;
 };
 
-export const uploadVideo = (id: string, file: File, onProgress?: (fraction: number) => void) =>
-  uploadJson<PartSource>(`${url}/parts/${id}/video`, "PUT", form(file), onProgress);
 export const uploadCover = (id: string, file: File, onProgress?: (fraction: number) => void) =>
   uploadJson<Course>(`${url}/courses/${id}/cover`, "PUT", form(file), onProgress);
 
 /** The Google page where the owner connects Drive once; Google sends the browser back to {@code returnTo}. */
 export const connectDrive = (returnTo: string) => requestJson<{ url: string }>(`${url}/drive/connect`, jsonInit("POST", { returnTo }));
+
+export type ExerciseDraft = { exerciseTitle: string; exerciseText: string };
+
+/** The AI writes an exercise from a Drive PDF; nothing is saved, the form shows it for the owner to fix. */
+export const generateExercise = (pdfUrl: string) => requestJson<ExerciseDraft>(`${url}/exercise/generate`, jsonInit("POST", { pdfUrl }));
