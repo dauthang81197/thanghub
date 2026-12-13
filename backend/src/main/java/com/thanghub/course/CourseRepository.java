@@ -11,6 +11,10 @@ import org.springframework.data.jpa.repository.Query;
 interface CourseRepository extends JpaRepository<Course, UUID> {
     List<Course> findAllByOrderByCreatedAtAsc();
 
+    List<Course> findByParentIdIsNullOrderByCreatedAtAsc();
+
+    List<Course> findByParentIdOrderByCreatedAtAsc(UUID parentId);
+
     /** Holds the row until the transaction ends, so writers take turns. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Course c where c.id = :id")

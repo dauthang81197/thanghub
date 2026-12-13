@@ -1,11 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Course, Lesson, Marked } from "./api";
+import type { Course, Marked, Part } from "./api";
 import { CoursesPage, groupByLevel } from "./CoursesPage";
 import { previewGapFill } from "./gapFill";
-import { cupsMessage } from "./LessonPlayer";
-import { LessonForm } from "./manage/LessonForm";
+import { cupsMessage } from "./PartPlayer";
+import { PartForm } from "./manage/PartForm";
 
 const course = (id: string, title: string, level: string | null, lessonCount = 2, progress: Partial<Course> = {}): Course => ({
   id,
@@ -13,10 +13,12 @@ const course = (id: string, title: string, level: string | null, lessonCount = 2
   level,
   description: null,
   coverUrl: null,
+  parentId: null,
+  childCount: 0,
   lessonCount,
   cups: 0,
-  doneLessons: 0,
-  gradedLessons: 0,
+  doneParts: 0,
+  gradedParts: 0,
   createdAt: "2026-12-10T00:00:00Z",
   ...progress,
 });
@@ -77,8 +79,8 @@ describe("CoursesPage catalog", () => {
   it("totals the cups and shows how far each course is", async () => {
     backend({
       "GET /api/v1/course/courses": [
-        course("a", "Nghe", "A1", 4, { cups: 5, doneLessons: 2, gradedLessons: 4 }),
-        course("b", "Đọc", "A1", 2, { cups: 2, doneLessons: 1, gradedLessons: 1 }),
+        course("a", "Nghe", "A1", 4, { cups: 5, doneParts: 2, gradedParts: 4 }),
+        course("b", "Đọc", "A1", 2, { cups: 2, doneParts: 1, gradedParts: 1 }),
         course("c", "Chỉ video", "A1", 1),
       ],
     });
@@ -95,31 +97,78 @@ describe("CoursesPage catalog", () => {
   });
 });
 
-describe("CoursesPage lessons", () => {
-  it("lists the lessons in order with their best score", async () => {
+describe("CoursesPage courses", () => {
+  const child = { ...course("k", "Nghe chép", null), parentId: "p" };
+
+  it("shows a parent's child courses and opens one", async () => {
+    const top = { ...course("p", "IELTS", "Cơ bản"), childCount: 2, lessonCount: 5 };
+    backend({
+      "GET /api/v1/course/courses/p": {
+        course: top,
+        parent: null,
+        children: [{ ...child, lessonCount: 3, cups: 2, doneParts: 1, gradedParts: 2 }, { ...course("m", "Đọc hiểu", null), parentId: "p" }],
+        lessons: [],
+      },
+    });
+    const onGo = vi.fn();
+    render(<CoursesPage search="?course=p" onGo={onGo} onManage={() => {}} />);
+    expect(await screen.findByRole("heading", { name: "Các khóa học" })).toBeInTheDocument();
+    const card = screen.getByRole("button", { name: /Nghe chép/ });
+    expect(card).toHaveTextContent("3 bài học");
+    expect(card).toHaveTextContent("1/2 bài");
+    expect(screen.getByRole("button", { name: "← Tất cả khóa học" })).toBeInTheDocument();
+    await userEvent.click(card);
+    expect(onGo).toHaveBeenCalledWith("?course=k");
+  });
+
+  it("lists the lessons with their parts, each with its best score, and opens a part", async () => {
     backend({
       "GET /api/v1/course/courses/k": {
-        course: course("k", "Nghe chép", "IELTS Nền tảng"),
+        course: child,
+        parent: { id: "p", title: "IELTS" },
+        children: [],
         lessons: [
-          { id: "l1", position: 1, title: "Bài nghe 1", hasVideo: true, blanks: 3, bestScore: 2, total: 3, attempts: 1, cups: 1 },
-          { id: "l2", position: 2, title: "Bài nghe 2", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
+          {
+            id: "l1",
+            position: 1,
+            title: "Bài nghe 1",
+            parts: [
+              { id: "a", position: 1, title: "Part 1", hasVideo: true, blanks: 3, bestScore: 2, total: 3, attempts: 1, cups: 1 },
+              { id: "b", position: 2, title: "Part 2", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
+            ],
+          },
+          { id: "l2", position: 2, title: "Bài nghe 2", parts: [] },
         ],
       },
     });
-    render(<CoursesPage search="?course=k" onGo={() => {}} onManage={() => {}} />);
-    const rows = await screen.findAllByRole("listitem");
-    expect(rows[0]).toHaveTextContent("01");
-    expect(rows[0]).toHaveTextContent("Video · 3 chỗ trống");
-    expect(rows[0]).toHaveTextContent("Điểm cao nhất 2/3");
-    expect(within(rows[0]).getByRole("img", { name: "1/3 cúp" })).toBeInTheDocument();
-    expect(rows[1]).toHaveTextContent("Chưa có nội dung");
-    expect(rows[1]).toHaveTextContent("Chưa làm");
+    const onGo = vi.fn();
+    render(<CoursesPage search="?course=k" onGo={onGo} onManage={() => {}} />);
+    expect(await screen.findByRole("heading", { name: /Bài nghe 1/ })).toHaveTextContent("01");
+    expect(screen.getByRole("button", { name: "← IELTS" })).toBeInTheDocument();
+    const one = screen.getByRole("button", { name: /Part 1/ });
+    expect(one).toHaveTextContent("Video · 3 chỗ trống");
+    expect(one).toHaveTextContent("Điểm cao nhất 2/3");
+    expect(within(one).getByRole("img", { name: "1/3 cúp" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Part 2/ })).toHaveTextContent("Chưa có nội dung");
+    expect(screen.getByRole("button", { name: /Part 2/ })).toHaveTextContent("Chưa làm");
+    expect(screen.getByText("Bài này chưa có part.")).toBeInTheDocument();
+    await userEvent.click(one);
+    expect(onGo).toHaveBeenCalledWith("?course=k&part=a");
+  });
+
+  it("goes back to the parent course, or to every course", async () => {
+    backend({ "GET /api/v1/course/courses/k": { course: child, parent: { id: "p", title: "IELTS" }, children: [], lessons: [] } });
+    const onGo = vi.fn();
+    render(<CoursesPage search="?course=k" onGo={onGo} onManage={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "← IELTS" }));
+    expect(onGo).toHaveBeenCalledWith("?course=p");
   });
 });
 
-describe("LessonPlayer", () => {
-  const lesson: Lesson = {
-    id: "l1",
+describe("PartPlayer", () => {
+  const part: Part = {
+    id: "a",
+    lessonId: "l1",
     courseId: "k",
     position: 1,
     title: "Part 1",
@@ -148,11 +197,10 @@ describe("LessonPlayer", () => {
 
   it("plays the video, sends the answers and shows the score with the right answers", async () => {
     const sent = backend({
-      "GET /api/v1/course/lessons/l1": lesson,
-      "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] },
-      "POST /api/v1/course/lessons/l1/attempts": marked,
+      "GET /api/v1/course/parts/a": part,
+      "POST /api/v1/course/parts/a/attempts": marked,
     });
-    const { container } = render(<CoursesPage search="?course=k&lesson=l1" onGo={() => {}} onManage={() => {}} />);
+    const { container } = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
     await userEvent.type(await screen.findByLabelText("Chỗ trống 1"), "photos");
     await userEvent.type(screen.getByLabelText("Chỗ trống 2"), "lost");
     expect(container.querySelector("video")).toHaveAttribute("src", "https://files.example/v.mp4");
@@ -167,20 +215,19 @@ describe("LessonPlayer", () => {
     expect(screen.getByLabelText("Chỗ trống 1")).toHaveValue("");
   });
 
-  it("offers no hand-in for a lesson without blanks", async () => {
+  it("offers no hand-in for a part without blanks", async () => {
     backend({
-      "GET /api/v1/course/lessons/l1": { ...lesson, parts: [{ text: "Just listen.", blank: null }], blanks: 0 },
-      "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] },
+      "GET /api/v1/course/parts/a": { ...part, parts: [{ text: "Just listen.", blank: null }], blanks: 0 },
     });
-    render(<CoursesPage search="?course=k&lesson=l1" onGo={() => {}} onManage={() => {}} />);
+    render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
     expect(await screen.findByText("Just listen.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Gửi bài →" })).not.toBeInTheDocument();
   });
 
-  it("leaves the lesson for its course", async () => {
-    backend({ "GET /api/v1/course/lessons/l1": lesson, "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] } });
+  it("leaves the part for its course", async () => {
+    backend({ "GET /api/v1/course/parts/a": part, "GET /api/v1/course/courses/k": { course: course("k", "K", null), lessons: [] } });
     const onGo = vi.fn();
-    render(<CoursesPage search="?course=k&lesson=l1" onGo={onGo} onManage={() => {}} />);
+    render(<CoursesPage search="?course=k&part=a" onGo={onGo} onManage={() => {}} />);
     await screen.findByLabelText("Chỗ trống 1");
     await userEvent.click(screen.getByRole("button", { name: "✕ Thoát" }));
     expect(onGo).toHaveBeenCalledWith("?course=k");
@@ -205,7 +252,7 @@ describe("exercise syntax", () => {
   });
 
   it("shows the problem in the lesson form while typing", async () => {
-    render(<LessonForm submitLabel="Lưu" onSubmit={async () => {}} onCancel={() => {}} />);
+    render(<PartForm submitLabel="Lưu" onSubmit={async () => {}} onCancel={() => {}} />);
     // Typed by paste: user-event reads "[" as the start of a key name.
     await userEvent.click(screen.getByLabelText(/Bài tập điền chỗ trống/));
     await userEvent.paste("I [[am");

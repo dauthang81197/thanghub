@@ -1,0 +1,115 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Course, CourseDetail, LessonRow } from "./api";
+import { CourseAdminPage } from "./CourseAdminPage";
+
+const course = (id: string, title: string, parentId: string | null): Course => ({
+  id,
+  parentId,
+  title,
+  level: parentId ? null : "IELTS",
+  description: null,
+  coverUrl: null,
+  childCount: 0,
+  lessonCount: 0,
+  cups: 0,
+  doneParts: 0,
+  gradedParts: 0,
+  createdAt: "2026-12-13T00:00:00Z",
+});
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+function backend(routes: Record<string, unknown>) {
+  const sent: { path: string; method: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      sent.push({ path, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      const answer = routes[`${method} ${path}`];
+      return answer === undefined ? json({ detail: "không có" }, 404) : json(answer);
+    }),
+  );
+  return sent;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("CourseAdminPage", () => {
+  it("lists the parent courses and opens one", async () => {
+    backend({ "GET /api/v1/course/courses": [{ ...course("p", "IELTS", null), childCount: 2, lessonCount: 5 }] });
+    const onGo = vi.fn();
+    render(<CourseAdminPage search="" onGo={onGo} />);
+    const row = (await screen.findByText("IELTS")).closest("li")!;
+    expect(row).toHaveTextContent("2 khóa học con");
+    await userEvent.click(within(row).getByRole("button", { name: "Sửa" }));
+    expect(onGo).toHaveBeenCalledWith("?course=p");
+  });
+
+  it("adds a child course under a parent, without a level, and opens it", async () => {
+    const top = course("p", "IELTS", null);
+    const detail: CourseDetail = { course: top, parent: null, children: [course("k", "Nghe", "p")], lessons: [] };
+    const sent = backend({
+      "GET /api/v1/course/courses/p": detail,
+      "GET /api/v1/course/courses": [top],
+      "POST /api/v1/course/courses": course("n", "Đọc", "p"),
+    });
+    const onGo = vi.fn();
+    render(<CourseAdminPage search="?course=p" onGo={onGo} />);
+    expect(await screen.findByRole("heading", { name: "Khóa học con" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sửa Nghe" }));
+    expect(onGo).toHaveBeenCalledWith("?course=k");
+
+    await userEvent.click(screen.getByRole("button", { name: "Thêm khóa học con" }));
+    expect(screen.queryByLabelText(/Trình độ/)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Tên khóa học"), "Đọc");
+    await userEvent.click(screen.getByRole("button", { name: "Thêm khóa học con", hidden: false }));
+    expect(sent.find((s) => s.method === "POST")?.body).toMatchObject({ title: "Đọc", parentId: "p" });
+  });
+
+  const lessons: LessonRow[] = [
+    {
+      id: "l1",
+      position: 1,
+      title: "Bài 1",
+      parts: [
+        { id: "a", position: 1, title: "Part A", hasVideo: true, blanks: 2, bestScore: null, total: null, attempts: 0, cups: 0 },
+        { id: "b", position: 2, title: "Part B", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
+      ],
+    },
+    { id: "l2", position: 2, title: "Bài 2", parts: [] },
+  ];
+
+  it("lets the owner order parts and lessons, and add a lesson or a part", async () => {
+    const child = course("k", "Nghe", "p");
+    const sent = backend({
+      "GET /api/v1/course/courses/k": { course: child, parent: { id: "p", title: "IELTS" }, children: [], lessons } satisfies CourseDetail,
+      "GET /api/v1/course/courses": [],
+      "PUT /api/v1/course/lessons/l1/order": [],
+      "PUT /api/v1/course/courses/k/order": [],
+      "POST /api/v1/course/courses/k/lessons": lessons[1],
+      "POST /api/v1/course/lessons/l2/parts": { id: "c", lessonId: "l2", position: 1, title: "Part C" },
+    });
+    render(<CourseAdminPage search="?course=k" onGo={() => {}} />);
+    expect(await screen.findByText(/Part A/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "← IELTS" })).toBeInTheDocument();
+    expect(screen.getByText("Video · 2 chỗ trống")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Đưa Part A xuống" }));
+    expect(sent.find((s) => s.method === "PUT" && s.path.endsWith("/lessons/l1/order"))?.body).toEqual({ partIds: ["b", "a"] });
+    await userEvent.click(screen.getByRole("button", { name: "Đưa bài Bài 1 xuống" }));
+    expect(sent.find((s) => s.method === "PUT" && s.path.endsWith("/courses/k/order"))?.body).toEqual({ lessonIds: ["l2", "l1"] });
+
+    await userEvent.click(screen.getByRole("button", { name: "Thêm bài học" }));
+    await userEvent.type(screen.getByLabelText("Tên bài học"), "Bài 3");
+    await userEvent.click(within(screen.getByRole("form", { name: "Bài học" })).getByRole("button", { name: "Thêm bài học" }));
+    expect(sent.find((s) => s.path.endsWith("/courses/k/lessons"))?.body).toEqual({ title: "Bài 3" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Thêm part vào Bài 2" }));
+    await userEvent.type(screen.getByLabelText("Tên part"), "Part C");
+    await userEvent.click(within(screen.getByRole("form", { name: "Part" })).getByRole("button", { name: "Thêm part" }));
+    expect(sent.find((s) => s.path.endsWith("/lessons/l2/parts"))?.body).toMatchObject({ title: "Part C" });
+  });
+});

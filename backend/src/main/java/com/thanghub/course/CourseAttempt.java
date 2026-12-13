@@ -7,15 +7,15 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One time the exercise of a lesson was handed in. */
+/** One time the exercise of a part was handed in. */
 @Entity
 @Table(name = "crs_attempt")
 class CourseAttempt {
     @Id
     private UUID id;
 
-    @Column(name = "lesson_id", nullable = false)
-    private UUID lessonId;
+    @Column(name = "part_id", nullable = false)
+    private UUID partId;
 
     @Column(nullable = false)
     private int score;
@@ -32,16 +32,16 @@ class CourseAttempt {
 
     protected CourseAttempt() {}
 
-    CourseAttempt(UUID id, UUID lessonId, int score, int total, String answers, Instant createdAt) {
+    CourseAttempt(UUID id, UUID partId, int score, int total, String answers, Instant createdAt) {
         this.id = id;
-        this.lessonId = lessonId;
+        this.partId = partId;
         this.score = score;
         this.total = total;
         this.answers = answers;
         this.createdAt = createdAt;
     }
 
-    UUID getLessonId() { return lessonId; }
+    UUID getPartId() { return partId; }
     int getScore() { return score; }
     int getTotal() { return total; }
 }

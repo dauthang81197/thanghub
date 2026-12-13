@@ -79,9 +79,9 @@ describe("App", () => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
       if (url.endsWith("/course/courses"))
-        return json([{ id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, createdAt: "2026-12-10T00:00:00Z" }]);
+        return json([{ id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, parentId: null, childCount: 0, lessonCount: 0, cups: 0, doneParts: 0, gradedParts: 0, createdAt: "2026-12-10T00:00:00Z" }]);
       if (url.endsWith("/course/courses/k"))
-        return json({ course: { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, createdAt: "2026-12-10T00:00:00Z" }, lessons: [] });
+        return json({ course: { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, parentId: null, childCount: 0, lessonCount: 0, cups: 0, doneParts: 0, gradedParts: 0, createdAt: "2026-12-10T00:00:00Z" }, parent: null, children: [], lessons: [] });
       return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);
@@ -93,7 +93,7 @@ describe("App", () => {
     expect(within(screen.getByRole("group", { name: "Học tập" })).getByRole("button", { name: "Khóa học" })).toBeInTheDocument();
 
     await userEvent.click(await screen.findByRole("button", { name: /Nghe chép/ }));
-    expect(await screen.findByRole("heading", { name: "Danh sách bài học" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Các khóa học" })).toBeInTheDocument();
     expect(window.location.pathname + window.location.search).toBe("/courses?course=k");
 
     window.history.back();
@@ -101,12 +101,12 @@ describe("App", () => {
   });
 
   it("keeps making courses under Cấu hình, apart from the learning pages", async () => {
-    const course = { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, cups: 0, doneLessons: 0, gradedLessons: 0, createdAt: "2026-12-10T00:00:00Z" };
+    const course = { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, parentId: null, childCount: 0, lessonCount: 0, cups: 0, doneParts: 0, gradedParts: 0, createdAt: "2026-12-10T00:00:00Z" };
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
       if (url.endsWith("/course/courses")) return json([course]);
-      if (url.endsWith("/course/courses/k")) return json({ course, lessons: [] });
+      if (url.endsWith("/course/courses/k")) return json({ course, parent: null, children: [], lessons: [] });
       return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);
@@ -125,12 +125,12 @@ describe("App", () => {
   });
 
   it("sends the course page's edit button to the course in Cấu hình", async () => {
-    const course = { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, lessonCount: 0, cups: 0, doneLessons: 0, gradedLessons: 0, createdAt: "2026-12-10T00:00:00Z" };
+    const course = { id: "k", title: "Nghe chép", level: null, description: null, coverUrl: null, parentId: null, childCount: 0, lessonCount: 0, cups: 0, doneParts: 0, gradedParts: 0, createdAt: "2026-12-10T00:00:00Z" };
     window.history.pushState({}, "", "/courses?course=k");
     mockFetch((url) => {
       if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
       if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
-      if (url.endsWith("/course/courses/k")) return json({ course, lessons: [] });
+      if (url.endsWith("/course/courses/k")) return json({ course, parent: null, children: [], lessons: [] });
       return json(url.endsWith("/summary") ? emptySummary : []);
     });
     render(<App />);

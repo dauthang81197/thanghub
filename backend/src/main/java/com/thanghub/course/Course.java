@@ -7,7 +7,10 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A course the owner made: lessons in order, grouped on the page by its free-text level. */
+/**
+ * A course the owner made. A parent course (no {@code parentId}) holds child courses and is grouped on the page by
+ * its free-text level; a child course holds lessons.
+ */
 @Entity
 @Table(name = "crs_course")
 class Course {
@@ -27,13 +30,18 @@ class Course {
     @Column(name = "cover_key", length = 200)
     private String coverKey;
 
+    /** The parent course; null for a parent itself. Only two levels exist. */
+    @Column(name = "parent_id")
+    private UUID parentId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     protected Course() {}
 
-    Course(UUID id, String title, String level, String description, Instant createdAt) {
+    Course(UUID id, UUID parentId, String title, String level, String description, Instant createdAt) {
         this.id = id;
+        this.parentId = parentId;
         this.title = title;
         this.level = level;
         this.description = description;
@@ -51,6 +59,7 @@ class Course {
     }
 
     UUID getId() { return id; }
+    UUID getParentId() { return parentId; }
     String getTitle() { return title; }
     String getLevel() { return level; }
     String getDescription() { return description; }

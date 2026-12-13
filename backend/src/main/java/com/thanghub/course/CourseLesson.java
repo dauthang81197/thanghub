@@ -7,7 +7,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/** One lesson of a course: a video and a fill-in-the-blanks exercise, both optional. */
+/** A lesson of a child course: a title and its parts in order. What is learnt sits in the parts. */
 @Entity
 @Table(name = "crs_lesson")
 class CourseLesson {
@@ -24,63 +24,30 @@ class CourseLesson {
     @Column(nullable = false, length = 200)
     private String title;
 
-    @Column(name = "video_key", length = 200)
-    private String videoKey;
-
-    @Column(name = "video_name", length = 255)
-    private String videoName;
-
-    @Column(name = "video_size")
-    private Long videoSize;
-
-    /** The instruction above the exercise, such as "Fill in the blanks with what you hear." */
-    @Column(name = "exercise_title", length = 300)
-    private String exerciseTitle;
-
-    /** The text with its blanks written {@code [[answer]]}; see {@link GapFill}. */
-    @Column(name = "exercise_text", columnDefinition = "text")
-    private String exerciseText;
-
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     protected CourseLesson() {}
 
-    CourseLesson(UUID id, UUID courseId, int position, String title, String exerciseTitle, String exerciseText,
-            Instant createdAt) {
+    CourseLesson(UUID id, UUID courseId, int position, String title, Instant createdAt) {
         this.id = id;
         this.courseId = courseId;
         this.position = position;
         this.title = title;
-        this.exerciseTitle = exerciseTitle;
-        this.exerciseText = exerciseText;
         this.createdAt = createdAt;
     }
 
-    void update(String title, String exerciseTitle, String exerciseText) {
+    void rename(String title) {
         this.title = title;
-        this.exerciseTitle = exerciseTitle;
-        this.exerciseText = exerciseText;
     }
 
     void move(int position) {
         this.position = position;
     }
 
-    void video(String key, String name, long size) {
-        this.videoKey = key;
-        this.videoName = name;
-        this.videoSize = size;
-    }
-
     UUID getId() { return id; }
     UUID getCourseId() { return courseId; }
     int getPosition() { return position; }
     String getTitle() { return title; }
-    String getVideoKey() { return videoKey; }
-    String getVideoName() { return videoName; }
-    Long getVideoSize() { return videoSize; }
-    String getExerciseTitle() { return exerciseTitle; }
-    String getExerciseText() { return exerciseText; }
     Instant getCreatedAt() { return createdAt; }
 }

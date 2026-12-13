@@ -23,36 +23,47 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Courses for the learner (list, lessons, a lesson without its answers, hand-in) and for the owner who makes them.
+ * Courses for the learner (parent courses, child courses, lessons with their parts, a part without its answers,
+ * hand-in) and for the owner who makes them.
  * Answers leave the server only in a marked hand-in and in {@code /source}, the editing view.
  */
 @RestController
 @RequestMapping("/api/v1/course")
 class CourseController {
-    record CourseBody(String title, String level, String description) {}
+    record CourseBody(UUID parentId, String title, String level, String description) {}
 
-    record LessonBody(String title, String exerciseTitle, String exerciseText) {}
+    record LessonBody(String title) {}
 
-    record OrderBody(List<UUID> lessonIds) {}
+    record PartBody(String title, String exerciseTitle, String exerciseText) {}
+
+    record OrderBody(List<UUID> lessonIds, List<UUID> partIds) {}
 
     record AnswersBody(List<String> answers) {}
 
-    record CourseView(UUID id, String title, String level, String description, String coverUrl, long lessonCount,
-            int cups, int doneLessons, int gradedLessons, Instant createdAt) {}
+    /** A course; {@code cups}, {@code doneParts} and {@code gradedParts} add up everything under it. */
+    record CourseView(UUID id, UUID parentId, String title, String level, String description, String coverUrl,
+            long childCount, long lessonCount, int cups, int doneParts, int gradedParts, Instant createdAt) {}
 
-    record LessonRow(UUID id, int position, String title, boolean hasVideo, int blanks, Integer bestScore,
-            Integer total, long attempts, int cups) {}
+    record Crumb(UUID id, String title) {}
+
+    record PartRow(UUID id, int position, String title, boolean hasVideo, int blanks, Integer bestScore, Integer total,
+            long attempts, int cups) {}
+
+    record LessonRow(UUID id, int position, String title, List<PartRow> parts) {}
+
+    /** A parent course has {@code children}, a child course has {@code lessons}; {@code parent} is the way back. */
+    record CourseDetail(CourseView course, Crumb parent, List<CourseView> children, List<LessonRow> lessons) {}
+
+    record LessonDetail(LessonRow lesson, Crumb course, Crumb parent) {}
+
+    record PartView(UUID id, UUID lessonId, UUID courseId, int position, String title, String videoUrl,
+            String exerciseTitle, List<GapFill.Part> parts, int blanks) {}
+
+    record PartSource(UUID id, UUID lessonId, int position, String title, String videoName, Long videoSize,
+            String exerciseTitle, String exerciseText) {}
 
     record AttemptView(int score, int total, List<GapFill.Result> results, int cups, int bestCups,
             boolean improved) {}
-
-    record CourseDetail(CourseView course, List<LessonRow> lessons) {}
-
-    record LessonView(UUID id, UUID courseId, int position, String title, String videoUrl, String exerciseTitle,
-            List<GapFill.Part> parts, int blanks) {}
-
-    record LessonSource(UUID id, UUID courseId, int position, String title, String videoName, Long videoSize,
-            String exerciseTitle, String exerciseText) {}
 
     private final CourseService service;
     private final CourseFileService files;
@@ -66,31 +77,32 @@ class CourseController {
 
     @GetMapping("/courses")
     List<CourseView> list() {
-        Map<UUID, Long> counts = service.lessonCounts();
-        Map<UUID, CourseService.Progress> progress = service.progress();
-        return service.list().stream()
-                .map(c -> view(c, counts.getOrDefault(c.getId(), 0L), progress.get(c.getId()))).toList();
+        Counts counts = counts();
+        return service.parents().stream().map(c -> view(c, counts)).toList();
     }
 
     @PostMapping("/courses")
     @ResponseStatus(HttpStatus.CREATED)
     CourseView create(@RequestBody CourseBody body) {
-        return view(service.create(draft(body)), 0, null);
+        return view(service.create(draft(body)), counts());
     }
 
     @GetMapping("/courses/{id}")
     CourseDetail detail(@PathVariable UUID id) {
         Course course = service.require(id);
-        List<CourseLesson> lessons = service.lessonsOf(id);
-        Map<UUID, CourseService.Stats> stats = service.statsOf(lessons);
-        List<LessonRow> rows = lessons.stream().map(l -> row(l, stats.get(l.getId()))).toList();
-        return new CourseDetail(view(course, lessons.size(), service.progress().get(id)), rows);
+        Counts counts = counts();
+        if (course.getParentId() == null) {
+            return new CourseDetail(view(course, counts), null,
+                    service.childrenOf(id).stream().map(c -> view(c, counts)).toList(), List.of());
+        }
+        Course parent = service.require(course.getParentId());
+        return new CourseDetail(view(course, counts), new Crumb(parent.getId(), parent.getTitle()), List.of(),
+                lessonRows(service.lessonsOf(id)));
     }
 
     @PutMapping("/courses/{id}")
     CourseView update(@PathVariable UUID id, @RequestBody CourseBody body) {
-        Course course = service.update(id, draft(body));
-        return view(course, service.lessonCounts().getOrDefault(id, 0L), service.progress().get(id));
+        return view(service.update(id, draft(body)), counts());
     }
 
     @DeleteMapping("/courses/{id}")
@@ -101,41 +113,34 @@ class CourseController {
 
     @PutMapping(path = "/courses/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     CourseView cover(@PathVariable UUID id, @RequestParam(required = false) MultipartFile file) {
-        Course course = files.attachCover(id, file);
-        return view(course, service.lessonCounts().getOrDefault(id, 0L), service.progress().get(id));
+        return view(files.attachCover(id, file), counts());
     }
 
     @PutMapping("/courses/{id}/order")
-    List<LessonRow> order(@PathVariable UUID id, @RequestBody OrderBody body) {
-        List<CourseLesson> lessons = service.reorder(id, body.lessonIds());
-        Map<UUID, CourseService.Stats> stats = service.statsOf(lessons);
-        return lessons.stream().map(l -> row(l, stats.get(l.getId()))).toList();
+    List<LessonRow> orderLessons(@PathVariable UUID id, @RequestBody OrderBody body) {
+        return lessonRows(service.reorderLessons(id, body.lessonIds()));
     }
 
     // Lessons
 
     @PostMapping("/courses/{id}/lessons")
     @ResponseStatus(HttpStatus.CREATED)
-    LessonSource addLesson(@PathVariable UUID id, @RequestBody LessonBody body) {
-        return source(service.addLesson(id, draft(body)));
+    LessonRow addLesson(@PathVariable UUID id, @RequestBody LessonBody body) {
+        return lessonRows(List.of(service.addLesson(id, body == null ? null : body.title()))).get(0);
     }
 
     @GetMapping("/lessons/{id}")
-    LessonView lesson(@PathVariable UUID id) {
+    LessonDetail lesson(@PathVariable UUID id) {
         CourseLesson lesson = service.requireLesson(id);
-        GapFill exercise = GapFill.parse(lesson.getExerciseText());
-        return new LessonView(lesson.getId(), lesson.getCourseId(), lesson.getPosition(), lesson.getTitle(),
-                files.link(lesson.getVideoKey()), lesson.getExerciseTitle(), exercise.parts(), exercise.blanks());
-    }
-
-    @GetMapping("/lessons/{id}/source")
-    LessonSource lessonSource(@PathVariable UUID id) {
-        return source(service.requireLesson(id));
+        Course course = service.require(lesson.getCourseId());
+        Course parent = service.require(course.getParentId());
+        return new LessonDetail(lessonRows(List.of(lesson)).get(0), new Crumb(course.getId(), course.getTitle()),
+                new Crumb(parent.getId(), parent.getTitle()));
     }
 
     @PutMapping("/lessons/{id}")
-    LessonSource updateLesson(@PathVariable UUID id, @RequestBody LessonBody body) {
-        return source(service.updateLesson(id, draft(body)));
+    LessonRow renameLesson(@PathVariable UUID id, @RequestBody LessonBody body) {
+        return lessonRows(List.of(service.renameLesson(id, body == null ? null : body.title()))).get(0);
     }
 
     @DeleteMapping("/lessons/{id}")
@@ -144,12 +149,50 @@ class CourseController {
         files.deleteLesson(id);
     }
 
-    @PutMapping(path = "/lessons/{id}/video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    LessonSource video(@PathVariable UUID id, @RequestParam(required = false) MultipartFile file) {
+    @PutMapping("/lessons/{id}/order")
+    List<PartRow> orderParts(@PathVariable UUID id, @RequestBody OrderBody body) {
+        return partRows(service.reorderParts(id, body.partIds()));
+    }
+
+    // Parts
+
+    @PostMapping("/lessons/{id}/parts")
+    @ResponseStatus(HttpStatus.CREATED)
+    PartSource addPart(@PathVariable UUID id, @RequestBody PartBody body) {
+        return source(service.addPart(id, draft(body)));
+    }
+
+    @GetMapping("/parts/{id}")
+    PartView part(@PathVariable UUID id) {
+        CoursePart part = service.requirePart(id);
+        GapFill exercise = GapFill.parse(part.getExerciseText());
+        CourseLesson lesson = service.requireLesson(part.getLessonId());
+        return new PartView(part.getId(), part.getLessonId(), lesson.getCourseId(), part.getPosition(), part.getTitle(),
+                files.link(part.getVideoKey()), part.getExerciseTitle(), exercise.parts(), exercise.blanks());
+    }
+
+    @GetMapping("/parts/{id}/source")
+    PartSource partSource(@PathVariable UUID id) {
+        return source(service.requirePart(id));
+    }
+
+    @PutMapping("/parts/{id}")
+    PartSource updatePart(@PathVariable UUID id, @RequestBody PartBody body) {
+        return source(service.updatePart(id, draft(body)));
+    }
+
+    @DeleteMapping("/parts/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deletePart(@PathVariable UUID id) {
+        files.deletePart(id);
+    }
+
+    @PutMapping(path = "/parts/{id}/video", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    PartSource video(@PathVariable UUID id, @RequestParam(required = false) MultipartFile file) {
         return source(files.attachVideo(id, file));
     }
 
-    @PostMapping("/lessons/{id}/attempts")
+    @PostMapping("/parts/{id}/attempts")
     AttemptView submit(@PathVariable UUID id, @RequestBody AnswersBody body) {
         CourseService.Submitted s = service.submit(id, body.answers());
         return new AttemptView(s.marked().score(), s.marked().total(), s.marked().results(), s.cups(), s.bestCups(),
@@ -162,31 +205,53 @@ class CourseController {
         return ApiProblem.tooLarge("file", CourseFileService.UPLOAD_TOO_LARGE).getBody();
     }
 
-    private CourseView view(Course c, long lessonCount, CourseService.Progress progress) {
-        CourseService.Progress p = progress == null ? CourseService.Progress.NONE : progress;
-        return new CourseView(c.getId(), c.getTitle(), c.getLevel(), c.getDescription(), files.link(c.getCoverKey()),
-                lessonCount, p.cups(), p.done(), p.graded(), c.getCreatedAt());
+    /** Counts and progress read once, for the courses of one response. */
+    private record Counts(Map<UUID, Long> children, Map<UUID, Long> lessons, Map<UUID, CourseService.Progress> progress) {}
+
+    private Counts counts() {
+        return new Counts(service.childCounts(), service.lessonCounts(), service.progress());
     }
 
-    private static LessonRow row(CourseLesson l, CourseService.Stats stats) {
-        return new LessonRow(l.getId(), l.getPosition(), l.getTitle(), l.getVideoKey() != null,
-                GapFill.parse(l.getExerciseText()).blanks(),
+    private CourseView view(Course c, Counts counts) {
+        CourseService.Progress p = counts.progress().getOrDefault(c.getId(), CourseService.Progress.NONE);
+        return new CourseView(c.getId(), c.getParentId(), c.getTitle(), c.getLevel(), c.getDescription(),
+                files.link(c.getCoverKey()), counts.children().getOrDefault(c.getId(), 0L),
+                counts.lessons().getOrDefault(c.getId(), 0L), p.cups(), p.done(), p.graded(), c.getCreatedAt());
+    }
+
+    private List<LessonRow> lessonRows(List<CourseLesson> lessons) {
+        Map<UUID, List<CoursePart>> byLesson = service.partsOf(lessons);
+        Map<UUID, CourseService.Stats> stats =
+                service.statsOf(byLesson.values().stream().flatMap(List::stream).toList());
+        return lessons.stream().map(l -> new LessonRow(l.getId(), l.getPosition(), l.getTitle(),
+                byLesson.getOrDefault(l.getId(), List.of()).stream().map(p -> row(p, stats.get(p.getId()))).toList()))
+                .toList();
+    }
+
+    private List<PartRow> partRows(List<CoursePart> parts) {
+        Map<UUID, CourseService.Stats> stats = service.statsOf(parts);
+        return parts.stream().map(p -> row(p, stats.get(p.getId()))).toList();
+    }
+
+    private static PartRow row(CoursePart p, CourseService.Stats stats) {
+        return new PartRow(p.getId(), p.getPosition(), p.getTitle(), p.getVideoKey() != null,
+                GapFill.parse(p.getExerciseText()).blanks(),
                 stats == null ? null : stats.bestScore(), stats == null ? null : stats.total(),
                 stats == null ? 0 : stats.attempts(), stats == null ? 0 : stats.cups());
     }
 
-    private static LessonSource source(CourseLesson l) {
-        return new LessonSource(l.getId(), l.getCourseId(), l.getPosition(), l.getTitle(), l.getVideoName(),
-                l.getVideoSize(), l.getExerciseTitle(), l.getExerciseText());
+    private static PartSource source(CoursePart p) {
+        return new PartSource(p.getId(), p.getLessonId(), p.getPosition(), p.getTitle(), p.getVideoName(),
+                p.getVideoSize(), p.getExerciseTitle(), p.getExerciseText());
     }
 
     private static CourseService.CourseDraft draft(CourseBody body) {
-        return body == null ? new CourseService.CourseDraft(null, null, null)
-                : new CourseService.CourseDraft(body.title(), body.level(), body.description());
+        return body == null ? new CourseService.CourseDraft(null, null, null, null)
+                : new CourseService.CourseDraft(body.parentId(), body.title(), body.level(), body.description());
     }
 
-    private static CourseService.LessonDraft draft(LessonBody body) {
-        return body == null ? new CourseService.LessonDraft(null, null, null)
-                : new CourseService.LessonDraft(body.title(), body.exerciseTitle(), body.exerciseText());
+    private static CourseService.PartDraft draft(PartBody body) {
+        return body == null ? new CourseService.PartDraft(null, null, null)
+                : new CourseService.PartDraft(body.title(), body.exerciseTitle(), body.exerciseText());
     }
 }

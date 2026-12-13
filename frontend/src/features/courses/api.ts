@@ -2,19 +2,23 @@ import { jsonInit, requestJson, requestVoid, uploadJson } from "../../shared/api
 
 export type Course = {
   id: string;
+  /** The parent course; null for a parent itself (only two levels exist). */
+  parentId: string | null;
   title: string;
   level: string | null;
   description: string | null;
   /** A short-lived link to the cover image; null when there is none. */
   coverUrl: string | null;
+  /** Child courses of a parent, and lessons of a course (a parent adds up its children's). */
+  childCount: number;
   lessonCount: number;
-  /** Cups earned across the course's exercises, and how many of them are done. */
+  /** Cups earned under this course, and how many of its exercise parts are done. */
   cups: number;
-  doneLessons: number;
-  gradedLessons: number;
+  doneParts: number;
+  gradedParts: number;
   createdAt: string;
 };
-export type LessonRow = {
+export type PartRow = {
   id: string;
   position: number;
   title: string;
@@ -25,22 +29,27 @@ export type LessonRow = {
   attempts: number;
   cups: number;
 };
-export type CourseDetail = { course: Course; lessons: LessonRow[] };
+export type LessonRow = { id: string; position: number; title: string; parts: PartRow[] };
+export type Crumb = { id: string; title: string };
+/** A parent course has `children`, a child course has `lessons`; `parent` is the way back from a child. */
+export type CourseDetail = { course: Course; parent: Crumb | null; children: Course[]; lessons: LessonRow[] };
+export type LessonDetail = { lesson: LessonRow; course: Crumb; parent: Crumb };
 /** A piece of text, or blank number `blank` (from 1). */
-export type Part = { text: string | null; blank: number | null };
-export type Lesson = {
+export type Piece = { text: string | null; blank: number | null };
+export type Part = {
   id: string;
+  lessonId: string;
   courseId: string;
   position: number;
   title: string;
   videoUrl: string | null;
   exerciseTitle: string | null;
-  parts: Part[];
+  parts: Piece[];
   blanks: number;
 };
-export type LessonSource = {
+export type PartSource = {
   id: string;
-  courseId: string;
+  lessonId: string;
   position: number;
   title: string;
   videoName: string | null;
@@ -51,15 +60,15 @@ export type LessonSource = {
 export type Marked = {
   score: number;
   total: number;
-  /** Cups this hand-in earned, and the most the lesson holds now. */
+  /** Cups this hand-in earned, and the most the part holds now. */
   cups: number;
   bestCups: number;
-  /** Whether this hand-in raised the lesson's cups. */
+  /** Whether this hand-in raised the part's cups. */
   improved: boolean;
   results: { blank: number; given: string; correct: boolean; answers: string[] }[];
 };
-export type CourseInput = { title: string; level: string; description: string };
-export type LessonInput = { title: string; exerciseTitle: string; exerciseText: string };
+export type CourseInput = { title: string; level: string; description: string; parentId?: string };
+export type PartInput = { title: string; exerciseTitle: string; exerciseText: string };
 
 const url = "/api/v1/course";
 
@@ -68,16 +77,22 @@ export const getCourse = (id: string) => requestJson<CourseDetail>(`${url}/cours
 export const createCourse = (input: CourseInput) => requestJson<Course>(`${url}/courses`, jsonInit("POST", input));
 export const updateCourse = (id: string, input: CourseInput) => requestJson<Course>(`${url}/courses/${id}`, jsonInit("PUT", input));
 export const deleteCourse = (id: string) => requestVoid(`${url}/courses/${id}`, { method: "DELETE" });
-export const reorderLessons = (id: string, lessonIds: string[]) =>
-  requestJson<LessonRow[]>(`${url}/courses/${id}/order`, jsonInit("PUT", { lessonIds }));
+export const reorderLessons = (courseId: string, lessonIds: string[]) =>
+  requestJson<LessonRow[]>(`${url}/courses/${courseId}/order`, jsonInit("PUT", { lessonIds }));
 
-export const getLesson = (id: string) => requestJson<Lesson>(`${url}/lessons/${id}`);
-export const getLessonSource = (id: string) => requestJson<LessonSource>(`${url}/lessons/${id}/source`);
-export const addLesson = (courseId: string, input: LessonInput) =>
-  requestJson<LessonSource>(`${url}/courses/${courseId}/lessons`, jsonInit("POST", input));
-export const updateLesson = (id: string, input: LessonInput) => requestJson<LessonSource>(`${url}/lessons/${id}`, jsonInit("PUT", input));
+export const addLesson = (courseId: string, title: string) => requestJson<LessonRow>(`${url}/courses/${courseId}/lessons`, jsonInit("POST", { title }));
+export const getLesson = (id: string) => requestJson<LessonDetail>(`${url}/lessons/${id}`);
+export const renameLesson = (id: string, title: string) => requestJson<LessonRow>(`${url}/lessons/${id}`, jsonInit("PUT", { title }));
 export const deleteLesson = (id: string) => requestVoid(`${url}/lessons/${id}`, { method: "DELETE" });
-export const submitAnswers = (id: string, answers: string[]) => requestJson<Marked>(`${url}/lessons/${id}/attempts`, jsonInit("POST", { answers }));
+export const reorderParts = (lessonId: string, partIds: string[]) =>
+  requestJson<PartRow[]>(`${url}/lessons/${lessonId}/order`, jsonInit("PUT", { partIds }));
+
+export const addPart = (lessonId: string, input: PartInput) => requestJson<PartSource>(`${url}/lessons/${lessonId}/parts`, jsonInit("POST", input));
+export const getPart = (id: string) => requestJson<Part>(`${url}/parts/${id}`);
+export const getPartSource = (id: string) => requestJson<PartSource>(`${url}/parts/${id}/source`);
+export const updatePart = (id: string, input: PartInput) => requestJson<PartSource>(`${url}/parts/${id}`, jsonInit("PUT", input));
+export const deletePart = (id: string) => requestVoid(`${url}/parts/${id}`, { method: "DELETE" });
+export const submitAnswers = (id: string, answers: string[]) => requestJson<Marked>(`${url}/parts/${id}/attempts`, jsonInit("POST", { answers }));
 
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 export const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -102,6 +117,6 @@ const form = (file: File) => {
 };
 
 export const uploadVideo = (id: string, file: File, onProgress?: (fraction: number) => void) =>
-  uploadJson<LessonSource>(`${url}/lessons/${id}/video`, "PUT", form(file), onProgress);
+  uploadJson<PartSource>(`${url}/parts/${id}/video`, "PUT", form(file), onProgress);
 export const uploadCover = (id: string, file: File, onProgress?: (fraction: number) => void) =>
   uploadJson<Course>(`${url}/courses/${id}/cover`, "PUT", form(file), onProgress);
