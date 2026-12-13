@@ -580,6 +580,31 @@ class CourseIntegrationTest {
         call(get("/api/v1/course/parts/" + part)).andExpect(jsonPath("$.driveEmbedUrl").doesNotExist());
     }
 
+    @Test
+    void aPartCanHoldOnlyAPdfOrAVideoAndAPdf() throws Exception {
+        String course = addCourse("K", null);
+        String lesson = addLesson(course, "Bài");
+        String pdf = "https://drive.google.com/file/d/PdfPdfPdf12345/view?usp=sharing";
+        String only = id(call(post("/api/v1/course/lessons/" + lesson + "/parts"), Map.of("title", "Tài liệu", "pdfUrl", pdf))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pdfUrl").value("https://drive.google.com/file/d/PdfPdfPdf12345/view")));
+        String both = id(call(post("/api/v1/course/lessons/" + lesson + "/parts"), Map.of("title", "Cả hai", "pdfUrl", pdf,
+                "driveUrl", "https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view")).andExpect(status().isCreated()));
+
+        call(get("/api/v1/course/parts/" + only)).andExpect(jsonPath("$.pdfEmbedUrl").value("https://drive.google.com/file/d/PdfPdfPdf12345/preview"))
+                .andExpect(jsonPath("$.pdfUrl").value("https://drive.google.com/file/d/PdfPdfPdf12345/view"))
+                .andExpect(jsonPath("$.driveEmbedUrl").doesNotExist());
+        call(get("/api/v1/course/parts/" + both)).andExpect(jsonPath("$.pdfEmbedUrl").exists()).andExpect(jsonPath("$.driveEmbedUrl").exists());
+        detail(course).andExpect(jsonPath("$.lessons[0].parts[0].hasPdf").value(true))
+                .andExpect(jsonPath("$.lessons[0].parts[0].hasVideo").value(false))
+                .andExpect(jsonPath("$.lessons[0].parts[1].hasVideo").value(true));
+
+        call(put("/api/v1/course/parts/" + only), Map.of("title", "Tài liệu", "pdfUrl", "")).andExpect(status().isOk());
+        call(get("/api/v1/course/parts/" + only)).andExpect(jsonPath("$.pdfEmbedUrl").doesNotExist());
+        call(put("/api/v1/course/parts/" + only), Map.of("title", "Tài liệu", "pdfUrl", "https://example.com/a.pdf"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("pdfUrl"));
+    }
+
     /** A parent course holding one child; the child's id comes back, the parent's is {@link #parent}. */
     private String addCourse(String title, String level) throws Exception {
         Map<String, Object> body = new java.util.HashMap<>();

@@ -23,6 +23,7 @@ export type PartRow = {
   position: number;
   title: string;
   hasVideo: boolean;
+  hasPdf: boolean;
   blanks: number;
   bestScore: number | null;
   total: number | null;
@@ -48,6 +49,9 @@ export type Part = {
   videoUrl: string | null;
   /** A Google Drive player address; it wins over an uploaded video. */
   driveEmbedUrl: string | null;
+  /** A Google Drive PDF shown with the part: the viewer address and the link that opens it on Drive. */
+  pdfEmbedUrl: string | null;
+  pdfUrl: string | null;
   exerciseTitle: string | null;
   parts: Piece[];
   blanks: number;
@@ -60,6 +64,7 @@ export type PartSource = {
   videoName: string | null;
   videoSize: number | null;
   driveUrl: string | null;
+  pdfUrl: string | null;
   exerciseTitle: string | null;
   exerciseText: string | null;
 };
@@ -74,7 +79,7 @@ export type Marked = {
   results: { blank: number; given: string; correct: boolean; answers: string[] }[];
 };
 export type CourseInput = { title: string; level: string; description: string; parentId?: string };
-export type PartInput = { title: string; driveUrl: string; exerciseTitle: string; exerciseText: string };
+export type PartInput = { title: string; driveUrl: string; pdfUrl: string; exerciseTitle: string; exerciseText: string };
 
 const url = "/api/v1/course";
 

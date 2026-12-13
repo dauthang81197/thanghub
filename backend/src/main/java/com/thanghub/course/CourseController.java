@@ -36,7 +36,7 @@ class CourseController {
 
     record LessonsBody(List<String> titles) {}
 
-    record PartBody(String title, String driveUrl, String exerciseTitle, String exerciseText) {}
+    record PartBody(String title, String driveUrl, String pdfUrl, String exerciseTitle, String exerciseText) {}
 
     record OrderBody(List<UUID> lessonIds, List<UUID> partIds) {}
 
@@ -48,7 +48,7 @@ class CourseController {
 
     record Crumb(UUID id, String title) {}
 
-    record PartRow(UUID id, int position, String title, boolean hasVideo, int blanks, Integer bestScore, Integer total,
+    record PartRow(UUID id, int position, String title, boolean hasVideo, boolean hasPdf, int blanks, Integer bestScore, Integer total,
             long attempts, int cups) {}
 
     /** A document attached to a lesson; {@code url} opens it on Google Drive. */
@@ -64,10 +64,11 @@ class CourseController {
     record LessonDetail(LessonRow lesson, Crumb course, Crumb parent) {}
 
     record PartView(UUID id, UUID lessonId, UUID courseId, int position, String title, String videoUrl,
-            String driveEmbedUrl, String exerciseTitle, List<GapFill.Part> parts, int blanks) {}
+            String driveEmbedUrl, String pdfEmbedUrl, String pdfUrl, String exerciseTitle, List<GapFill.Part> parts,
+            int blanks) {}
 
     record PartSource(UUID id, UUID lessonId, int position, String title, String videoName, Long videoSize,
-            String driveUrl, String exerciseTitle, String exerciseText) {}
+            String driveUrl, String pdfUrl, String exerciseTitle, String exerciseText) {}
 
     record AttemptView(int score, int total, List<GapFill.Result> results, int cups, int bestCups,
             boolean improved) {}
@@ -200,7 +201,8 @@ class CourseController {
         GapFill exercise = GapFill.parse(part.getExerciseText());
         CourseLesson lesson = service.requireLesson(part.getLessonId());
         return new PartView(part.getId(), part.getLessonId(), lesson.getCourseId(), part.getPosition(), part.getTitle(),
-                files.link(part.getVideoKey()), embed(part.getDriveId()), part.getExerciseTitle(), exercise.parts(), exercise.blanks());
+                files.link(part.getVideoKey()), embed(part.getDriveId()), embed(part.getPdfDriveId()),
+                view(part.getPdfDriveId()), part.getExerciseTitle(), exercise.parts(), exercise.blanks());
     }
 
     @GetMapping("/parts/{id}/source")
@@ -274,15 +276,19 @@ class CourseController {
 
     private static PartRow row(CoursePart p, CourseService.Stats stats) {
         return new PartRow(p.getId(), p.getPosition(), p.getTitle(), p.getVideoKey() != null || p.getDriveId() != null,
-                GapFill.parse(p.getExerciseText()).blanks(),
+                p.getPdfDriveId() != null, GapFill.parse(p.getExerciseText()).blanks(),
                 stats == null ? null : stats.bestScore(), stats == null ? null : stats.total(),
                 stats == null ? 0 : stats.attempts(), stats == null ? 0 : stats.cups());
     }
 
     private static PartSource source(CoursePart p) {
         return new PartSource(p.getId(), p.getLessonId(), p.getPosition(), p.getTitle(), p.getVideoName(),
-                p.getVideoSize(), p.getDriveId() == null ? null : "https://drive.google.com/file/d/" + p.getDriveId() + "/view",
+                p.getVideoSize(), view(p.getDriveId()), view(p.getPdfDriveId()),
                 p.getExerciseTitle(), p.getExerciseText());
+    }
+
+    private static String view(String driveId) {
+        return driveId == null ? null : "https://drive.google.com/file/d/" + driveId + "/view";
     }
 
     private static String embed(String driveId) {
@@ -295,7 +301,7 @@ class CourseController {
     }
 
     private static CourseService.PartDraft draft(PartBody body) {
-        return body == null ? new CourseService.PartDraft(null, null, null, null)
-                : new CourseService.PartDraft(body.title(), body.driveUrl(), body.exerciseTitle(), body.exerciseText());
+        return body == null ? new CourseService.PartDraft(null, null, null, null, null)
+                : new CourseService.PartDraft(body.title(), body.driveUrl(), body.pdfUrl(), body.exerciseTitle(), body.exerciseText());
     }
 }

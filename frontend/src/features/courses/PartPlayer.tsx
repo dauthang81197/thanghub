@@ -56,6 +56,7 @@ export function PartPlayer({ partId, onOpen, onExit }: { partId: string; onOpen:
 
 function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolean; onFold: () => void; footer: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
+  const hasVideo = !!(part.driveEmbedUrl || part.videoUrl);
   const [answers, setAnswers] = useState<string[]>(() => Array(part.blanks).fill(""));
   const [marked, setMarked] = useState<Marked>();
   const [sending, setSending] = useState(false);
@@ -88,36 +89,43 @@ function Exercise({ part, folded, onFold, footer }: { part: Part; folded: boolea
 
   return (
     <form className={`player-body${folded ? " is-folded" : ""}`} onSubmit={submit}>
-      <section className="player-media" aria-label="Video">
+      <section className="player-media" aria-label={hasVideo || !part.pdfEmbedUrl ? "Video" : "Tài liệu"}>
         <div className="player-media-bar">
           <Button variant="ghost" onClick={onFold} aria-expanded={!folded}>
-            {folded ? "Mở video ›" : "‹ Thu gọn"}
+            {folded ? (hasVideo || !part.pdfEmbedUrl ? "Mở video ›" : "Mở tài liệu ›") : "‹ Thu gọn"}
           </Button>
         </div>
-        {!folded &&
-          (part.driveEmbedUrl ? (
-            <iframe
-              className="player-video"
-              title="Video"
-              src={part.driveEmbedUrl}
-              allow="autoplay; fullscreen"
-              allowFullScreen
-            />
-          ) : part.videoUrl ? (
-            <>
-              <video ref={video} className="player-video" src={part.videoUrl} controls preload="metadata" />
-              <div className="player-skip">
-                <Button variant="ghost" onClick={() => skip(-10)} aria-label="Lùi 10 giây">
-                  ⟲ 10s
-                </Button>
-                <Button variant="ghost" onClick={() => skip(10)} aria-label="Tới 10 giây">
-                  10s ⟳
-                </Button>
-              </div>
-            </>
-          ) : (
-            <p className="muted">Part này chưa có video.</p>
-          ))}
+        {!folded && (
+          <>
+            {part.driveEmbedUrl ? (
+              <iframe className="player-video" title="Video" src={part.driveEmbedUrl} allow="autoplay; fullscreen" allowFullScreen />
+            ) : part.videoUrl ? (
+              <>
+                <video ref={video} className="player-video" src={part.videoUrl} controls preload="metadata" />
+                <div className="player-skip">
+                  <Button variant="ghost" onClick={() => skip(-10)} aria-label="Lùi 10 giây">
+                    ⟲ 10s
+                  </Button>
+                  <Button variant="ghost" onClick={() => skip(10)} aria-label="Tới 10 giây">
+                    10s ⟳
+                  </Button>
+                </div>
+              </>
+            ) : (
+              !part.pdfEmbedUrl && <p className="muted">Part này chưa có video.</p>
+            )}
+            {part.pdfEmbedUrl && (
+              <>
+                <iframe className="player-pdf" title="Tài liệu PDF" src={part.pdfEmbedUrl} />
+                {part.pdfUrl && (
+                  <a className="player-pdf-open" href={part.pdfUrl} target="_blank" rel="noopener noreferrer">
+                    Mở PDF trên Google Drive
+                  </a>
+                )}
+              </>
+            )}
+          </>
+        )}
       </section>
       <section className="player-exercise" aria-label="Bài tập">
         {part.exerciseTitle && <p className="player-instruction">{part.exerciseTitle}</p>}
