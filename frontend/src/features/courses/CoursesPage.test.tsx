@@ -134,8 +134,8 @@ describe("CoursesPage courses", () => {
             title: "Bài nghe 1",
             documents: [{ id: "d", title: "Slide bài 1", url: "https://drive.google.com/file/d/AAAAAAAAAA/view", driveUrl: "https://drive.google.com/file/d/AAAAAAAAAA/view" }],
             parts: [
-              { id: "a", position: 1, title: "Part 1", hasVideo: true, blanks: 3, bestScore: 2, total: 3, attempts: 1, cups: 1 },
-              { id: "b", position: 2, title: "Part 2", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
+              { id: "a", position: 1, title: "Part 1", hasVideo: true, hasPdf: false, blanks: 3, bestScore: 2, total: 3, attempts: 1, cups: 1 },
+              { id: "b", position: 2, title: "Part 2", hasVideo: false, hasPdf: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
             ],
           },
           { id: "l2", position: 2, title: "Bài nghe 2", parts: [], documents: [] },
@@ -178,6 +178,8 @@ describe("PartPlayer", () => {
     title: "Part 1",
     videoUrl: "https://files.example/v.mp4",
     driveEmbedUrl: null,
+    pdfEmbedUrl: null,
+    pdfUrl: null,
     exerciseTitle: "Fill in the blanks with what you hear.",
     parts: [
       { text: "I used it to take ", blank: null },
@@ -206,6 +208,24 @@ describe("PartPlayer", () => {
     await screen.findByLabelText("Chỗ trống 1");
     expect(container.querySelector("iframe")).toHaveAttribute("src", "https://drive.google.com/file/d/X1234567890/preview");
     expect(container.querySelector("video")).toBeNull();
+  });
+
+  it("shows a PDF beside the video, or alone when the part has no video", async () => {
+    const pdf = { pdfEmbedUrl: "https://drive.google.com/file/d/P1234567890/preview", pdfUrl: "https://drive.google.com/file/d/P1234567890/view" };
+    backend({ "GET /api/v1/course/parts/a": { ...part, ...pdf } });
+    const both = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    await screen.findByLabelText("Chỗ trống 1");
+    expect(both.container.querySelector("video")).toHaveAttribute("src", "https://files.example/v.mp4");
+    expect(screen.getByTitle("Tài liệu PDF")).toHaveAttribute("src", pdf.pdfEmbedUrl);
+    expect(screen.getByRole("link", { name: "Mở PDF trên Google Drive" })).toHaveAttribute("href", pdf.pdfUrl);
+    both.unmount();
+
+    backend({ "GET /api/v1/course/parts/a": { ...part, ...pdf, videoUrl: null, parts: [], blanks: 0, exerciseTitle: null } });
+    const only = render(<CoursesPage search="?course=k&part=a" onGo={() => {}} onManage={() => {}} />);
+    expect(await screen.findByTitle("Tài liệu PDF")).toBeInTheDocument();
+    expect(only.container.querySelector("video")).toBeNull();
+    expect(screen.queryByText("Part này chưa có video.")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Tài liệu" })).toBeInTheDocument();
   });
 
   it("plays the video, sends the answers and shows the score with the right answers", async () => {

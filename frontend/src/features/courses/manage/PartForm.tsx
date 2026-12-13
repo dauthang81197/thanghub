@@ -19,6 +19,7 @@ export function PartForm({
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [driveUrl, setDriveUrl] = useState(initial?.driveUrl ?? "");
+  const [pdfUrl, setPdfUrl] = useState(initial?.pdfUrl ?? "");
   const [exerciseTitle, setExerciseTitle] = useState(initial?.exerciseTitle ?? "");
   const [exerciseText, setExerciseText] = useState(initial?.exerciseText ?? "");
   const form = useSubmit();
@@ -26,7 +27,7 @@ export function PartForm({
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
-    void form.run(() => onSubmit({ title, driveUrl, exerciseTitle, exerciseText }));
+    void form.run(() => onSubmit({ title, driveUrl, pdfUrl, exerciseTitle, exerciseText }));
   }
 
   return (
@@ -39,6 +40,14 @@ export function PartForm({
         value={driveUrl}
         onValueChange={setDriveUrl}
         error={form.errorFor("driveUrl")}
+      />
+      <TextField
+        label="Link PDF Google Drive (không bắt buộc)"
+        placeholder="https://drive.google.com/file/d/…/view"
+        hint="Một part có thể chỉ có PDF, hoặc có cả video và PDF. Chia sẻ file ở chế độ “Bất kỳ ai có đường liên kết”; PDF hiện ngay trong màn học."
+        value={pdfUrl}
+        onValueChange={setPdfUrl}
+        error={form.errorFor("pdfUrl")}
       />
       <TextField
         label="Đề bài (không bắt buộc)"

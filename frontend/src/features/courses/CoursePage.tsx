@@ -10,8 +10,8 @@ import { CourseProgress, Cups } from "./components/Cups";
 export const lessonNumber = (position: number) => String(position).padStart(2, "0");
 
 /** What a part holds, in words. */
-export function partContents(p: Pick<PartRow, "hasVideo" | "blanks">) {
-  const parts = [p.hasVideo ? "Video" : null, p.blanks > 0 ? `${p.blanks} chỗ trống` : null].filter(Boolean);
+export function partContents(p: Pick<PartRow, "hasVideo" | "hasPdf" | "blanks">) {
+  const parts = [p.hasVideo ? "Video" : null, p.hasPdf ? "PDF" : null, p.blanks > 0 ? `${p.blanks} chỗ trống` : null].filter(Boolean);
   return parts.length ? parts.join(" · ") : "Chưa có nội dung";
 }
 

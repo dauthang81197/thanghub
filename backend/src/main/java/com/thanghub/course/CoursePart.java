@@ -37,6 +37,10 @@ class CoursePart {
     @Column(name = "drive_id", length = 100)
     private String driveId;
 
+    /** The id of a Google Drive PDF shown with the part; null when there is none. */
+    @Column(name = "pdf_drive_id", length = 100)
+    private String pdfDriveId;
+
     /** The instruction above the exercise, such as "Fill in the blanks with what you hear." */
     @Column(name = "exercise_title", length = 300)
     private String exerciseTitle;
@@ -50,21 +54,23 @@ class CoursePart {
 
     protected CoursePart() {}
 
-    CoursePart(UUID id, UUID lessonId, int position, String title, String driveId, String exerciseTitle,
-            String exerciseText, Instant createdAt) {
+    CoursePart(UUID id, UUID lessonId, int position, String title, String driveId, String pdfDriveId,
+            String exerciseTitle, String exerciseText, Instant createdAt) {
         this.id = id;
         this.lessonId = lessonId;
         this.position = position;
         this.title = title;
         this.driveId = driveId;
+        this.pdfDriveId = pdfDriveId;
         this.exerciseTitle = exerciseTitle;
         this.exerciseText = exerciseText;
         this.createdAt = createdAt;
     }
 
-    void update(String title, String driveId, String exerciseTitle, String exerciseText) {
+    void update(String title, String driveId, String pdfDriveId, String exerciseTitle, String exerciseText) {
         this.title = title;
         this.driveId = driveId;
+        this.pdfDriveId = pdfDriveId;
         this.exerciseTitle = exerciseTitle;
         this.exerciseText = exerciseText;
     }
@@ -88,6 +94,7 @@ class CoursePart {
     String getVideoName() { return videoName; }
     Long getVideoSize() { return videoSize; }
     String getDriveId() { return driveId; }
+    String getPdfDriveId() { return pdfDriveId; }
     String getExerciseTitle() { return exerciseTitle; }
     String getExerciseText() { return exerciseText; }
     Instant getCreatedAt() { return createdAt; }

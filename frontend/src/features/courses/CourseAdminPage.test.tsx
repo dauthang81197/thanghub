@@ -77,8 +77,8 @@ describe("CourseAdminPage", () => {
       title: "Bài 1",
       documents: [],
       parts: [
-        { id: "a", position: 1, title: "Part A", hasVideo: true, blanks: 2, bestScore: null, total: null, attempts: 0, cups: 0 },
-        { id: "b", position: 2, title: "Part B", hasVideo: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
+        { id: "a", position: 1, title: "Part A", hasVideo: true, hasPdf: false, blanks: 2, bestScore: null, total: null, attempts: 0, cups: 0 },
+        { id: "b", position: 2, title: "Part B", hasVideo: false, hasPdf: false, blanks: 0, bestScore: null, total: null, attempts: 0, cups: 0 },
       ],
     },
     { id: "l2", position: 2, title: "Bài 2", parts: [], documents: [] },
@@ -131,6 +131,27 @@ describe("CourseAdminPage", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Thêm 4 bài" }));
     expect(sent.find((s) => s.path.endsWith("/courses/k/lessons/bulk"))?.body).toEqual({
       titles: ["Danh từ", "Mind map 1", "Mini Test", "Z.Final test"],
+    });
+  });
+
+  it("saves a part with only a Google Drive PDF and says what each part holds", async () => {
+    const child = course("k", "Nghe", "p");
+    const withPdf = [{ ...lessons[0], parts: [{ ...lessons[0].parts[0], hasVideo: false, hasPdf: true, blanks: 0 }] }, lessons[1]];
+    const sent = backend({
+      "GET /api/v1/course/courses/k": { course: child, parent: { id: "p", title: "IELTS" }, children: [], lessons: withPdf } satisfies CourseDetail,
+      "GET /api/v1/course/courses": [],
+      "POST /api/v1/course/lessons/l2/parts": { id: "c", lessonId: "l2", position: 1, title: "Tài liệu" },
+    });
+    render(<CourseAdminPage search="?course=k" onGo={() => {}} />);
+    expect(await screen.findByText("PDF")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Thêm part vào Bài 2" }));
+    await userEvent.type(screen.getByLabelText("Tên part"), "Tài liệu");
+    await userEvent.type(screen.getByLabelText(/Link PDF Google Drive/), "https://drive.google.com/file/d/PPPPPPPPPP/view");
+    await userEvent.click(within(screen.getByRole("form", { name: "Part" })).getByRole("button", { name: "Thêm part" }));
+    expect(sent.find((s) => s.path.endsWith("/lessons/l2/parts"))?.body).toMatchObject({
+      title: "Tài liệu",
+      pdfUrl: "https://drive.google.com/file/d/PPPPPPPPPP/view",
+      driveUrl: "",
     });
   });
 
