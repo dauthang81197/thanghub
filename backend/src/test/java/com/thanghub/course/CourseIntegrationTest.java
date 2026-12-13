@@ -581,6 +581,26 @@ class CourseIntegrationTest {
     }
 
     @Test
+    void addsManyPartsAtOnceAfterTheOnesThereAreAndNoneWhenOneIsBad() throws Exception {
+        String course = addCourse("K", null);
+        String lesson = addLesson(course, "Bài");
+        addPartTo(lesson, "Part 1", null);
+        String url = "/api/v1/course/lessons/" + lesson + "/parts/bulk";
+        call(post(url), Map.of("titles", List.of("Nghe", " Đọc ", "Viết")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].position").value(2)).andExpect(jsonPath("$[1].title").value("Đọc"));
+        detail(course).andExpect(jsonPath("$.lessons[0].parts.length()").value(4))
+                .andExpect(jsonPath("$.lessons[0].parts[3].title").value("Viết"));
+
+        call(post(url), Map.of("titles", List.of("Ok", " "))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("titles"));
+        call(post(url), Map.of("titles", List.of())).andExpect(status().isBadRequest());
+        call(post("/api/v1/course/lessons/" + java.util.UUID.randomUUID() + "/parts/bulk"), Map.of("titles", List.of("A")))
+                .andExpect(status().isNotFound());
+        detail(course).andExpect(jsonPath("$.lessons[0].parts.length()").value(4));
+    }
+
+    @Test
     void aPartCanHoldOnlyAPdfOrAVideoAndAPdf() throws Exception {
         String course = addCourse("K", null);
         String lesson = addLesson(course, "Bài");

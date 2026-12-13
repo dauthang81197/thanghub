@@ -106,6 +106,9 @@ export const addDocument = (lessonId: string, input: DocumentInput) =>
   requestJson<DocumentRow>(`${url}/lessons/${lessonId}/documents`, jsonInit("POST", input));
 export const updateDocument = (id: string, input: DocumentInput) => requestJson<DocumentRow>(`${url}/documents/${id}`, jsonInit("PUT", input));
 export const deleteDocument = (id: string) => requestVoid(`${url}/documents/${id}`, { method: "DELETE" });
+/** Several parts at once, last in the lesson in the order given, each with a title only; all of them or none. */
+export const addParts = (lessonId: string, titles: string[]) =>
+  requestJson<PartRow[]>(`${url}/lessons/${lessonId}/parts/bulk`, jsonInit("POST", { titles }));
 export const reorderParts = (lessonId: string, partIds: string[]) =>
   requestJson<PartRow[]>(`${url}/lessons/${lessonId}/order`, jsonInit("PUT", { partIds }));
 

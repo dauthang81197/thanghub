@@ -198,6 +198,12 @@ class CourseController {
         return source(service.addPart(id, draft(body)));
     }
 
+    @PostMapping("/lessons/{id}/parts/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<PartRow> addParts(@PathVariable UUID id, @RequestBody LessonsBody body) {
+        return partRows(service.addParts(id, body == null ? null : body.titles()));
+    }
+
     @GetMapping("/parts/{id}")
     PartView part(@PathVariable UUID id) {
         CoursePart part = service.requirePart(id);
