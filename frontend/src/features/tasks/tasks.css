@@ -65,3 +65,8 @@ textarea.cell-input { resize: vertical; }
 .value-delete .field { margin: 0; flex: 1 1 100%; }
 .value-add { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
 .value-add .field { margin: 0; flex: 1; min-width: 0; }
+
+.tag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.tag-chip { min-height: 32px; padding: 4px 12px; border: 1px solid var(--field-border); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.tag-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-tint); font-weight: 600; }
+@media (max-width: 719px) { .tag-chip { min-height: 44px; } }

@@ -46,6 +46,30 @@ class TaskColumnService {
         return jdbc.queryForList("select column_key from task_hidden_column order by column_key", String.class);
     }
 
+    List<UUID> defaultTags() {
+        return jdbc.queryForList("select option_id from task_default_tag order by option_id", UUID.class);
+    }
+
+    /** Replaces the tags the page opens filtered by; only tags that still exist are accepted. */
+    @Transactional
+    List<UUID> setDefaultTags(List<UUID> ids) {
+        if (ids == null) {
+            throw ApiProblem.badRequest("tags", "Hãy chọn tag");
+        }
+        List<UUID> wanted = ids.stream().distinct().toList();
+        for (UUID id : wanted) {
+            // Held until the end, so a tag is not deleted between the check and the insert.
+            if (jdbc.queryForList("select id from task_option where id = ? and property = 'tags' for key share", id).isEmpty()) {
+                throw ApiProblem.badRequest("tags", "Tag này không còn nữa, hãy tải lại trang");
+            }
+        }
+        jdbc.update("delete from task_default_tag");
+        for (UUID id : wanted) {
+            jdbc.update("insert into task_default_tag (option_id) values (?)", id);
+        }
+        return defaultTags();
+    }
+
     Optional<Column> find(UUID id) {
         return jdbc.query("select * from task_column where id = ?", COLUMN, id).stream().findFirst();
     }

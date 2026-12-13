@@ -611,6 +611,16 @@ export const DOCUMENTATION: Section[] = [
         ],
       },
       {
+        title: "Lọc task theo tag",
+        summary: "Thanh tag phía trên bảng chỉ giữ lại task có tag bạn chọn; chọn tag mặc định để mỗi lần vào trang Task đã lọc sẵn.",
+        howTo: [
+          "Bấm một hoặc nhiều tag: task có ít nhất một trong các tag đó được giữ lại. Bấm \"Tất cả\" để bỏ lọc.",
+          "Lựa chọn chỉ dùng cho lần xem này. Bấm \"Đặt làm mặc định\" (hiện khi lựa chọn khác mặc định) để lần sau vào trang Task tự lọc theo các tag đó; mặc định dùng chung cho mọi thiết bị.",
+          "Chọn \"Tất cả\" rồi đặt làm mặc định để quay về xem mọi task. Xóa một tag thì tag đó cũng rời khỏi mặc định.",
+          "Task vừa bấm \"New\" khi đang lọc vẫn hiện dù chưa có tag, để bạn nhập tiếp.",
+        ],
+      },
+      {
         title: "Ghi và sửa task",
         summary: "Bảng gồm Task name, Status, Tags, Start date, Due date, Priority, Task type, Description và Effort level.",
         howTo: [

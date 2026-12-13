@@ -22,14 +22,19 @@ const task = (id: string, title: string, extra: Partial<Task> = {}): Task => ({
 });
 
 /** A tiny in-memory backend for tasks behind fetch. */
-function fakeTasks(seed: Task[] = [], opts: { failList?: boolean; refuse?: { field: string; detail: string }; gone?: boolean } = {}) {
+function fakeTasks(seed: Task[] = [], opts: { defaultTags?: string[]; failList?: boolean; refuse?: { field: string; detail: string }; gone?: boolean } = {}) {
   let tasks = [...seed];
   const options = [...OPTIONS];
   const patches: Record<string, unknown>[] = [];
+  let defaultTags = opts.defaultTags ?? [];
   const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : {};
+    if (url === "/api/v1/task/default-tags") {
+      if (method === "PUT") defaultTags = body.tags;
+      return respond(defaultTags);
+    }
     if (url === "/api/v1/task/columns") return respond({ columns: [], hidden: [] });
     if (url === "/api/v1/task/options") {
       if (method === "GET") return respond(options);
@@ -60,7 +65,7 @@ function fakeTasks(seed: Task[] = [], opts: { failList?: boolean; refuse?: { fie
     return respond(tasks.find((t) => t.id === id));
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { patches, current: () => tasks };
+  return { patches, current: () => tasks, defaults: () => defaultTags };
 }
 
 function phone() {
@@ -262,6 +267,44 @@ describe("TasksPage on a desktop", () => {
     fakeTasks([task("a", "A")]);
     await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(await cell("Task name của A")).toBeInTheDocument();
+  });
+});
+
+describe("TasksPage filtered by tag", () => {
+  const seed = [task("a", "Có tag", { tags: ["be"] }), task("b", "Không tag")];
+
+  it("opens on the default tags, and shows everything when none is picked", async () => {
+    fakeTasks(seed, { defaultTags: ["be"] });
+    render(<TasksPage />);
+    const table = await screen.findByRole("table", { name: "Bảng task" });
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "BE" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Đặt làm mặc định" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Tất cả" }));
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Đặt làm mặc định" })).toBeInTheDocument();
+  });
+
+  it("opens on every task when no default was set, and saves the picked tags as the default", async () => {
+    const fetchMock = fakeTasks(seed);
+    render(<TasksPage />);
+    const table = await screen.findByRole("table", { name: "Bảng task" });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole("button", { name: "BE" }));
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Đặt làm mặc định" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Đặt làm mặc định" })).not.toBeInTheDocument());
+    expect(fetchMock.defaults()).toEqual(["be"]);
+  });
+
+  it("keeps a task made while filtered in view", async () => {
+    fakeTasks(seed, { defaultTags: ["be"] });
+    render(<TasksPage />);
+    await screen.findByRole("table", { name: "Bảng task" });
+    await userEvent.click(screen.getAllByRole("button", { name: "New" })[0]);
+    expect(await screen.findByRole("textbox", { name: /^Task name/ })).toBeInTheDocument();
   });
 });
 

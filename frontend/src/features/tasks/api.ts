@@ -55,3 +55,6 @@ export const renameColumn = (id: string, name: string) => requestJson<Column>(`$
 export const columnUsage = (id: string) => requestJson<{ tasks: number }>(`${columns}/${id}/usage`);
 export const deleteColumn = (id: string) => requestVoid(`${columns}/${id}`, { method: "DELETE" });
 export const setColumnHidden = (key: string, hidden: boolean) => requestVoid(`/api/v1/task/hidden/${key}`, jsonInit("PUT", { hidden }));
+/** The tags the page opens filtered by; none means every task. */
+export const listDefaultTags = () => requestJson<string[]>("/api/v1/task/default-tags");
+export const setDefaultTags = (tags: string[]) => requestJson<string[]>("/api/v1/task/default-tags", jsonInit("PUT", { tags }));

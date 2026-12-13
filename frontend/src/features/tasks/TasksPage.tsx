@@ -3,6 +3,7 @@ import { useIsPhone } from "../../shared/hooks/useIsPhone";
 import { useOnBump } from "../../shared/hooks/useOnBump";
 import { Button, Dialog, EmptyState, ErrorBanner, PageHeader, Skeleton } from "../../shared/ui";
 import { ColumnDialog } from "./components/ColumnDialog";
+import { TagFilter } from "./components/TagFilter";
 import { TaskCards } from "./components/TaskCards";
 import { TaskForm } from "./components/TaskForm";
 import { TaskTable } from "./components/TaskTable";
@@ -19,6 +20,14 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
   const phone = useIsPhone();
   const [fresh, setFresh] = useState<string>();
   const [open, setOpen] = useState<string>();
+  // Until the owner picks, the page is filtered by the default tags; tags deleted since then no longer count.
+  const [pickedTags, setPickedTags] = useState<string[]>();
+  const tagOptions = options.filter((o) => o.property === "tags");
+  const known = (ids: string[]) => ids.filter((id) => tagOptions.some((o) => o.id === id));
+  const filter = known(pickedTags ?? actions.defaultTags);
+  // A task made while filtered has no tags yet; it stays in view instead of vanishing under the owner's hands.
+  const [made, setMade] = useState<string[]>([]);
+  const shown = tasks && (filter.length === 0 ? tasks : tasks.filter((t) => made.includes(t.id) || t.tags.some((id) => filter.includes(id))));
   const opened = tasks?.find((t) => t.id === open);
   const asked = useRef(openId);
   // The task and the view being looked at stay.
@@ -48,6 +57,7 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
   const add = () =>
     void actions.add((id) => {
       setFresh(id);
+      setMade((all) => [...all, id]);
       if (phone) setOpen(id);
     });
 
@@ -64,14 +74,20 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
         </div>
       )}
 
-      {tasks === null ? (
+      {tasks !== null && tasks.length > 0 && (
+        <TagFilter tags={tagOptions} picked={filter} defaults={known(actions.defaultTags)} onPick={setPickedTags} onSaveDefault={actions.saveDefaultTags} />
+      )}
+
+      {tasks === null || shown === null ? (
         !loadError && <Skeleton />
       ) : tasks.length === 0 ? (
         <EmptyState message="Chưa có task nào. Tạo task đầu tiên của bạn." action={{ label: "New", onClick: add }} />
+      ) : shown.length === 0 ? (
+        <EmptyState message="Không có task nào có tag đã chọn." action={{ label: "Xem tất cả", onClick: () => setPickedTags([]) }} />
       ) : phone ? (
-        <TaskCards tasks={tasks} options={options} hidden={actions.hidden} onOpen={setOpen} />
+        <TaskCards tasks={shown} options={options} hidden={actions.hidden} onOpen={setOpen} />
       ) : (
-        <TaskTable actions={actions} tasks={tasks} fresh={fresh} onColumn={(column) => setColumns({ column, fromList: false })} />
+        <TaskTable actions={actions} tasks={shown} fresh={fresh} onColumn={(column) => setColumns({ column, fromList: false })} />
       )}
 
       {columns && (
