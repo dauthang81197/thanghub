@@ -3,7 +3,6 @@ package com.thanghub.course;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.thanghub.core.AppProperties;
 import com.thanghub.core.web.ApiProblem;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -25,7 +24,6 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import javax.crypto.Cipher;
-import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
@@ -40,16 +38,14 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 /**
- * The owner's read-only link to Google Drive, made once: the refresh token is kept encrypted, and a part's video is
- * played by fetching it from Drive here and passing it on, so the learner's browser needs no Google session. A
- * {@code <video>} cannot send the session token, so the page gets a short-lived signed link to the stream.
+ * The owner's read-only link to Google Drive, made once: the refresh token is kept encrypted. It is used to read a
+ * part's PDF for the AI that writes the exercise; videos and PDFs are shown to learners by Drive's own embedded player.
  */
 @Service
 class DriveAccess {
     private static final Logger LOG = LoggerFactory.getLogger(DriveAccess.class);
 
     static final String SCOPE = "https://www.googleapis.com/auth/drive.readonly";
-    static final Duration LINK_LIFETIME = Duration.ofHours(6);
     private static final String DEFAULT_RETURN = "/courses";
 
     record Status(boolean configured, boolean connected, boolean broken) {}
@@ -67,7 +63,6 @@ class DriveAccess {
     private final String redirectUri;
     private final String frontendUrl;
     private final SecretKeySpec key;
-    private final byte[] signingKey;
     private final RestClient http;
     private final HttpClient stream = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final SecureRandom random = new SecureRandom();
@@ -90,7 +85,6 @@ class DriveAccess {
         this.frontendUrl = app.frontendUrl();
         this.redirectUri = frontendUrl + "/api/v1/course/drive/callback";
         this.key = new SecretKeySpec(sha256("google-drive:" + app.jwt().secret()), "AES");
-        this.signingKey = sha256("drive-stream:" + app.jwt().secret());
         this.http = RestClient.builder().build();
     }
 
@@ -158,115 +152,6 @@ class DriveAccess {
     void disconnect() {
         jdbc.update("delete from crs_drive_account");
         forget();
-    }
-
-    // ---- signed stream links
-
-    String streamPath(String driveId) {
-        return link("stream", driveId);
-    }
-
-    /** The same, for a PDF the browser shows in its own viewer. */
-    String pdfPath(String driveId) {
-        return link("pdf", driveId);
-    }
-
-    private String link(String kind, String driveId) {
-        long expires = Instant.now(clock).plus(LINK_LIFETIME).getEpochSecond();
-        return "/api/v1/course/drive/" + kind + "/" + driveId + "?exp=" + expires + "&sig="
-                + sign(kind + ":" + driveId, expires);
-    }
-
-    boolean valid(String kind, String driveId, long expires, String sig) {
-        return expires >= Instant.now(clock).getEpochSecond() && sig != null
-                && MessageDigest.isEqual(sign(kind + ":" + driveId, expires).getBytes(StandardCharsets.UTF_8),
-                        sig.getBytes(StandardCharsets.UTF_8));
-    }
-
-    // ---- the video itself
-
-    /** Passes the file on, with Range so the player can seek. Writes the status itself, never throws to the caller. */
-    void play(String driveId, String range, boolean pdf, HttpServletResponse out) throws IOException {
-        String access;
-        try {
-            access = accessToken();
-        } catch (IllegalStateException | Revoked e) {
-            refuse(out, HttpServletResponse.SC_FORBIDDEN, e instanceof Revoked ? "token:invalid_grant" : "not-connected");
-            return;
-        } catch (HttpClientErrorException e) {
-            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "token:" + reason(e.getResponseBodyAsString()));
-            return;
-        } catch (RuntimeException e) {
-            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "token:" + e.getClass().getSimpleName());
-            return;
-        }
-        HttpRequest.Builder request = HttpRequest.newBuilder(
-                URI.create(apiUrl + "/files/" + encode(driveId) + "?alt=media&supportsAllDrives=true"))
-                .header("Authorization", "Bearer " + access).timeout(Duration.ofSeconds(30));
-        if (range != null && range.matches("bytes=\\d*-\\d*")) {
-            request.header("Range", range);
-        }
-        HttpResponse<InputStream> answer;
-        try {
-            answer = stream.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "io:interrupted");
-            return;
-        } catch (IOException e) {
-            refuse(out, HttpServletResponse.SC_BAD_GATEWAY, "io:" + e.getClass().getSimpleName());
-            return;
-        }
-        try (InputStream in = answer.body()) {
-            int code = answer.statusCode();
-            if (code != 200 && code != 206) {
-                String why = "drive:" + code + ":" + reason(new String(in.readNBytes(4096), StandardCharsets.UTF_8));
-                refuse(out, code == 404 ? 404 : code == 401 || code == 403 ? 403 : 502, why);
-                return;
-            }
-            out.setStatus(code);
-            String type = answer.headers().firstValue("Content-Type").orElse("");
-            if (pdf) {
-                out.setContentType("application/pdf");
-                out.setHeader("Content-Disposition", "inline");
-            } else {
-                out.setContentType(type.isEmpty() || type.startsWith("application/octet-stream") ? "video/mp4" : type);
-            }
-            answer.headers().firstValue("Content-Length").ifPresent(v -> out.setHeader("Content-Length", v));
-            answer.headers().firstValue("Content-Range").ifPresent(v -> out.setHeader("Content-Range", v));
-            out.setHeader("Accept-Ranges", "bytes");
-            out.setHeader("Cache-Control", "private, max-age=3600");
-            try {
-                in.transferTo(out.getOutputStream());
-            } catch (IOException e) {
-                // the player closed the connection, as it does when it seeks
-            }
-        }
-    }
-
-    /**
-     * Says no with Google's own word for why (an error code such as {@code accessNotConfigured}, never file content),
-     * so the page can tell the owner what to fix; it is logged too.
-     */
-    private static void refuse(HttpServletResponse out, int status, String why) throws IOException {
-        LOG.warn("Drive stream refused: {}", why);
-        out.setStatus(status);
-        out.setContentType("text/plain;charset=UTF-8");
-        out.getWriter().write(why);
-    }
-
-    /** The short error code in a Google error body, or "unknown". */
-    private static String reason(String body) {
-        try {
-            JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body);
-            JsonNode error = json.path("error");
-            String code = error.isTextual() ? error.asText() : error.path("errors").path(0).path("reason").asText(
-                    error.path("status").asText(""));
-            String clean = code.replaceAll("[^A-Za-z0-9_.-]", "");
-            return clean.isEmpty() ? "unknown" : clean.substring(0, Math.min(60, clean.length()));
-        } catch (IOException | RuntimeException e) {
-            return "unknown";
-        }
     }
 
     /** The whole file, for a PDF handed to the model; null when it is larger than {@code max} bytes. */
@@ -341,17 +226,6 @@ class DriveAccess {
 
     private Timestamp now() {
         return Timestamp.from(Instant.now(clock));
-    }
-
-    private String sign(String driveId, long expires) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(signingKey, "HmacSHA256"));
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(mac.doFinal((driveId + "." + expires).getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private String encrypt(String plain) {

@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
 import { useSubmit } from "../../../shared/hooks/useSubmit";
 import { Button, FormActions, FormError, TextField } from "../../../shared/ui";
-import { errorMessage } from "../../../shared/api";
-import { generateExercise, type PartInput, type PartSource } from "../api";
+import { errorMessage, FieldError } from "../../../shared/api";
+import { connectDrive, generateExercise, type PartInput, type PartSource } from "../api";
 import { previewGapFill } from "../gapFill";
 
 export const EXERCISE_HINT = "Viết đáp án trong [[ ]], nhiều đáp án đúng ngăn bằng |. Ví dụ: I used it to take [[photos|pictures]].";
@@ -27,6 +27,7 @@ export function PartForm({
   const [writing, setWriting] = useState(false);
   const [writeError, setWriteError] = useState<string>();
   const [replace, setReplace] = useState(false);
+  const [needsDrive, setNeedsDrive] = useState(false);
   const preview = previewGapFill(exerciseText);
 
   /** The AI writes the exercise into the fields; an exercise already there is only replaced after a second click. */
@@ -38,14 +39,25 @@ export function PartForm({
     setReplace(false);
     setWriting(true);
     setWriteError(undefined);
+    setNeedsDrive(false);
     try {
       const draft = await generateExercise(pdfUrl);
       setExerciseTitle(draft.exerciseTitle);
       setExerciseText(draft.exerciseText);
     } catch (e) {
+      setNeedsDrive(e instanceof FieldError && e.field === "drive");
       setWriteError(errorMessage(e, "Không tạo được đề, hãy thử lại."));
     } finally {
       setWriting(false);
+    }
+  }
+
+  /** The AI reads the PDF through the owner's Drive, connected once; Google sends the browser back to this page. */
+  async function connect() {
+    try {
+      window.location.assign((await connectDrive(window.location.pathname + window.location.search)).url);
+    } catch (e) {
+      setWriteError(errorMessage(e, "Không kết nối được Google Drive, hãy thử lại."));
     }
   }
 
@@ -79,6 +91,7 @@ export function PartForm({
         </Button>
         <span className="muted">Mỗi lần bấm là một lần gọi AI, có tính phí. Đề chỉ điền vào form, bạn xem và sửa rồi mới lưu.</span>
         {writeError && <p role="alert">{writeError}</p>}
+        {needsDrive && <Button onClick={() => void connect()}>Kết nối Google Drive</Button>}
       </div>
       <TextField
         label="Đề bài (không bắt buộc)"

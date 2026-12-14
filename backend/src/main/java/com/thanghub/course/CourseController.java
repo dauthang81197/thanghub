@@ -66,7 +66,7 @@ class CourseController {
     record LessonDetail(LessonRow lesson, Crumb course, Crumb parent) {}
 
     record PartView(UUID id, UUID lessonId, UUID courseId, int position, String title, String videoUrl,
-            String driveEmbedUrl, String driveStreamUrl, boolean driveConnect, String pdfEmbedUrl, String pdfStreamUrl, String pdfUrl, String exerciseTitle, List<GapFill.Part> parts,
+            String driveEmbedUrl, String pdfEmbedUrl, String pdfUrl, String exerciseTitle, List<GapFill.Part> parts,
             int blanks) {}
 
     record PartSource(UUID id, UUID lessonId, int position, String title, String videoName, Long videoSize,
@@ -78,14 +78,11 @@ class CourseController {
     private final CourseService service;
     private final CourseFileService files;
 
-    private final DriveAccess drive;
     private final ExerciseGenerator generator;
 
-    CourseController(CourseService service, CourseFileService files, DriveAccess drive,
-            ExerciseGenerator generator) {
+    CourseController(CourseService service, CourseFileService files, ExerciseGenerator generator) {
         this.service = service;
         this.files = files;
-        this.drive = drive;
         this.generator = generator;
     }
 
@@ -221,8 +218,7 @@ class CourseController {
         GapFill exercise = GapFill.parse(part.getExerciseText());
         CourseLesson lesson = service.requireLesson(part.getLessonId());
         return new PartView(part.getId(), part.getLessonId(), lesson.getCourseId(), part.getPosition(), part.getTitle(),
-                files.link(part.getVideoKey()), embed(part.getDriveId()), stream(part.getDriveId()), connect(part.getDriveId(), part.getPdfDriveId()), embed(part.getPdfDriveId()),
-                pdfStream(part.getPdfDriveId()),
+                files.link(part.getVideoKey()), embed(part.getDriveId()), embed(part.getPdfDriveId()),
                 view(part.getPdfDriveId()), part.getExerciseTitle(), exercise.parts(), exercise.blanks());
     }
 
@@ -306,25 +302,6 @@ class CourseController {
         return new PartSource(p.getId(), p.getLessonId(), p.getPosition(), p.getTitle(), p.getVideoName(),
                 p.getVideoSize(), view(p.getDriveId()), view(p.getPdfDriveId()),
                 p.getExerciseTitle(), p.getExerciseText());
-    }
-
-    /** The signed link to play a Drive video through the owner's connection; null while not connected. */
-    private String stream(String driveId) {
-        return driveId != null && drive.connected() ? drive.streamPath(driveId) : null;
-    }
-
-    /** The signed link to show a Drive PDF through the owner's connection; null while not connected. */
-    private String pdfStream(String driveId) {
-        return driveId != null && drive.connected() ? drive.pdfPath(driveId) : null;
-    }
-
-    /** Whether the page should ask the owner to connect Google Drive before the video can play. */
-    private boolean connect(String driveId, String pdfDriveId) {
-        if (driveId == null && pdfDriveId == null) {
-            return false;
-        }
-        DriveAccess.Status s = drive.status();
-        return s.configured() && !s.connected();
     }
 
     private static String view(String driveId) {
