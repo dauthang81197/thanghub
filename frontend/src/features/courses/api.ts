@@ -1,7 +1,12 @@
 import { jsonInit, requestJson, requestVoid, uploadJson } from "../../shared/api";
 
+/** A subject (môn học): the top of the tree, holding parent courses. */
+export type Subject = { id: string; name: string; courseCount: number };
+
 export type Course = {
   id: string;
+  /** The subject of a parent course; null for a child, which belongs to its parent's. */
+  subjectId: string | null;
   /** The parent course; null for a parent itself (only two levels exist). */
   parentId: string | null;
   title: string;
@@ -78,11 +83,15 @@ export type Marked = {
   improved: boolean;
   results: { blank: number; given: string; correct: boolean; answers: string[] }[];
 };
-export type CourseInput = { title: string; level: string; description: string; parentId?: string };
+export type CourseInput = { title: string; level: string; description: string; parentId?: string; subjectId?: string };
 export type PartInput = { title: string; driveUrl: string; pdfUrl: string; exerciseTitle: string; exerciseText: string };
 
 const url = "/api/v1/course";
 
+export const listSubjects = () => requestJson<Subject[]>(`${url}/subjects`);
+export const createSubject = (name: string) => requestJson<Subject>(`${url}/subjects`, jsonInit("POST", { name }));
+export const renameSubject = (id: string, name: string) => requestJson<Subject>(`${url}/subjects/${id}`, jsonInit("PUT", { name }));
+export const deleteSubject = (id: string) => requestVoid(`${url}/subjects/${id}`, { method: "DELETE" });
 export const listCourses = () => requestJson<Course[]>(`${url}/courses`);
 export const getCourse = (id: string) => requestJson<CourseDetail>(`${url}/courses/${id}`);
 export const createCourse = (input: CourseInput) => requestJson<Course>(`${url}/courses`, jsonInit("POST", input));

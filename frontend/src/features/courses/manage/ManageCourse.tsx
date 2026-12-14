@@ -3,7 +3,7 @@ import { errorMessage } from "../../../shared/api";
 import { useConfirm } from "../../../shared/hooks/useConfirm";
 import { useResource } from "../../../shared/hooks/useResource";
 import { Button, Card, ConfirmActions, Dialog, EmptyState, ErrorBanner, Skeleton } from "../../../shared/ui";
-import { coverProblem, createCourse, deleteCourse, getCourse, listCourses, updateCourse, uploadCover } from "../api";
+import { coverProblem, createCourse, deleteCourse, getCourse, listCourses, listSubjects, updateCourse, uploadCover } from "../api";
 import { CourseCover } from "../components/CourseCover";
 import { CourseForm } from "./CourseForm";
 import { FileUpload } from "./FileUpload";
@@ -17,6 +17,7 @@ export function ManageCourse({ id, onOpen, onBack }: { id: string; onOpen: (id: 
   const load = useCallback(() => getCourse(id), [id]);
   const { data, loadError, reload, loading } = useResource(load);
   const { data: all } = useResource(listCourses);
+  const { data: subjects } = useResource(listSubjects);
   const [dialog, setDialog] = useState<"edit" | "new-child">();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -117,6 +118,7 @@ export function ManageCourse({ id, onOpen, onBack }: { id: string; onOpen: (id: 
                 submitLabel="Lưu"
                 initial={data.course}
                 levels={levels}
+                subjects={subjects ?? []}
                 parentId={isParent ? undefined : (data.parent?.id ?? undefined)}
                 onCancel={close}
                 onSubmit={async (input) => {
@@ -132,6 +134,7 @@ export function ManageCourse({ id, onOpen, onBack }: { id: string; onOpen: (id: 
               <CourseForm
                 submitLabel="Thêm khóa học con"
                 levels={levels}
+                subjects={subjects ?? []}
                 parentId={id}
                 onCancel={close}
                 onSubmit={async (input) => {

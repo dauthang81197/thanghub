@@ -8,6 +8,7 @@ import { quickTitles } from "./manage/ManageLessons";
 const course = (id: string, title: string, parentId: string | null): Course => ({
   id,
   parentId,
+  subjectId: parentId ? null : "s1",
   title,
   level: parentId ? null : "IELTS",
   description: null,
@@ -47,6 +48,45 @@ describe("CourseAdminPage", () => {
     expect(row).toHaveTextContent("2 khóa học con");
     await userEvent.click(within(row).getByRole("button", { name: "Sửa" }));
     expect(onGo).toHaveBeenCalledWith("?course=p");
+  });
+
+  it("adds, renames and removes subjects, and picks one for a new course", async () => {
+    const subjects = [
+      { id: "s1", name: "Tiếng Anh TOEIC", courseCount: 1 },
+      { id: "s2", name: "Toán", courseCount: 0 },
+    ];
+    const sent = backend({
+      "GET /api/v1/course/subjects": subjects,
+      "GET /api/v1/course/courses": [course("p", "Part 5", null)],
+      "POST /api/v1/course/subjects": { id: "s3", name: "Lý", courseCount: 0 },
+      "PUT /api/v1/course/subjects/s2": { id: "s2", name: "Toán cao cấp", courseCount: 0 },
+      "DELETE /api/v1/course/subjects/s2": {},
+      "POST /api/v1/course/courses": course("n", "Giải tích", null),
+    });
+    render(<CourseAdminPage search="" onGo={() => {}} />);
+    expect(await screen.findByText("Tiếng Anh TOEIC")).toBeInTheDocument();
+    expect(screen.getByText("Tiếng Anh TOEIC · IELTS · 0 khóa học con · 0 bài học")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Thêm môn học" }));
+    await userEvent.type(screen.getByLabelText("Tên môn học"), "Lý");
+    await userEvent.click(within(screen.getByRole("form", { name: "Môn học" })).getByRole("button", { name: "Thêm môn học" }));
+    expect(sent.find((s) => s.method === "POST" && s.path.endsWith("/subjects"))?.body).toEqual({ name: "Lý" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Đổi tên môn Toán" }));
+    await userEvent.clear(screen.getByLabelText("Tên môn học"));
+    await userEvent.type(screen.getByLabelText("Tên môn học"), "Toán cao cấp");
+    await userEvent.click(within(screen.getByRole("form", { name: "Môn học" })).getByRole("button", { name: "Lưu" }));
+    expect(sent.find((s) => s.method === "PUT")?.body).toEqual({ name: "Toán cao cấp" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Xóa môn Toán" }));
+    await userEvent.click(screen.getByRole("button", { name: "Xác nhận xóa môn Toán" }));
+    expect(sent.some((s) => s.method === "DELETE" && s.path.endsWith("/subjects/s2"))).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Tạo khóa học" }));
+    await userEvent.type(screen.getByLabelText("Tên khóa học"), "Giải tích");
+    await userEvent.selectOptions(screen.getByLabelText("Môn học"), "s2");
+    await userEvent.click(within(screen.getByRole("form", { name: "Khóa học" })).getByRole("button", { name: "Tạo khóa học" }));
+    expect(sent.find((s) => s.method === "POST" && s.path.endsWith("/courses"))?.body).toMatchObject({ title: "Giải tích", subjectId: "s2" });
   });
 
   it("adds a child course under a parent, without a level, and opens it", async () => {

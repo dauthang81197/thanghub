@@ -439,7 +439,7 @@ export const DOCUMENTATION: Section[] = [
     id: "khoa-hoc",
     title: "Khóa học tiếng Anh",
     status: "done",
-    intro: "Tự tạo khóa học nhiều tầng (khóa cha → khóa con → bài học → part), mỗi part có video và bài điền chỗ trống, rồi học từng part. Nằm trong nhóm \"Học tập\". Sắp làm: Study Plan, nhiệm vụ hoàn thành khóa, dạng bài khác (trắc nghiệm, chép chính tả), tài liệu đính kèm.",
+    intro: "Tự tạo khóa học nhiều tầng (môn học → khóa cha → khóa con → bài học → part), mỗi part có video và bài điền chỗ trống, rồi học từng part. Nằm trong nhóm \"Học tập\". Sắp làm: Study Plan, nhiệm vụ hoàn thành khóa, dạng bài khác (trắc nghiệm, chép chính tả), tài liệu đính kèm.",
     features: [
       {
         title: "Học một khóa",
@@ -471,6 +471,7 @@ export const DOCUMENTATION: Section[] = [
         title: "Tạo và sửa khóa học",
         summary: "Tạo khóa cha, khóa con, bài học và part; tải video và ảnh bìa, soạn bài điền chỗ trống, đổi thứ tự bài học và part.",
         howTo: [
+          "Môn học: ở đầu trang \"Tạo khóa học\" có khối \"Môn học\" để thêm, đổi tên hoặc xóa môn (ví dụ \"Tiếng Anh TOEIC\", \"Toán\"). Mỗi khóa cha thuộc đúng một môn, chọn ở ô \"Môn học\" khi tạo hoặc sửa khóa; khóa con theo môn của khóa cha. Môn còn khóa học thì chưa xóa được, hãy chuyển khóa sang môn khác trước. Các khóa học có từ trước nằm trong môn \"Tiếng Anh TOEIC\". Trang Khóa học có hàng tab môn học khi có từ hai môn, và nhớ môn bạn chọn lần trước.",
           "Mở nhóm \"Cấu hình\" ở menu bên trái, chọn \"Tạo khóa học\" (trang riêng, đường dẫn /config/courses), rồi bấm \"Tạo khóa học\" để tạo khóa cha (tên, trình độ gõ tự do, mô tả). Trang Khóa học chỉ để học; ở đó nút \"Tạo và sửa khóa học\" và \"Sửa khóa học\" đưa bạn sang trang này.",
           "Mở khóa cha, bấm \"Thêm khóa học con\". Khóa con không chứa khóa con khác (chỉ hai tầng) và không có trình độ riêng. Mở khóa con để \"Thêm bài học\"; trong mỗi bài bấm \"Thêm part\". Khóa cha chỉ chứa khóa con, bài học chỉ nằm trong khóa con.",
           "Thêm nhanh nhiều bài: trong khóa con bấm \"Thêm nhanh nhiều bài\", dán danh sách, mỗi dòng một bài (tối đa 100). Các bài được thêm vào cuối khóa theo đúng thứ tự, tất cả hoặc không bài nào. Mặc định bỏ chữ \"Lesson N\" ở đầu dòng vì số bài đã hiện bên cạnh; bỏ chọn ô đó để giữ nguyên tên.",
