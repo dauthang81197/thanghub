@@ -25,11 +25,12 @@ import org.springframework.web.ErrorResponseException;
 class CourseService {
     private static final int MAX_TITLE = 200;
     private static final int MAX_LEVEL = 60;
+    private static final int MAX_SUBJECT = 100;
     private static final int MAX_DESCRIPTION = 2000;
     private static final int MAX_EXERCISE_TITLE = 300;
     private static final int MAX_EXERCISE = 20000;
 
-    record CourseDraft(UUID parentId, String title, String level, String description) {}
+    record CourseDraft(UUID parentId, UUID subjectId, String title, String level, String description) {}
 
     record PartDraft(String title, String driveUrl, String pdfUrl, String exerciseTitle, String exerciseText) {}
 
@@ -51,6 +52,7 @@ class CourseService {
     record Removed(List<String> keys) {}
 
     private final CourseRepository courses;
+    private final CourseSubjectRepository subjects;
     private final CourseLessonRepository lessons;
     private final CoursePartRepository parts;
     private final CourseAttemptRepository attempts;
@@ -58,15 +60,72 @@ class CourseService {
     private final ObjectMapper json;
     private final Clock clock;
 
-    CourseService(CourseRepository courses, CourseLessonRepository lessons, CoursePartRepository parts,
+    CourseService(CourseRepository courses, CourseSubjectRepository subjects, CourseLessonRepository lessons, CoursePartRepository parts,
             CourseAttemptRepository attempts, CourseLessonFileRepository documents, ObjectMapper json, Clock clock) {
         this.courses = courses;
+        this.subjects = subjects;
         this.lessons = lessons;
         this.parts = parts;
         this.attempts = attempts;
         this.documents = documents;
         this.json = json;
         this.clock = clock;
+    }
+
+    // Subjects
+
+    List<CourseSubject> subjects() {
+        return subjects.findAllByOrderByCreatedAtAsc();
+    }
+
+    /** Parent courses in each subject, for the lists. */
+    Map<UUID, Long> courseCounts() {
+        return courses.findByParentIdIsNullOrderByCreatedAtAsc().stream().filter(c -> c.getSubjectId() != null)
+                .collect(Collectors.groupingBy(Course::getSubjectId, Collectors.counting()));
+    }
+
+    @Transactional
+    CourseSubject addSubject(String name) {
+        String n = required(oneLine(name), "name", "Tên môn học", MAX_SUBJECT);
+        if (subjects.existsByNameIgnoreCase(n)) {
+            throw ApiProblem.conflict("name", "Đã có môn học tên này");
+        }
+        return subjects.save(new CourseSubject(UuidV7.next(), n, Instant.now(clock)));
+    }
+
+    @Transactional
+    CourseSubject renameSubject(UUID id, String name) {
+        CourseSubject subject = subjects.findById(id).orElseThrow(CourseService::subjectGone);
+        String n = required(oneLine(name), "name", "Tên môn học", MAX_SUBJECT);
+        if (subjects.existsByNameIgnoreCaseAndIdNot(n, id)) {
+            throw ApiProblem.conflict("name", "Đã có môn học tên này");
+        }
+        subject.rename(n);
+        return subjects.save(subject);
+    }
+
+    /** A subject with courses is kept: they would be left without one. */
+    @Transactional
+    void deleteSubject(UUID id) {
+        CourseSubject subject = subjects.findById(id).orElseThrow(CourseService::subjectGone);
+        if (courses.countBySubjectId(id) > 0) {
+            throw ApiProblem.conflict("subject", "Môn học còn khóa học, hãy chuyển hoặc xóa các khóa đó trước");
+        }
+        subjects.delete(subject);
+    }
+
+    private UUID requireSubject(UUID id) {
+        if (id == null) {
+            throw ApiProblem.badRequest("subjectId", "Hãy chọn môn học");
+        }
+        if (!subjects.existsById(id)) {
+            throw ApiProblem.badRequest("subjectId", "Môn học không còn tồn tại");
+        }
+        return id;
+    }
+
+    private static ErrorResponseException subjectGone() {
+        return ApiProblem.notFound("Môn học không còn tồn tại");
     }
 
     // Courses
@@ -106,7 +165,9 @@ class CourseService {
                 throw ApiProblem.badRequest("parentId", "Khóa con không chứa được khóa con khác");
             }
         }
-        return courses.save(new Course(UuidV7.next(), d.parentId(), d.title(), d.level(), d.description(),
+        // a child belongs to its parent's subject; only a parent names one
+        UUID subject = d.parentId() == null ? requireSubject(d.subjectId()) : null;
+        return courses.save(new Course(UuidV7.next(), d.parentId(), subject, d.title(), d.level(), d.description(),
                 Instant.now(clock)));
     }
 
@@ -114,7 +175,8 @@ class CourseService {
     Course update(UUID id, CourseDraft draft) {
         Course course = lockCourse(id);
         CourseDraft d = parse(draft);
-        course.update(d.title(), d.level(), d.description());
+        course.update(course.getParentId() == null ? requireSubject(d.subjectId()) : null, d.title(), d.level(),
+                d.description());
         return courses.save(course);
     }
 
@@ -496,7 +558,7 @@ class CourseService {
         String title = required(draft.title(), "title", "Tên khóa học", MAX_TITLE);
         String level = optional(oneLine(draft.level()), "level", "Trình độ", MAX_LEVEL);
         String description = optional(draft.description(), "description", "Mô tả", MAX_DESCRIPTION);
-        return new CourseDraft(draft.parentId(), title, level, description);
+        return new CourseDraft(draft.parentId(), draft.subjectId(), title, level, description);
     }
 
     private static PartDraft parse(PartDraft draft) {

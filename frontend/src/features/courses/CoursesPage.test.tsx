@@ -14,6 +14,7 @@ const course = (id: string, title: string, level: string | null, lessonCount = 2
   description: null,
   coverUrl: null,
   parentId: null,
+  subjectId: "s1",
   childCount: 0,
   lessonCount,
   cups: 0,
@@ -49,6 +50,30 @@ describe("CoursesPage catalog", () => {
     course("c", "Speaking Basic", "IELTS Cơ bản"),
     course("d", "Tự chọn", null),
   ];
+
+  it("splits the catalog by subject, remembers the one chosen and keeps courses of the others out", async () => {
+    window.localStorage.removeItem("thanghub.course.subject");
+    backend({
+      "GET /api/v1/course/subjects": [
+        { id: "s1", name: "Tiếng Anh TOEIC", courseCount: 2 },
+        { id: "s2", name: "Toán", courseCount: 1 },
+      ],
+      "GET /api/v1/course/courses": [course("a", "Part 5", "TOEIC"), course("b", "Giải tích", null, 2, { subjectId: "s2" })],
+    });
+    const first = render(<CoursesPage search="" onGo={() => {}} onManage={() => {}} />);
+    expect((await screen.findAllByText("Part 5")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Giải tích")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tiếng Anh TOEIC" })).toHaveAttribute("aria-current", "page");
+
+    await userEvent.click(screen.getByRole("button", { name: "Toán" }));
+    expect((await screen.findAllByText("Giải tích")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Part 5")).not.toBeInTheDocument();
+    first.unmount();
+
+    render(<CoursesPage search="" onGo={() => {}} onManage={() => {}} />);
+    expect((await screen.findAllByText("Giải tích")).length).toBeGreaterThan(0);
+    window.localStorage.removeItem("thanghub.course.subject");
+  });
 
   it("groups courses by level and narrows them by level chip and by search", async () => {
     backend({ "GET /api/v1/course/courses": courses });

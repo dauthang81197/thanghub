@@ -138,7 +138,7 @@ class CourseIntegrationTest {
 
     @Test
     void makesAParentWithChildrenLessonsAndPartsInOrder() throws Exception {
-        String top = id(call(post("/api/v1/course/courses"), Map.of("title", "IELTS", "level", "Cơ bản"))
+        String top = id(call(post("/api/v1/course/courses"), Map.of("title", "IELTS", "level", "Cơ bản", "subjectId", subject()))
                 .andExpect(status().isCreated()));
         String listening = addChild(top, "Nghe");
         addChild(top, "Đọc");
@@ -285,7 +285,7 @@ class CourseIntegrationTest {
 
     @Test
     void progressAddsUpFromPartsToChildToParent() throws Exception {
-        String top = id(call(post("/api/v1/course/courses"), Map.of("title", "IELTS")).andExpect(status().isCreated()));
+        String top = id(call(post("/api/v1/course/courses"), Map.of("title", "IELTS", "subjectId", subject())).andExpect(status().isCreated()));
         String one = addChild(top, "Nghe");
         String two = addChild(top, "Đọc");
         String p1 = addPart(one, "A", "[[a]]");
@@ -625,11 +625,49 @@ class CourseIntegrationTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("pdfUrl"));
     }
 
+    /** The subject the migration made for the courses that were there before. */
+    private String subject() throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(call(get("/api/v1/course/subjects")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$[0].id");
+    }
+
+    @Test
+    void groupsParentCoursesBySubjectAndKeepsASubjectThatHasCourses() throws Exception {
+        call(get("/api/v1/course/subjects")).andExpect(jsonPath("$[0].name").value("Tiếng Anh TOEIC"));
+        String math = id(call(post("/api/v1/course/subjects"), Map.of("name", "  Toán   cao cấp "))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Toán cao cấp")));
+        call(post("/api/v1/course/subjects"), Map.of("name", "toán CAO cấp")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.field").value("name"));
+        call(post("/api/v1/course/subjects"), Map.of("name", " ")).andExpect(status().isBadRequest());
+
+        // a parent must name an existing subject; a child takes its parent's
+        call(post("/api/v1/course/courses"), Map.of("title", "Giải tích")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.field").value("subjectId"));
+        call(post("/api/v1/course/courses"), Map.of("title", "Giải tích", "subjectId", java.util.UUID.randomUUID().toString()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.field").value("subjectId"));
+        String calculus = id(call(post("/api/v1/course/courses"), Map.of("title", "Giải tích", "subjectId", math))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.subjectId").value(math)));
+        String child = addChild(calculus, "Đạo hàm");
+        call(get("/api/v1/course/courses/" + child)).andExpect(jsonPath("$.course.subjectId").doesNotExist());
+        call(get("/api/v1/course/subjects")).andExpect(jsonPath("$[1].courseCount").value(1));
+
+        // renaming, then moving the course to the first subject
+        call(put("/api/v1/course/subjects/" + math), Map.of("name", "Toán")).andExpect(jsonPath("$.name").value("Toán"));
+        call(delete("/api/v1/course/subjects/" + math)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.field").value("subject"));
+        call(put("/api/v1/course/courses/" + calculus), Map.of("title", "Giải tích", "subjectId", subject()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.subjectId").value(subject()));
+        call(put("/api/v1/course/courses/" + calculus), Map.of("title", "Giải tích")).andExpect(status().isBadRequest());
+        call(delete("/api/v1/course/subjects/" + math)).andExpect(status().isNoContent());
+        call(delete("/api/v1/course/subjects/" + math)).andExpect(status().isNotFound());
+    }
+
     /** A parent course holding one child; the child's id comes back, the parent's is {@link #parent}. */
     private String addCourse(String title, String level) throws Exception {
         Map<String, Object> body = new java.util.HashMap<>();
         body.put("title", title);
         body.put("level", level);
+        body.put("subjectId", subject());
         parent = id(call(post("/api/v1/course/courses"), body).andExpect(status().isCreated()));
         return addChild(parent, title);
     }

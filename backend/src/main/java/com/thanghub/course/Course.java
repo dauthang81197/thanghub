@@ -30,6 +30,10 @@ class Course {
     @Column(name = "cover_key", length = 200)
     private String coverKey;
 
+    /** The subject of a parent course; null for a child, which belongs to its parent's. */
+    @Column(name = "subject_id")
+    private UUID subjectId;
+
     /** The parent course; null for a parent itself. Only two levels exist. */
     @Column(name = "parent_id")
     private UUID parentId;
@@ -39,8 +43,9 @@ class Course {
 
     protected Course() {}
 
-    Course(UUID id, UUID parentId, String title, String level, String description, Instant createdAt) {
+    Course(UUID id, UUID parentId, UUID subjectId, String title, String level, String description, Instant createdAt) {
         this.id = id;
+        this.subjectId = subjectId;
         this.parentId = parentId;
         this.title = title;
         this.level = level;
@@ -48,7 +53,8 @@ class Course {
         this.createdAt = createdAt;
     }
 
-    void update(String title, String level, String description) {
+    void update(UUID subjectId, String title, String level, String description) {
+        this.subjectId = subjectId;
         this.title = title;
         this.level = level;
         this.description = description;
@@ -60,6 +66,7 @@ class Course {
 
     UUID getId() { return id; }
     UUID getParentId() { return parentId; }
+    UUID getSubjectId() { return subjectId; }
     String getTitle() { return title; }
     String getLevel() { return level; }
     String getDescription() { return description; }

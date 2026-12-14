@@ -53,6 +53,13 @@ class CourseMigrationTest {
         assertThat(jdbc.queryForObject("select count(*) from crs_course where parent_id = '" + K2 + "' and title = 'Đọc'", Integer.class))
                 .isEqualTo(1);
 
+        // Every old parent course goes into the one subject "Tiếng Anh TOEIC"; a child has none of its own.
+        assertThat(jdbc.queryForObject("select count(*) from crs_subject", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from crs_course c join crs_subject s on s.id = c.subject_id "
+                + "where c.parent_id is null and s.name = 'Tiếng Anh TOEIC'", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from crs_course where parent_id is not null and subject_id is not null",
+                Integer.class)).isZero();
+
         // Each old lesson is a lesson of the child, in the same order, holding one part with the old id.
         List<String> lessons = jdbc.queryForList("select l.title from crs_lesson l join crs_course c on c.id = l.course_id "
                 + "where c.parent_id = '" + K1 + "' order by l.position", String.class);

@@ -30,7 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/v1/course")
 class CourseController {
-    record CourseBody(UUID parentId, String title, String level, String description) {}
+    record CourseBody(UUID parentId, UUID subjectId, String title, String level, String description) {}
 
     record LessonBody(String title) {}
 
@@ -43,7 +43,11 @@ class CourseController {
     record AnswersBody(List<String> answers) {}
 
     /** A course; {@code cups}, {@code doneParts} and {@code gradedParts} add up everything under it. */
-    record CourseView(UUID id, UUID parentId, String title, String level, String description, String coverUrl,
+    record SubjectBody(String name) {}
+
+    record SubjectView(UUID id, String name, long courseCount) {}
+
+    record CourseView(UUID id, UUID parentId, UUID subjectId, String title, String level, String description, String coverUrl,
             long childCount, long lessonCount, int cups, int doneParts, int gradedParts, Instant createdAt) {}
 
     record Crumb(UUID id, String title) {}
@@ -84,6 +88,36 @@ class CourseController {
         this.service = service;
         this.files = files;
         this.generator = generator;
+    }
+
+    // Subjects
+
+    @GetMapping("/subjects")
+    List<SubjectView> subjects() {
+        Map<UUID, Long> counts = service.courseCounts();
+        return service.subjects().stream().map(s -> subject(s, counts.getOrDefault(s.getId(), 0L))).toList();
+    }
+
+    @PostMapping("/subjects")
+    @ResponseStatus(HttpStatus.CREATED)
+    SubjectView addSubject(@RequestBody SubjectBody body) {
+        return subject(service.addSubject(body == null ? null : body.name()), 0);
+    }
+
+    @PutMapping("/subjects/{id}")
+    SubjectView renameSubject(@PathVariable UUID id, @RequestBody SubjectBody body) {
+        CourseSubject s = service.renameSubject(id, body == null ? null : body.name());
+        return subject(s, service.courseCounts().getOrDefault(id, 0L));
+    }
+
+    @DeleteMapping("/subjects/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteSubject(@PathVariable UUID id) {
+        service.deleteSubject(id);
+    }
+
+    private static SubjectView subject(CourseSubject s, long courseCount) {
+        return new SubjectView(s.getId(), s.getName(), courseCount);
     }
 
     // Courses
@@ -265,7 +299,7 @@ class CourseController {
 
     private CourseView view(Course c, Counts counts) {
         CourseService.Progress p = counts.progress().getOrDefault(c.getId(), CourseService.Progress.NONE);
-        return new CourseView(c.getId(), c.getParentId(), c.getTitle(), c.getLevel(), c.getDescription(),
+        return new CourseView(c.getId(), c.getParentId(), c.getSubjectId(), c.getTitle(), c.getLevel(), c.getDescription(),
                 files.link(c.getCoverKey()), counts.children().getOrDefault(c.getId(), 0L),
                 counts.lessons().getOrDefault(c.getId(), 0L), p.cups(), p.done(), p.graded(), c.getCreatedAt());
     }
@@ -313,8 +347,8 @@ class CourseController {
     }
 
     private static CourseService.CourseDraft draft(CourseBody body) {
-        return body == null ? new CourseService.CourseDraft(null, null, null, null)
-                : new CourseService.CourseDraft(body.parentId(), body.title(), body.level(), body.description());
+        return body == null ? new CourseService.CourseDraft(null, null, null, null, null)
+                : new CourseService.CourseDraft(body.parentId(), body.subjectId(), body.title(), body.level(), body.description());
     }
 
     private static CourseService.PartDraft draft(PartBody body) {

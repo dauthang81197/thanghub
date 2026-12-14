@@ -13,6 +13,8 @@ interface CourseRepository extends JpaRepository<Course, UUID> {
 
     List<Course> findByParentIdIsNullOrderByCreatedAtAsc();
 
+    long countBySubjectId(UUID subjectId);
+
     List<Course> findByParentIdOrderByCreatedAtAsc(UUID parentId);
 
     /** Holds the row until the transaction ends, so writers take turns. */

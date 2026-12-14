@@ -3,7 +3,7 @@ import { useOnBump } from "../../shared/hooks/useOnBump";
 import { useResource } from "../../shared/hooks/useResource";
 import { EmptyState, ErrorBanner, NavTabs, PageHeader, Skeleton, TextField } from "../../shared/ui";
 import { TrophyIcon } from "../../shared/ui/icons";
-import { type Course, listCourses } from "./api";
+import { type Course, listCourses, listSubjects } from "./api";
 import { CourseCard } from "./components/CourseCard";
 import { CoursePage } from "./CoursePage";
 import { PartPlayer } from "./PartPlayer";
@@ -11,6 +11,7 @@ import "./courses.css";
 
 const ALL = "\u0000all";
 const OTHER = "Khác";
+const SUBJECT_KEY = "thanghub.course.subject";
 
 /**
  * Courses with video lessons and exercises. Where one is comes from the query, so a reload or Back stays put:
@@ -60,10 +61,21 @@ export function CoursesPage({
 }
 
 function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpen: (id: string) => void; onManage: () => void }) {
-  const { data: courses, loadError, reload, loading } = useResource(listCourses);
+  const { data: all, loadError, reload, loading } = useResource(listCourses);
+  const { data: subjects } = useResource(listSubjects);
   useOnBump(dataVersion, () => void reload());
+  const [chosen, setChosen] = useState(() => window.localStorage.getItem(SUBJECT_KEY) ?? "");
   const [level, setLevel] = useState(ALL);
   const [query, setQuery] = useState("");
+
+  // The remembered subject can be gone; the first one stands in.
+  const subject = subjects?.find((s) => s.id === chosen)?.id ?? subjects?.[0]?.id;
+  const courses = all === null ? null : all.filter((c) => subject === undefined || c.subjectId === subject);
+  const pick = (id: string) => {
+    window.localStorage.setItem(SUBJECT_KEY, id);
+    setChosen(id);
+    setLevel(ALL);
+  };
 
   const levels = groupByLevel(courses ?? []);
   const totalCups = (courses ?? []).reduce((sum, c) => sum + c.cups, 0);
@@ -80,7 +92,18 @@ function Catalog({ dataVersion, onOpen, onManage }: { dataVersion: number; onOpe
       <PageHeader title="Khóa học" action={{ label: "Tạo và sửa khóa học", onClick: onManage }} />
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được danh sách khóa học.</ErrorBanner>}
       {loading && <Skeleton height={240} />}
-      {courses?.length === 0 && <EmptyState message="Chưa có khóa học nào." action={{ label: "Tạo khóa học", onClick: onManage }} />}
+      {subjects && subjects.length > 1 && (
+        <NavTabs
+          label="Môn học"
+          value={subject ?? ""}
+          onChange={pick}
+          options={subjects.map((s) => ({ value: s.id, label: s.name }))}
+        />
+      )}
+      {all?.length === 0 && <EmptyState message="Chưa có khóa học nào." action={{ label: "Tạo khóa học", onClick: onManage }} />}
+      {all !== null && all.length > 0 && courses?.length === 0 && (
+        <EmptyState message="Môn học này chưa có khóa học." action={{ label: "Tạo khóa học", onClick: onManage }} />
+      )}
       {courses !== null && courses.length > 0 && (
         <>
           <p className="course-total" role="status">
