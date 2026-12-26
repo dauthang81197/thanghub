@@ -5,7 +5,8 @@ import type { Task, TaskPatch } from "../api";
 import type { Sort } from "../filtering";
 import { allColumns, type ColumnInfo, nameOf } from "../labels";
 import type { TaskActions } from "../useTasks";
-import { ChoiceCell, DateCell, SelectCell, TextCell } from "./cells";
+import { choosable } from "../links";
+import { ChoiceCell, DateCell, LinkedCell, SelectCell, TextCell } from "./cells";
 import { CustomCell } from "./CustomCell";
 
 export function TaskTable({
@@ -23,7 +24,7 @@ export function TaskTable({
   onSort: (key: string) => void;
   onColumn: (key: string) => void;
 }) {
-  const shown = allColumns(actions.columns).filter((c) => !actions.hidden.includes(c.key));
+  const shown = allColumns(actions.columns, actions.linked).filter((c) => !actions.hidden.includes(c.key));
   return (
     <Card className="task-scroll">
       <table className="tasktable" aria-label="Bảng task">
@@ -77,6 +78,13 @@ function TaskRow({ task, columns, actions, autoEdit }: { task: Task; columns: Co
   const { options } = actions;
 
   const builtIn: Record<string, () => ReactNode> = {
+    project: () => (
+      <LinkedCell label={label("Dự án")} choices={options.filter((o) => o.property === "project")} value={task.project ?? null} onSave={(project) => save({ project })} />
+    ),
+    goal: () => <LinkedCell label={label("Mục tiêu")} choices={choosable(options, "goal", task.project)} value={task.goal ?? null} onSave={(goal) => save({ goal })} />,
+    account: () => (
+      <LinkedCell label={label("Tài khoản")} choices={choosable(options, "account", task.project)} value={task.account ?? null} onSave={(account) => save({ account })} />
+    ),
     title: () => <TextCell label={label("Task name")} value={task.title} autoEdit={autoEdit} onSave={(title) => save({ title })} />,
     status: () => <SelectCell label={label("Status")} options={options} property="status" value={task.status} onSave={(status) => save({ status: status! })} />,
     tags: () => (

@@ -14,7 +14,7 @@ export function ColumnList({ actions, onColumn }: { actions: TaskActions; onColu
     <>
       <FormError message={error} />
       <ul className="column-list" aria-label="Các cột">
-        {allColumns(actions.columns)
+        {allColumns(actions.columns, actions.linked)
           .filter((c) => c.key !== "title")
           .map((c) => (
             <li key={c.key}>

@@ -1,4 +1,5 @@
 import type { Column, Kind, Option, Property, When } from "./api";
+import { LINK_NAMES, type LinkKey } from "./links";
 
 /** One column of the table. `property` is set when it has a list of values; `custom` when the owner added it. */
 export type ColumnInfo = { key: string; name: string; property?: Property; custom?: Column };
@@ -25,9 +26,11 @@ export const KIND_NAMES: Record<Kind, string> = {
   link: "Link",
 };
 
-/** Every column in order: the built-in ones, then the added ones. */
-export const allColumns = (added: Column[]): ColumnInfo[] => [
-  ...BUILT_IN,
+/** Every column in order: the built-in ones with what tasks are linked to after the status, then the added ones. */
+export const allColumns = (added: Column[], linked: LinkKey[] = []): ColumnInfo[] => [
+  ...BUILT_IN.slice(0, 2),
+  ...linked.map((key) => ({ key, name: LINK_NAMES[key] })),
+  ...BUILT_IN.slice(2),
   ...added.map((c) => ({ key: c.id, name: c.name, property: c.kind === "select" || c.kind === "multi" ? c.id : undefined, custom: c })),
 ];
 

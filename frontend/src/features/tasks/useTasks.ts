@@ -28,13 +28,15 @@ import {
   type Value,
   type When,
 } from "./api";
+import { LINK_KEYS, type LinkKey, linkOptions, type Links } from "./links";
 
 const GONE = "Task này không còn nữa; bảng đã được nạp lại.";
 export const NOT_SENT = "Không gửi được thay đổi, hãy thử lại.";
 
 /** The cells a patch touches; each added column is a cell of its own, so two of them never undo each other. */
 const cellsOf = (patch: TaskPatch) => [
-  ...Object.keys(patch).filter((k) => k !== "values"),
+  // The server settles the three links together: moving a task to another project drops its goal and account.
+  ...new Set(Object.keys(patch).filter((k) => k !== "values").flatMap((k) => (LINK_KEYS.includes(k as LinkKey) ? LINK_KEYS : [k]))),
   ...Object.keys(patch.values ?? {}).map((id) => `values.${id}`),
 ];
 
@@ -64,8 +66,16 @@ function showable({ values, ...patch }: TaskPatch) {
   return { ...fine(patch), values: fine(values ?? {}) } as TaskPatch;
 }
 
+/** Where a task list sits: what tasks may be linked to, and the one project it is limited to, if any. */
+export type TaskScope = {
+  /** Must be stable (a module function). */
+  loadLinks?: () => Promise<Links>;
+  projectId?: string;
+};
+
 /** The tasks and the values of their columns, and every way of changing them. */
-export function useTasks() {
+export function useTasks({ loadLinks, projectId }: TaskScope = {}) {
+  const [links, setLinks] = useState<Links>();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [options, setOptions] = useState<Option[]>([]);
   const [columns, setColumns] = useState<Columns>({ columns: [], hidden: [] });
@@ -80,9 +90,12 @@ export function useTasks() {
   const reload = useCallback(async () => {
     try {
       // The default filter is a convenience: without it the page still opens, on every task.
-      const [nextTasks, nextOptions, nextColumns, nextDefaults] = await Promise.all([
+      const [nextTasks, nextOptions, nextColumns, nextDefaults, nextLinks] = await Promise.all([
         listTasks(), listOptions(), listColumns(), listDefaultTags().catch(() => [] as string[]),
+        // Nor do the links stop the page: without them their columns are simply not there.
+        loadLinks?.().catch(() => undefined),
       ]);
+      setLinks(nextLinks);
       setDefaultTagIds(nextDefaults);
       stored.current = new Map(nextTasks.map((t) => [t.id, t]));
       setOptions(nextOptions);
@@ -92,7 +105,7 @@ export function useTasks() {
     } catch {
       setLoadError(true);
     }
-  }, []);
+  }, [loadLinks]);
 
   useEffect(() => {
     void reload();
@@ -143,7 +156,7 @@ export function useTasks() {
     if (creating.current) return;
     creating.current = true;
     try {
-      const task = await createTask();
+      const task = await createTask(projectId ? { project: projectId } : undefined);
       stored.current.set(task.id, task);
       setTasks((all) => [...(all ?? []), task]);
       created(task.id);
@@ -228,8 +241,14 @@ export function useTasks() {
   // Deleting moves tasks between values, so both are read again.
   const removeValue = (id: string, replacement?: string) => onValues(() => deleteOption(id, replacement), reload);
 
+  // Inside a project its own column says nothing, and only its goals and accounts are on offer.
+  const linked: LinkKey[] = links ? (projectId ? ["goal", "account"] : LINK_KEYS) : [];
+
   return {
-    tasks, options, defaultTags, saveDefaultTags, columns: columns.columns, hidden: columns.hidden, loadError, notice, reload, gone, save, add, remove,
+    linked,
+    projectId,
+    options: links ? [...options, ...linkOptions(links, projectId)] : options,
+    tasks, defaultTags, saveDefaultTags, columns: columns.columns, hidden: columns.hidden, loadError, notice, reload, gone, save, add, remove,
     createOption: create, addValue, changeValue, valueUsage, removeValue, addColumn, renameColumn, countColumn, removeColumn, hideColumn,
   };
 }

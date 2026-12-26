@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { Me } from "../../features/auth";
 import { Logo, SignOutIcon } from "../../shared/ui";
-import { SIDEBAR_ITEMS, TABBAR_ITEMS } from "../navigation";
+import { sidebarItems, TABBAR_ITEMS } from "../navigation";
 import type { Section } from "../routing";
 import { NavLink } from "./NavLink";
 import "./layout.css";
@@ -10,6 +10,8 @@ import "./layout.css";
 export function AppLayout({
   me,
   section,
+  search,
+  projects,
   alertCount,
   onNavigate,
   onSignOut,
@@ -18,21 +20,24 @@ export function AppLayout({
 }: {
   me: Me;
   section: Section;
+  search: string;
+  projects: { id: string; name: string }[];
   alertCount: number;
-  onNavigate: (section: Section) => void;
+  onNavigate: (section: Section, query?: string) => void;
   onSignOut: () => void;
   topbar?: ReactNode;
   children: ReactNode;
 }) {
-  const link = { section, alertCount, onNavigate };
+  const link = { section, search, alertCount, onNavigate };
+  const items = sidebarItems(projects);
   return (
     <div className="app">
       <aside className="sidebar">
         <Logo />
         <nav className="nav" aria-label="Điều hướng chính">
-          {SIDEBAR_ITEMS.map((i, n) => (
-            <Fragment key={i.section}>
-              {i.group && SIDEBAR_ITEMS[n - 1]?.group !== i.group && <span className="nav-group">{i.group}</span>}
+          {items.map((i, n) => (
+            <Fragment key={i.href}>
+              {i.group && items[n - 1]?.group !== i.group && <span className="nav-group">{i.group}</span>}
               <NavLink item={i} {...link} />
             </Fragment>
           ))}

@@ -702,4 +702,46 @@ export const DOCUMENTATION: Section[] = [
       },
     ],
   },
+  {
+    id: "du-an",
+    title: "Dự án",
+    status: "done",
+    intro: "Mỗi dự án có Task, Chiến lược, Mục tiêu và Tài khoản riêng, liên kết với nhau.",
+    features: [
+      {
+        title: "Cấu hình dự án",
+        summary: "Thêm, sửa, xóa dự án. Mỗi dự án hiện thành một mục con dưới nhóm \"Dự án\" ở thanh bên.",
+        howTo: [
+          "Cấu hình › Dự án › \"Thêm dự án\". Tên tối đa 100 ký tự, không trùng.",
+          "Điện thoại: tab \"Tài khoản\" rồi \"Dự án\".",
+          "Xóa dự án sẽ xóa luôn chiến lược, mục tiêu và tài khoản của nó; task vẫn còn, chỉ không thuộc dự án nào.",
+        ],
+      },
+      {
+        title: "Task của dự án",
+        summary: "Dùng chung bảng Task: cùng cột, trạng thái, bộ lọc. Task của dự án vẫn hiện ở trang Task và Lịch.",
+        howTo: [
+          "Trong dự án, bấm \"New\" để tạo task thuộc dự án đó.",
+          "Trang Task có thêm cột Dự án, Mục tiêu, Tài khoản để gắn, lọc và sắp xếp.",
+          "Đổi dự án của một task sẽ bỏ mục tiêu và tài khoản cũ.",
+        ],
+      },
+      {
+        title: "Chiến lược và mục tiêu",
+        summary: "Liên kết theo tầng Chiến lược → Mục tiêu → Task; tiến độ tự tính từ task đã xong.",
+        howTo: [
+          "Tab Chiến lược: \"Thêm mục tiêu\" trên một chiến lược để tạo mục tiêu nằm dưới nó.",
+          "Tab Mục tiêu: \"Thêm task\" để tạo task phục vụ mục tiêu; bấm tên task để mở.",
+        ],
+      },
+      {
+        title: "Ghi tài khoản của dự án",
+        summary: "Ghi lại link, tên đăng nhập, mật khẩu và ghi chú; mật khẩu che trên màn hình, bấm mới hiện hoặc sao chép.",
+        howTo: [
+          "Mật khẩu được lưu nguyên văn trong cơ sở dữ liệu (chưa mã hóa), nên cũng có trong bản sao lưu cơ sở dữ liệu.",
+          "Gắn tài khoản cho task bằng cột Tài khoản; chat trợ lý không đọc được bảng tài khoản.",
+        ],
+      },
+    ],
+  },
 ];

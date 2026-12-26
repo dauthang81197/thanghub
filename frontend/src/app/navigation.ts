@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { AccountIcon, BookIcon, CourseAdminIcon, CourseIcon, CalendarIcon, DocumentIcon, FlashcardIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
+import { AccountIcon, BookIcon, CourseAdminIcon, CourseIcon, CalendarIcon, ProjectAdminIcon, ProjectIcon, DocumentIcon, FlashcardIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
 import { PATHS, type Section } from "./routing";
 
 export type NavItem = {
@@ -12,6 +12,8 @@ export type NavItem = {
   showsAlerts?: boolean;
   /** Items of one group sit under its name in the sidebar. */
   group?: string;
+  /** For items that share a section and differ by what follows the path. */
+  query?: string;
 };
 
 const item = (label: string, section: Section, icon: ComponentType, href = PATHS[section]!, extra: Partial<NavItem> = {}): NavItem => ({
@@ -33,11 +35,13 @@ const courses = item("Khóa học", "courses", CourseIcon, undefined, { group: L
 const CONFIG = "Cấu hình";
 /** Where the owner makes what the learning pages show; more modules to set up go in the same group. */
 const courseAdmin = item("Tạo khóa học", "courseAdmin", CourseAdminIcon, undefined, { group: CONFIG });
+const projectAdmin = item("Dự án", "projectAdmin", ProjectAdminIcon, undefined, { group: CONFIG });
+const PROJECTS = "Dự án";
 const calendar = item("Lịch", "calendar", CalendarIcon);
 const tasks = item("Task", "tasks", TasksIcon);
 
-/** Desktop sidebar. */
-export const SIDEBAR_ITEMS: NavItem[] = [
+/** Desktop sidebar: one item for each project, above the settings. */
+export const sidebarItems = (projects: { id: string; name: string }[]): NavItem[] => [
   item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "plan", "categories"], showsAlerts: true }),
   tasks,
   documentation,
@@ -47,7 +51,11 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   flashcards,
   courses,
   calendar,
+  ...projects.map((p) =>
+    item(p.name, "projects", ProjectIcon, `${PATHS.projects}?project=${p.id}`, { group: PROJECTS, query: `?project=${p.id}` }),
+  ),
   courseAdmin,
+  projectAdmin,
 ];
 
 /** Phone bottom bar. */

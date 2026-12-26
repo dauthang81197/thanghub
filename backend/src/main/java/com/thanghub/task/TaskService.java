@@ -2,6 +2,7 @@ package com.thanghub.task;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.project.ProjectLinks;
 import com.thanghub.core.web.ApiProblem;
 import java.time.Clock;
 import java.time.Instant;
@@ -16,9 +17,12 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import com.thanghub.core.study.StudyLocks;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,9 +55,12 @@ class TaskService {
     private final TaskValues values;
     private final TaskColumnService columns;
     private final StudyLocks locks;
+    private final ProjectLinks projects;
 
     TaskService(TaskItemRepository tasks, TaskOptionRepository options, TaskCreationRepository creations, Clock clock,
-            TaskValues values, TaskColumnService columns, StudyLocks locks) {
+            TaskValues values, TaskColumnService columns, StudyLocks locks,
+            ProjectLinks projects) {
+        this.projects = projects;
         this.values = values;
         this.columns = columns;
         this.locks = locks;
@@ -80,7 +87,7 @@ class TaskService {
         return task;
     }
 
-    /** A task with the status that stands first; empty, or already carrying the title and due of {@code body}. */
+    /** A task with the status that stands first; empty, or already carrying what {@code body} names of it. */
     @Transactional
     TaskItem create(JsonNode body) {
         if (body != null && !body.isNull() && !body.isObject()) {
@@ -91,6 +98,7 @@ class TaskService {
         if (body != null) {
             apply(body, "title", v -> setTitle(task, v));
             apply(body, "due", v -> setDue(task, v));
+            link(task, body);
         }
         tasks.save(task);
         creations.save(new TaskCreation(task.getId(), task.getCreatedAt()));
@@ -133,6 +141,7 @@ class TaskService {
             task.startHasTime = m.hasTime();
         });
         apply(patch, "due", v -> setDue(task, v));
+        link(task, patch);
         apply(patch, "values", v -> values.write(id, v));
         task.values = values.read(id).getOrDefault(id, Map.of());
         return task;
@@ -153,6 +162,52 @@ class TaskService {
             task.statusId = done.getId();
             return true;
         }).orElse(false);
+    }
+
+    /**
+     * The project, goal and account of a task. Moving it to another project drops the goal and account of the old one;
+     * a goal or account given to a task with no project brings its project along.
+     */
+    private void link(TaskItem task, JsonNode patch) {
+        apply(patch, "project", v -> {
+            UUID project = id(v, "project");
+            if (project != null && !projects.projectExists(project)) {
+                throw ApiProblem.badRequest("project", "Dự án không còn tồn tại");
+            }
+            if (!Objects.equals(project, task.projectId)) {
+                task.goalId = null;
+                task.accountId = null;
+            }
+            task.projectId = project;
+        });
+        apply(patch, "goal", v -> task.goalId = within(task, v, "goal", "Mục tiêu", projects::projectOfGoal));
+        apply(patch, "account", v -> task.accountId = within(task, v, "account", "Tài khoản", projects::projectOfAccount));
+    }
+
+    private static UUID within(TaskItem task, JsonNode value, String field, String label,
+            Function<UUID, Optional<UUID>> projectOf) {
+        UUID id = id(value, field);
+        if (id == null) {
+            return null;
+        }
+        UUID project = projectOf.apply(id)
+                .orElseThrow(() -> ApiProblem.badRequest(field, label + " không còn tồn tại"));
+        if (task.projectId != null && !task.projectId.equals(project)) {
+            throw ApiProblem.badRequest(field, label + " thuộc dự án khác");
+        }
+        task.projectId = project;
+        return id;
+    }
+
+    private static UUID id(JsonNode value, String field) {
+        if (value.isNull() || (value.isTextual() && value.asText().isBlank())) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value.asText());
+        } catch (IllegalArgumentException e) {
+            throw ApiProblem.badRequest(field, "Giá trị không hợp lệ");
+        }
     }
 
     private static void setTitle(TaskItem task, JsonNode value) {

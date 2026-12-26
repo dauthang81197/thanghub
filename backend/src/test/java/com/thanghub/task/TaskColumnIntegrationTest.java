@@ -353,12 +353,15 @@ class TaskColumnIntegrationTest {
         old.update("insert into task_item (id, title, status_id, created_at) values (gen_random_uuid(), 'cũ',"
                 + " '019b0000-0000-7000-8000-000000000003', now())");
         old.update("insert into task_item_tag (task_id, option_id) select id, '019b0000-0000-7000-8000-00000000000a' from task_item");
-        var before = old.queryForList("select * from task_item");
+        // the columns the table had then; later migrations may add more
+        var kept = "select id, title, description, status_id, priority_id, effort_id, type_id, start_at, start_has_time,"
+                + " due_at, due_has_time, created_at from task_item";
+        var before = old.queryForList(kept);
         var values = old.queryForList("select id, property, name, color, position, done from task_option order by id");
 
         Flyway.configure().dataSource(data).load().migrate();
 
-        assertThat(old.queryForList("select * from task_item")).isEqualTo(before);
+        assertThat(old.queryForList(kept)).isEqualTo(before);
         assertThat(old.queryForList("select id, property, name, color, position, done from task_option order by id")).isEqualTo(values);
         assertThat(old.queryForObject("select count(*) from task_item_tag", Long.class)).isEqualTo(1);
     }

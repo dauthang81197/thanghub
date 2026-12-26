@@ -31,7 +31,7 @@ class TaskController {
     private static final String FOREIGN_KEY_VIOLATION = "23503";
 
     record TaskView(UUID id, String title, String description, UUID status, UUID priority, UUID effort, UUID type,
-            List<UUID> tags, TaskService.When start, TaskService.When due, Map<UUID, Object> values, Instant createdAt) {}
+            List<UUID> tags, TaskService.When start, TaskService.When due, Map<UUID, Object> values, UUID project, UUID goal, UUID account, Instant createdAt) {}
 
     record OptionView(UUID id, String property, String name, String color, int position, boolean done) {}
 
@@ -173,7 +173,7 @@ class TaskController {
         // A new task's tag set is a plain empty set; a loaded one was initialised inside the transaction.
         return new TaskView(t.getId(), t.title, t.description, t.statusId, t.priorityId, t.effortId, t.typeId,
                 t.tags.stream().sorted().toList(), TaskService.when(t.startAt, t.startHasTime),
-                TaskService.when(t.dueAt, t.dueHasTime), t.values, t.getCreatedAt());
+                TaskService.when(t.dueAt, t.dueHasTime), t.values, t.projectId, t.goalId, t.accountId, t.getCreatedAt());
     }
 
     private static OptionView view(TaskOption o) {
