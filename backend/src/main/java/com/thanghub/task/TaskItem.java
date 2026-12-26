@@ -54,6 +54,16 @@ public class TaskItem {
     @Column(name = "due_has_time", nullable = false)
     boolean dueHasTime;
 
+    @Column(name = "project_id")
+    UUID projectId;
+
+    /** A goal and an account of that same project. */
+    @Column(name = "goal_id")
+    UUID goalId;
+
+    @Column(name = "account_id")
+    UUID accountId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

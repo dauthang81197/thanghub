@@ -363,4 +363,22 @@ describe("budget alert dot", () => {
     expect(await screen.findByRole("link", { name: "Đăng nhập bằng Google" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Phiên đã hết hạn, hãy đăng nhập lại.");
   });
+
+  it("lists each project in the menu and opens its task table", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/refresh")) return json({ accessToken: "t" });
+      if (url.endsWith("/me")) return json({ email: "owner@example.com", name: "Owner" });
+      if (url.endsWith("/project/projects")) return json([{ id: "p", name: "Alpha", description: null, createdAt: "" }]);
+      if (url.endsWith("/task/columns")) return json({ columns: [], hidden: [] });
+      return json(url.endsWith("/summary") ? emptySummary : []);
+    });
+    render(<App />);
+    const nav = await screen.findByRole("navigation", { name: "Điều hướng chính" });
+    const link = await within(nav).findByRole("link", { name: "Alpha" });
+    await userEvent.click(link);
+    expect(await screen.findByRole("heading", { level: 1, name: "Alpha" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Task" })).toBeInTheDocument();
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(window.location.search).toBe("?project=p");
+  });
 });

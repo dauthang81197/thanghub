@@ -18,9 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 class TaskColumnService {
     static final Set<String> KINDS = Set.of("text", "number", "select", "multi", "date", "checkbox", "link");
     /** Columns every task table has, by their key. The title is always shown, so it is not among them. */
-    private static final Set<String> BUILT_IN = Set.of("status", "tags", "start", "due", "priority", "type", "description", "effort");
+    private static final Set<String> BUILT_IN = Set.of(
+            "status", "tags", "start", "due", "priority", "type", "description", "effort", "project", "goal", "account");
     private static final List<String> BUILT_IN_NAMES = List.of(
-            "Task name", "Status", "Tags", "Start date", "Due date", "Priority", "Task type", "Description", "Effort level");
+            "Task name", "Status", "Tags", "Start date", "Due date", "Priority", "Task type", "Description", "Effort level", "Dự án", "Mục tiêu", "Tài khoản");
     private static final int MAX_NAME = 50;
 
     record Column(UUID id, String name, String kind, int position) {

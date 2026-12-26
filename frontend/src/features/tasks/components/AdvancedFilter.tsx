@@ -2,6 +2,7 @@ import { Button, CheckField, Dialog, TextField } from "../../../shared/ui";
 import type { Column, Option } from "../api";
 import { type Criteria, type CustomCriterion, EMPTY, EMPTY_CUSTOM, NONE } from "../filtering";
 import { valuesOf } from "../labels";
+import { LINK_NAMES, type LinkKey } from "../links";
 
 /** Chips to switch values on and off; `none` adds a chip for the cells left empty. */
 function Chips({ label, options, picked, onPick, none }: { label: string; options: Option[]; picked: string[]; onPick: (ids: string[]) => void; none?: boolean }) {
@@ -43,6 +44,7 @@ export function AdvancedFilter({
   onPickTags,
   options,
   columns,
+  linked,
   total,
   found,
   onClose,
@@ -54,6 +56,7 @@ export function AdvancedFilter({
   onPickTags: (ids: string[]) => void;
   options: Option[];
   columns: Column[];
+  linked: LinkKey[];
   total: number;
   found: number;
   onClose: () => void;
@@ -76,6 +79,9 @@ export function AdvancedFilter({
         <TextField label="Task name chứa" value={criteria.title} onValueChange={(title) => set({ title })} />
         <Chips label="Status" options={valuesOf(options, "status")} picked={criteria.status} onPick={(status) => set({ status })} />
         <Chips label="Tags" options={tags} picked={pickedTags} onPick={onPickTags} />
+        {linked.map((key) => (
+          <Chips key={key} label={LINK_NAMES[key]} none options={valuesOf(options, key)} picked={criteria[key] ?? []} onPick={(ids) => set({ [key]: ids })} />
+        ))}
         <Range label="Start date" from={criteria.startFrom} to={criteria.startTo} onChange={(startFrom, startTo) => set({ startFrom, startTo })} />
         <Range label="Due date" from={criteria.dueFrom} to={criteria.dueTo} onChange={(dueFrom, dueTo) => set({ dueFrom, dueTo })} />
         <Chips label="Priority" none options={valuesOf(options, "priority")} picked={criteria.priority} onPick={(priority) => set({ priority })} />

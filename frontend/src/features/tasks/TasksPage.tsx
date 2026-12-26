@@ -11,21 +11,23 @@ import { TaskCards } from "./components/TaskCards";
 import { TaskForm } from "./components/TaskForm";
 import { TaskTable } from "./components/TaskTable";
 import { activeCount, type Criteria, DEFAULT_PAGE_SIZE, defaultOrder, EMPTY, matches, nowInVietnam, type Sort, sortBy } from "./filtering";
-import { useTasks } from "./useTasks";
+import { type TaskScope, useTasks } from "./useTasks";
 import "./tasks.css";
 
 /**
  * `openId` is a task to show straight away, as asked for from elsewhere in the app. `dataVersion` goes up when
- * data was changed from outside the page.
+ * data was changed from outside the page. With a `projectId` only that project's tasks are shown, and new ones
+ * belong to it.
  */
-export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVersion?: number } = {}) {
-  const actions = useTasks();
+export function TasksPage({ openId, dataVersion = 0, loadLinks, projectId }: { openId?: string; dataVersion?: number } & TaskScope = {}) {
+  const actions = useTasks({ loadLinks, projectId });
   const { tasks, options, loadError, notice, reload } = actions;
   const phone = useIsPhone();
   const [fresh, setFresh] = useState<string>();
   const [open, setOpen] = useState<string>();
   // Until the owner picks, the page is filtered by the default tags; tags deleted since then no longer count.
-  const [pickedTags, setPickedTags] = useState<string[]>();
+  // Inside a project the default tags do not apply: they would hide its tasks.
+  const [pickedTags, setPickedTags] = useState<string[] | undefined>(projectId ? [] : undefined);
   const tagOptions = options.filter((o) => o.property === "tags");
   const known = (ids: string[]) => ids.filter((id) => tagOptions.some((o) => o.id === id));
   const filter = known(pickedTags ?? actions.defaultTags);
@@ -42,13 +44,15 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
   const visible = useMemo(() => {
     if (!tasks) return null;
     const inView = (t: Task) => made.includes(t.id);
-    const found = tasks.filter(
+    const scoped = projectId ? tasks.filter((t) => t.project === projectId) : tasks;
+    const found = scoped.filter(
       (t) => inView(t) || ((filter.length === 0 || t.tags.some((id) => filter.includes(id))) && matches(t, criteria, actions.columns, options, now)),
     );
     const ordered = sort ? sortBy(found, sort, options, actions.columns) : defaultOrder(found, options, now);
     return [...ordered.filter(inView), ...ordered.filter((t) => !inView(t))];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, filterKey, criteria, sort, options, actions.columns, now, made]);
+  }, [tasks, filterKey, criteria, sort, actions.options, actions.columns, now, made]);
+  const total = (projectId ? tasks?.filter((t) => t.project === projectId) : tasks)?.length ?? 0;
   const pages = Math.max(1, Math.ceil((visible?.length ?? 0) / size));
   const current = Math.min(page, pages);
   const shown = visible && visible.slice((current - 1) * size, current * size);
@@ -107,7 +111,7 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
 
   return (
     <section className="tasks" aria-busy={tasks === null && !loadError}>
-      <PageHeader title="Task" action={tasks === null ? undefined : { label: "New", onClick: add }} />
+      <PageHeader title="Task" sub={!!projectId} action={tasks === null ? undefined : { label: "New", onClick: add }} />
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được danh sách task, hãy thử lại.</ErrorBanner>}
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
 
@@ -121,18 +125,18 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
         </div>
       )}
 
-      {tasks !== null && tasks.length > 0 && (
+      {tasks !== null && total > 0 && (
         <TagFilter tags={tagOptions} picked={filter} defaults={known(actions.defaultTags)} onPick={pickTags} onSaveDefault={actions.saveDefaultTags} />
       )}
 
       {tasks === null || shown === null ? (
         !loadError && <Skeleton />
-      ) : tasks.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyState message="Chưa có task nào. Tạo task đầu tiên của bạn." action={{ label: "New", onClick: add }} />
       ) : shown.length === 0 ? (
         <EmptyState message="Không có task nào khớp bộ lọc." action={{ label: "Xóa bộ lọc", onClick: clearFilters }} />
       ) : phone ? (
-        <TaskCards tasks={shown} options={options} hidden={actions.hidden} onOpen={setOpen} />
+        <TaskCards tasks={shown} options={options} hidden={projectId ? [...actions.hidden, "project"] : actions.hidden} onOpen={setOpen} />
       ) : (
         <TaskTable actions={actions} tasks={shown} fresh={fresh} sort={sort} onSort={sortOn} onColumn={(column) => setColumns({ column, fromList: false })} />
       )}
@@ -150,7 +154,8 @@ export function TasksPage({ openId, dataVersion = 0 }: { openId?: string; dataVe
           onPickTags={pickTags}
           options={options}
           columns={actions.columns}
-          total={tasks?.length ?? 0}
+          linked={actions.linked}
+          total={total}
           found={visible?.length ?? 0}
           onClose={() => setAdvanced(false)}
         />

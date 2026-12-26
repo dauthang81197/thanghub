@@ -172,6 +172,45 @@ export function SelectCell({
   );
 }
 
+/** One of the things a task is linked to, or none. The choices are not values of the task table. */
+export function LinkedCell({
+  label,
+  choices,
+  value,
+  onSave,
+}: {
+  label: string;
+  choices: Option[];
+  value: string | null;
+  onSave: (value: string | null) => Promise<void>;
+}) {
+  const chosen = choices.find((o) => o.id === value);
+  return (
+    <Cell label={label} display={chosen && <ColorBadge color={chosen.color} label={chosen.name} />}>
+      {(close, commit) => (
+        <div
+          ref={(node) => {
+            const select = node?.querySelector("select");
+            if (select && !node!.contains(document.activeElement)) select.focus();
+          }}
+          onBlur={(e) => leaves(e) && close()}
+          onKeyDown={(e) => e.key === "Escape" && close()}
+        >
+          <SelectField
+            aria-label={label}
+            options={[{ value: "", label: "—" }, ...choices.map((o) => ({ value: o.id, label: o.name }))]}
+            value={value ?? ""}
+            onValueChange={(next) => {
+              close();
+              commit(() => onSave(next || null));
+            }}
+          />
+        </div>
+      )}
+    </Cell>
+  );
+}
+
 export function ChoiceCell({
   label,
   options,

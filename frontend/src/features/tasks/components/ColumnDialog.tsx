@@ -15,7 +15,7 @@ type Props = {
 
 /** The menu of a column, or, from the "Cột" button, the list of all of them. */
 export function ColumnDialog(props: Props) {
-  const name = allColumns(props.actions.columns).find((c) => c.key === props.column)?.name;
+  const name = allColumns(props.actions.columns, props.actions.linked).find((c) => c.key === props.column)?.name;
   return (
     // Every control saves by itself; only text typed and not yet sent can be lost.
     <Dialog title={name ? `Cột ${name}` : "Cột"} onClose={props.onClose} unsaved={(box) => !!box.querySelector("[data-unsent]")}>
@@ -25,7 +25,7 @@ export function ColumnDialog(props: Props) {
 }
 
 function Body({ column, fromList, onColumn, onClose, actions }: Props) {
-  const info = allColumns(actions.columns).find((c) => c.key === column);
+  const info = allColumns(actions.columns, actions.linked).find((c) => c.key === column);
   const back = () => (fromList ? onColumn(null) : onClose());
   return (
     <>

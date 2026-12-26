@@ -18,6 +18,8 @@ export function TaskCards({ tasks, options, hidden, onOpen }: { tasks: Task[]; o
               <strong>{nameOf(t.title)}</strong>
               <span className="taskcard-meta">
                 {shown("status") && badge(t.status)}
+                {shown("project") && badge(t.project ?? null)}
+                {shown("goal") && badge(t.goal ?? null)}
                 {shown("priority") && badge(t.priority)}
                 {shown("due") && t.due && <span>Hạn {showWhen(t.due)}</span>}
               </span>

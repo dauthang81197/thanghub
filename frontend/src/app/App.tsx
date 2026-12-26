@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChatBubble } from "../features/assistant";
 import { AccountPage, LoadingScreen, type Me, SignInScreen, UnreachableScreen, useSession } from "../features/auth";
 import { BooksPage } from "../features/books";
@@ -7,13 +7,16 @@ import { CourseAdminPage, CoursesPage } from "../features/courses";
 import { DocumentationPage } from "../features/documentation";
 import { EnglishPage, FlashcardPage, ReviewPage } from "../features/english";
 import { ExpensePage } from "../features/expense";
+import { listProjects, listTaskLinks, ProjectAdminPage, ProjectPage } from "../features/projects";
 import { ReminderBell } from "../features/reminders";
 import { TasksPage } from "../features/tasks";
+import { useResource } from "../shared/hooks/useResource";
 import { PrivacyProvider } from "../shared/privacy";
 import { Button, ErrorBanner } from "../shared/ui";
 import { calendarTasks } from "./calendarTasks";
 import { AppLayout } from "./layout/AppLayout";
 import { LearningTabs } from "./layout/LearningTabs";
+import { projectTasks } from "./projectTasks";
 import { PATHS, type Section, useSection } from "./routing";
 
 export default function App() {
@@ -34,12 +37,19 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
   // A question a page puts to the assistant; the id tells two presses of the same one apart.
   const [ask, setAsk] = useState<{ id: number; text: string }>();
 
+  // The projects the menu lists; a failed load only leaves the menu without them.
+  const projects = useResource(listProjects);
+  const reloadProjects = projects.reload;
+  useEffect(() => {
+    if (version > 0) void reloadProjects();
+  }, [version, reloadProjects]);
+
   // The expense tabs are one screen: moving between them does not cover the figures again.
   const screen = section === "account" || section in PATHS ? section : "expense";
 
   return (
     <PrivacyProvider scope={screen}>
-      <AppLayout me={me} section={section} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
+      <AppLayout me={me} section={section} search={search} projects={Array.isArray(projects.data) ? projects.data : []} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
         {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
         {(section === "books" || section === "english" || section === "review" || section === "flashcards" || section === "courses") && <LearningTabs section={section} onNavigate={navigate} />}
         {page(section)}
@@ -53,7 +63,19 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       case "documentation":
         return <DocumentationPage />;
       case "tasks":
-        return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} />;
+        return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} loadLinks={listTaskLinks} />;
+      case "projects":
+        return (
+          <ProjectPage
+            search={search}
+            onGo={(query) => navigate("projects", query)}
+            onConfigure={() => navigate("projectAdmin")}
+            tasks={projectTasks(version)}
+            dataVersion={version}
+          />
+        );
+      case "projectAdmin":
+        return <ProjectAdminPage onOpen={(id) => navigate("projects", `?project=${id}`)} onChanged={() => void reloadProjects()} />;
       case "books":
         return <BooksPage dataVersion={version} />;
       case "english":
@@ -81,15 +103,26 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
             me={me}
             onSignOut={onSignOut}
             links={
-              <Button
-                href={PATHS.documentation}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate("documentation");
-                }}
-              >
-                Tài liệu
-              </Button>
+              <>
+                <Button
+                  href={PATHS.projects}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("projects");
+                  }}
+                >
+                  Dự án
+                </Button>
+                <Button
+                  href={PATHS.documentation}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("documentation");
+                  }}
+                >
+                  Tài liệu
+                </Button>
+              </>
             }
           />
         );

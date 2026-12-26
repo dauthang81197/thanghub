@@ -23,6 +23,9 @@ export type Criteria = {
   priority: string[];
   effort: string[];
   type: string[];
+  project?: string[];
+  goal?: string[];
+  account?: string[];
   startFrom: string;
   startTo: string;
   dueFrom: string;
@@ -88,7 +91,7 @@ function matchesCustom(column: Column, value: Value | undefined, c: CustomCriter
 /** How many criteria narrow the list; tags count as one when any is picked. */
 export function activeCount(c: Criteria, tags: string[]) {
   const custom = Object.values(c.custom).filter((x) => x.text.trim() || x.choices.length || x.checked || x.from || x.to).length;
-  const plain = [c.title.trim(), c.description.trim(), c.status.length, c.priority.length, c.effort.length, c.type.length, c.startFrom || c.startTo, c.dueFrom || c.dueTo, c.open, c.overdue, tags.length];
+  const plain = [c.title.trim(), c.description.trim(), c.status.length, c.priority.length, c.effort.length, c.type.length, c.project?.length, c.goal?.length, c.account?.length, c.startFrom || c.startTo, c.dueFrom || c.dueTo, c.open, c.overdue, tags.length];
   return plain.filter(Boolean).length + custom;
 }
 
@@ -102,6 +105,9 @@ export function matches(task: Task, c: Criteria, columns: Column[], options: Opt
     inChoices(c.priority, task.priority) &&
     inChoices(c.effort, task.effort) &&
     inChoices(c.type, task.type) &&
+    inChoices(c.project ?? [], task.project ?? null) &&
+    inChoices(c.goal ?? [], task.goal ?? null) &&
+    inChoices(c.account ?? [], task.account ?? null) &&
     inDays(task.start, c.startFrom, c.startTo) &&
     inDays(task.due, c.dueFrom, c.dueTo) &&
     columns.every((col) => !c.custom[col.id] || matchesCustom(col, task.values?.[col.id], c.custom[col.id]))
@@ -128,6 +134,9 @@ function sortValue(task: Task, key: string, options: Option[], columns: Column[]
     case "priority": return placed(task.priority);
     case "effort": return placed(task.effort);
     case "type": return named(task.type);
+    case "project": return named(task.project ?? null);
+    case "goal": return named(task.goal ?? null);
+    case "account": return named(task.account ?? null);
     case "tags": return task.tags.map(named).filter(Boolean).sort().join(", ") || null;
     case "start": return day(task.start);
     case "due": return day(task.due);
