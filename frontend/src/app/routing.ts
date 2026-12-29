@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { ExpenseTab } from "../features/expense";
 
-export type Section = ExpenseTab | "account" | "documentation" | "books" | "english" | "review" | "flashcards" | "courses" | "courseAdmin" | "calendar" | "tasks" | "projects" | "projectAdmin";
+export type Section = ExpenseTab | "account" | "documentation" | "books" | "english" | "review" | "flashcards" | "courses" | "courseAdmin" | "calendar" | "tasks" | "projects" | "projectAdmin" | "fbPages" | "today";
 
-export const PATHS: Partial<Record<Section, string>> = { documentation: "/documentation", books: "/books", english: "/english", review: "/review", flashcards: "/flashcards", courses: "/courses", courseAdmin: "/config/courses", calendar: "/calendar", tasks: "/tasks", projects: "/projects", projectAdmin: "/config/projects" };
+export const PATHS: Partial<Record<Section, string>> = { documentation: "/documentation", books: "/books", english: "/english", review: "/review", flashcards: "/flashcards", courses: "/courses", courseAdmin: "/config/courses", calendar: "/calendar", tasks: "/tasks", projects: "/projects", projectAdmin: "/config/projects", fbPages: "/pages", today: "/today" };
 
 const sectionOfPath = (path: string): Section => (Object.keys(PATHS) as Section[]).find((s) => PATHS[s] === path) ?? "overview";
 

@@ -85,6 +85,7 @@ function TaskRow({ task, columns, actions, autoEdit }: { task: Task; columns: Co
     account: () => (
       <LinkedCell label={label("Tài khoản")} choices={choosable(options, "account", task.project)} value={task.account ?? null} onSave={(account) => save({ account })} />
     ),
+    fbPage: () => <LinkedCell label={label("Page")} choices={options.filter((o) => o.property === "fbPage")} value={task.fbPage ?? null} onSave={(fbPage) => save({ fbPage })} />,
     title: () => <TextCell label={label("Task name")} value={task.title} autoEdit={autoEdit} onSave={(title) => save({ title })} />,
     status: () => <SelectCell label={label("Status")} options={options} property="status" value={task.status} onSave={(status) => save({ status: status! })} />,
     tags: () => (

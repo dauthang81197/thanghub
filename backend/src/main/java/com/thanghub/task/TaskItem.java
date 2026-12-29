@@ -64,6 +64,9 @@ public class TaskItem {
     @Column(name = "account_id")
     UUID accountId;
 
+    @Column(name = "fb_page_id")
+    UUID fbPageId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

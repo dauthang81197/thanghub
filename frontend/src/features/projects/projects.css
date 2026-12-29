@@ -1,7 +1,5 @@
 .prj-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.prj-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
-.prj-card .track { align-self: stretch; }
-.prj-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; align-self: stretch; gap: 8px; }
+.row-card .track { align-self: stretch; }
 .prj-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prj-links { margin: 0; padding-left: 20px; }
 .prj-links .link-btn { text-align: left; }

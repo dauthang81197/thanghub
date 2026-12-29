@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { Button, EmptyState, PageHeader } from "../../shared/ui";
+import { Button, EmptyState, EntityDialog, PageHeader, Row } from "../../shared/ui";
 import { type Account, accounts } from "./api";
 import { type ProjectData, useEditing } from "./data";
-import { EntityDialog } from "./EntityDialog";
-import { Row } from "./Row";
 
 /** Logins noted for the project. A password stays covered until asked for. */
 export function AccountTab({ data, onOpenTask }: { data: ProjectData; onOpenTask: (id: string) => void }) {

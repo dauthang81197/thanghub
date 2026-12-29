@@ -1,6 +1,6 @@
 import type { ProjectTasks } from "../features/projects";
-import { listTaskLinks } from "../features/projects";
 import { createGoalTask, listProjectTasks, TasksPage } from "../features/tasks";
+import { listTaskLinks } from "./taskLinks";
 
 /** The task feature as the project page needs it; neither feature knows the other. */
 export const projectTasks = (dataVersion: number): ProjectTasks => ({

@@ -1,17 +1,18 @@
 import type { Option, Task } from "./api";
 
-export type LinkKey = "project" | "goal" | "account";
-export const LINK_KEYS: LinkKey[] = ["project", "goal", "account"];
-export const LINK_NAMES: Record<LinkKey, string> = { project: "Dự án", goal: "Mục tiêu", account: "Tài khoản" };
+export type LinkKey = "project" | "goal" | "account" | "fbPage";
+export const LINK_KEYS: LinkKey[] = ["project", "goal", "account", "fbPage"];
+export const LINK_NAMES: Record<LinkKey, string> = { project: "Dự án", goal: "Mục tiêu", account: "Tài khoản", fbPage: "Page" };
 
 /** What a task may be tied to; the app gives it, as it belongs to another part of the program. */
 export type Links = {
   projects: { id: string; name: string }[];
   goals: { id: string; projectId: string; name: string }[];
   accounts: { id: string; projectId: string; name: string }[];
+  fbPages: { id: string; name: string }[];
 };
 
-/** A choice of a linked column: an option that also knows its project. */
+/** A choice of a linked column: an option that also knows its project; empty for a Facebook page. */
 export type LinkOption = Option & { projectId: string };
 
 /**
@@ -21,7 +22,7 @@ export type LinkOption = Option & { projectId: string };
 export function linkOptions(links: Links, only?: string): LinkOption[] {
   const project = (id: string) => links.projects.find((p) => p.id === id)?.name ?? "";
   const option = (property: LinkKey, id: string, name: string, projectId: string, position: number): LinkOption => ({
-    id, property, name, projectId, position, color: property === "project" ? "purple" : property === "goal" ? "blue" : "gray", done: false,
+    id, property, name, projectId, position, color: property === "project" ? "purple" : property === "goal" ? "blue" : property === "fbPage" ? "green" : "gray", done: false,
   });
   const within = (property: "goal" | "account", list: Links["goals"]) =>
     list
@@ -31,6 +32,7 @@ export function linkOptions(links: Links, only?: string): LinkOption[] {
     ...links.projects.map((p, n) => option("project", p.id, p.name, p.id, n)),
     ...within("goal", links.goals),
     ...within("account", links.accounts),
+    ...links.fbPages.map((p, n) => option("fbPage", p.id, p.name, "", n)),
   ];
 }
 

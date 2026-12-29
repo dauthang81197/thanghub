@@ -29,14 +29,17 @@ import {
   type When,
 } from "./api";
 import { LINK_KEYS, type LinkKey, linkOptions, type Links } from "./links";
+import { nowInVietnam } from "./filtering";
 
 const GONE = "Task này không còn nữa; bảng đã được nạp lại.";
 export const NOT_SENT = "Không gửi được thay đổi, hãy thử lại.";
 
+const TIED: LinkKey[] = ["project", "goal", "account"];
+
 /** The cells a patch touches; each added column is a cell of its own, so two of them never undo each other. */
 const cellsOf = (patch: TaskPatch) => [
-  // The server settles the three links together: moving a task to another project drops its goal and account.
-  ...new Set(Object.keys(patch).filter((k) => k !== "values").flatMap((k) => (LINK_KEYS.includes(k as LinkKey) ? LINK_KEYS : [k]))),
+  // The server settles the project links together: moving a task to another project drops its goal and account.
+  ...new Set(Object.keys(patch).filter((k) => k !== "values").flatMap((k) => (TIED.includes(k as LinkKey) ? TIED : [k]))),
   ...Object.keys(patch.values ?? {}).map((id) => `values.${id}`),
 ];
 
@@ -66,15 +69,18 @@ function showable({ values, ...patch }: TaskPatch) {
   return { ...fine(patch), values: fine(values ?? {}) } as TaskPatch;
 }
 
-/** Where a task list sits: what tasks may be linked to, and the one project it is limited to, if any. */
+/** Where a task list sits: what tasks may be linked to, and the one project or Facebook page it is limited to, if any. */
 export type TaskScope = {
   /** Must be stable (a module function). */
   loadLinks?: () => Promise<Links>;
   projectId?: string;
+  fbPageId?: string;
+  /** Only what there is to do today; a new task is due today. */
+  today?: boolean;
 };
 
 /** The tasks and the values of their columns, and every way of changing them. */
-export function useTasks({ loadLinks, projectId }: TaskScope = {}) {
+export function useTasks({ loadLinks, projectId, fbPageId, today }: TaskScope = {}) {
   const [links, setLinks] = useState<Links>();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [options, setOptions] = useState<Option[]>([]);
@@ -156,7 +162,9 @@ export function useTasks({ loadLinks, projectId }: TaskScope = {}) {
     if (creating.current) return;
     creating.current = true;
     try {
-      const task = await createTask(projectId ? { project: projectId } : undefined);
+      const task = await createTask(
+        projectId ? { project: projectId } : fbPageId ? { fbPage: fbPageId } : today ? { due: { date: nowInVietnam().slice(0, 10), time: null } } : undefined,
+      );
       stored.current.set(task.id, task);
       setTasks((all) => [...(all ?? []), task]);
       created(task.id);
@@ -241,12 +249,14 @@ export function useTasks({ loadLinks, projectId }: TaskScope = {}) {
   // Deleting moves tasks between values, so both are read again.
   const removeValue = (id: string, replacement?: string) => onValues(() => deleteOption(id, replacement), reload);
 
-  // Inside a project its own column says nothing, and only its goals and accounts are on offer.
-  const linked: LinkKey[] = links ? (projectId ? ["goal", "account"] : LINK_KEYS) : [];
+  // Inside a project or a page its own column says nothing; inside a project only its goals and accounts are on offer.
+  const own: LinkKey | undefined = projectId ? "project" : fbPageId ? "fbPage" : undefined;
+  const linked: LinkKey[] = links ? LINK_KEYS.filter((k) => k !== own) : [];
 
   return {
     linked,
     projectId,
+    fbPageId,
     options: links ? [...options, ...linkOptions(links, projectId)] : options,
     tasks, defaultTags, saveDefaultTags, columns: columns.columns, hidden: columns.hidden, loadError, notice, reload, gone, save, add, remove,
     createOption: create, addValue, changeValue, valueUsage, removeValue, addColumn, renameColumn, countColumn, removeColumn, hideColumn,

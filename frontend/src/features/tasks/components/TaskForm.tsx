@@ -9,7 +9,7 @@ import { choosable, LINK_NAMES } from "../links";
 import { NOT_SENT, type TaskActions } from "../useTasks";
 import { CustomField, type Draft, draftOf, valueOf } from "./CustomField";
 
-const FIELDS = ["title", "description", "status", "priority", "effort", "type", "tags", "start", "due", "project", "goal", "account"];
+const FIELDS = ["title", "description", "status", "priority", "effort", "type", "tags", "start", "due", "project", "goal", "account", "fbPage"];
 
 /** Every column of one task, for the phone and for a task opened from elsewhere. Only what was changed is sent. */
 export function TaskForm({ task, actions, onClose }: { task: Task; actions: TaskActions; onClose: () => void }) {
@@ -29,6 +29,7 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
   const [project, setProject] = useState(task.project ?? "");
   const [goal, setGoal] = useState(task.goal ?? "");
   const [account, setAccount] = useState(task.account ?? "");
+  const [fbPage, setFbPage] = useState(task.fbPage ?? "");
   const form = useSubmit(NOT_SENT);
   const confirm = useConfirm();
   const { options } = actions;
@@ -46,6 +47,7 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
     if (project !== (initial.project ?? "")) patch.project = project || null;
     if (goal !== (initial.goal ?? "")) patch.goal = goal || null;
     if (account !== (initial.account ?? "")) patch.account = account || null;
+    if (fbPage !== (initial.fbPage ?? "")) patch.fbPage = fbPage || null;
     if (description.trim() !== (initial.description ?? "")) patch.description = description;
     if (status !== initial.status) patch.status = status;
     if (priority !== (initial.priority ?? "")) patch.priority = priority || null;
@@ -105,6 +107,15 @@ export function TaskForm({ task, actions, onClose }: { task: Task; actions: Task
               onValueChange={key === "goal" ? setGoal : setAccount}
             />
           ),
+      )}
+      {actions.linked.includes("fbPage") && shown("fbPage") && (
+        <SelectField
+          label={LINK_NAMES.fbPage}
+          error={form.errorFor("fbPage")}
+          options={[{ value: "", label: "—" }, ...choicesOf(options, "fbPage")]}
+          value={fbPage}
+          onValueChange={setFbPage}
+        />
       )}
       {shown("tags") && (
         <ChoiceField label="Tags" error={form.errorFor("tags")} multiple options={choicesOf(options, "tags")} value={tags} onValueChange={setTags} onCreate={(n) => actions.createOption("tags", n)} />

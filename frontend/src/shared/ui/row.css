@@ -1,0 +1,4 @@
+/* Lists of cards, each with its own edit and delete. */
+.row-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.row-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.row-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; align-self: stretch; gap: 8px; }

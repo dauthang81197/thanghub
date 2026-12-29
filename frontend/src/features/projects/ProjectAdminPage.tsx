@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useResource } from "../../shared/hooks/useResource";
-import { Button, EmptyState, ErrorBanner, PageHeader, Skeleton } from "../../shared/ui";
+import { Button, EmptyState, EntityDialog, ErrorBanner, PageHeader, Row, Skeleton } from "../../shared/ui";
 import { listProjects, type Project, projects } from "./api";
-import { EntityDialog } from "./EntityDialog";
-import { Row } from "./Row";
 import "./projects.css";
 
 /** Cấu hình › Dự án: add, rename and delete projects. `onChanged` lets the menu follow. */

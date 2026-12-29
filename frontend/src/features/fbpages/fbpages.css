@@ -1,0 +1,6 @@
+.fbp-back { padding-left: 0; }
+.fbp-name { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.fbp-url { display: inline-block; color: var(--primary); overflow-wrap: anywhere; }
+.fbp-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The task table inside a page keeps its own heading smaller than the page's. */
+.fbpages .tasks .head h2 { font-size: 18px; }

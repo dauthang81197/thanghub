@@ -1,7 +1,10 @@
 import { type ReactNode, useState } from "react";
-import { errorMessage } from "../../shared/api";
-import { useConfirm } from "../../shared/hooks/useConfirm";
-import { Button, Card, ConfirmActions } from "../../shared/ui";
+import { errorMessage } from "../api";
+import { useConfirm } from "../hooks/useConfirm";
+import { Button } from "./Button";
+import { Card } from "./Card";
+import { ConfirmActions } from "./ConfirmActions";
+import "./row.css";
 
 /** One thing as a card: what it is, then edit and a delete that is asked twice. */
 export function Row({
@@ -38,9 +41,9 @@ export function Row({
 
   return (
     <li>
-      <Card className="prj-card">
+      <Card className="row-card">
         {children}
-        <div className="prj-acts">
+        <div className="row-acts">
           <ConfirmActions
             confirm={confirm}
             question={question}

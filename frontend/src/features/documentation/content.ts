@@ -492,6 +492,15 @@ export const DOCUMENTATION: Section[] = [
     intro: "Xem sự kiện và task trên lịch theo giờ Việt Nam, và được nhắc sự kiện ngay trong app. Sự kiện có thể lặp hằng ngày, hằng tuần hoặc hằng tháng.",
     features: [
       {
+        title: "Việc cần làm hôm nay",
+        summary: "Mục \"Hôm nay\" gom các việc đến hạn hôm nay, quá hạn và đang làm dở, kèm số việc còn lại và đã xong.",
+        howTo: [
+          "Bấm \"Hôm nay\" ở thanh bên. Điện thoại: tab \"Task\" rồi \"Hôm nay\".",
+          "Gồm: task hạn hôm nay (cả đã xong), task chưa xong đã quá hạn, và task chưa xong đã đến ngày bắt đầu.",
+          "Bấm \"New\" ở đây sẽ tạo task hạn hôm nay. Task quá hạn đã được tự dời sang ngày sau thì không còn ở đây.",
+        ],
+      },
+      {
         title: "Tự dời việc quá hạn",
         summary: "Task chưa Done và bài ôn tiếng Anh chưa đạt mà đã qua ngày thì tự dời sang 2 ngày sau, đúng giờ cũ.",
         howTo: [
@@ -740,6 +749,31 @@ export const DOCUMENTATION: Section[] = [
         howTo: [
           "Mật khẩu được lưu nguyên văn trong cơ sở dữ liệu (chưa mã hóa), nên cũng có trong bản sao lưu cơ sở dữ liệu.",
           "Gắn tài khoản cho task bằng cột Tài khoản; chat trợ lý không đọc được bảng tài khoản.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "page-facebook",
+    title: "Page Facebook",
+    status: "done",
+    intro: "Ghi lại các page Facebook đang quản lý và việc cần làm cho từng page. App không kết nối hay đọc dữ liệu từ Facebook.",
+    features: [
+      {
+        title: "Danh sách page",
+        summary: "Thêm, sửa, xóa page: tên, link và ghi chú.",
+        howTo: [
+          "Mục \"Page Facebook\" ở thanh bên, bấm \"Thêm page\". Tên tối đa 100 ký tự, không trùng.",
+          "Điện thoại: tab \"Tài khoản\" rồi \"Page Facebook\".",
+          "Xóa page không xóa task; task chỉ không còn thuộc page nào.",
+        ],
+      },
+      {
+        title: "Task của page",
+        summary: "Bấm vào page để xem việc cần làm; dùng chung bảng Task nên cùng cột, trạng thái và bộ lọc.",
+        howTo: [
+          "Trong page, bấm \"New\" để tạo task thuộc page đó.",
+          "Task của page vẫn hiện ở trang Task và Lịch; trang Task có cột Page để gắn, lọc và sắp xếp.",
         ],
       },
     ],

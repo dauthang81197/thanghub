@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { Button, EmptyState, PageHeader, ProgressBar } from "../../shared/ui";
+import { Button, EmptyState, EntityDialog, PageHeader, ProgressBar, Row } from "../../shared/ui";
 import { type Goal, goals } from "./api";
 import { type ProjectData, progressOf, useEditing } from "./data";
-import { EntityDialog } from "./EntityDialog";
-import { Row } from "./Row";
 
 const day = (date: string) => date.split("-").reverse().join("/");
 
