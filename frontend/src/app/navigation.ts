@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { AccountIcon, BookIcon, CourseAdminIcon, CourseIcon, CalendarIcon, ProjectAdminIcon, ProjectIcon, DocumentIcon, FlashcardIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
+import { AccountIcon, BookIcon, CourseAdminIcon, CourseIcon, CalendarIcon, ProjectAdminIcon, ProjectIcon, DocumentIcon, FlashcardIcon, FbPageIcon, TodayIcon, LearningIcon, ReviewIcon, TasksIcon, TranslateIcon, WalletIcon } from "../shared/ui/icons";
 import { PATHS, type Section } from "./routing";
 
 export type NavItem = {
@@ -38,11 +38,14 @@ const courseAdmin = item("Tạo khóa học", "courseAdmin", CourseAdminIcon, un
 const projectAdmin = item("Dự án", "projectAdmin", ProjectAdminIcon, undefined, { group: CONFIG });
 const PROJECTS = "Dự án";
 const calendar = item("Lịch", "calendar", CalendarIcon);
+const fbPages = item("Page Facebook", "fbPages", FbPageIcon);
+const today = item("Hôm nay", "today", TodayIcon);
 const tasks = item("Task", "tasks", TasksIcon);
 
 /** Desktop sidebar: one item for each project, above the settings. */
 export const sidebarItems = (projects: { id: string; name: string }[]): NavItem[] => [
   item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "plan", "categories"], showsAlerts: true }),
+  today,
   tasks,
   documentation,
   books,
@@ -51,6 +54,7 @@ export const sidebarItems = (projects: { id: string; name: string }[]): NavItem[
   flashcards,
   courses,
   calendar,
+  fbPages,
   ...projects.map((p) =>
     item(p.name, "projects", ProjectIcon, `${PATHS.projects}?project=${p.id}`, { group: PROJECTS, query: `?project=${p.id}` }),
   ),
@@ -61,7 +65,7 @@ export const sidebarItems = (projects: { id: string; name: string }[]): NavItem[
 /** Phone bottom bar. */
 export const TABBAR_ITEMS: NavItem[] = [
   item("Chi tiêu", "overview", WalletIcon, "#chi-tieu", { covers: ["overview", "plan", "categories"], showsAlerts: true }),
-  tasks,
+  item("Task", "tasks", TasksIcon, undefined, { covers: ["tasks", "today"] }),
   item(LEARNING, "books", LearningIcon, undefined, { covers: ["books", "english", "review", "flashcards", "courses"] }),
   calendar,
   item("Tài khoản", "account", AccountIcon, "#tai-khoan"),

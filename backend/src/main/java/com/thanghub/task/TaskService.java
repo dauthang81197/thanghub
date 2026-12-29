@@ -2,6 +2,7 @@ package com.thanghub.task;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.thanghub.core.common.UuidV7;
+import com.thanghub.core.fbpage.FbPageLinks;
 import com.thanghub.core.project.ProjectLinks;
 import com.thanghub.core.web.ApiProblem;
 import java.time.Clock;
@@ -56,11 +57,13 @@ class TaskService {
     private final TaskColumnService columns;
     private final StudyLocks locks;
     private final ProjectLinks projects;
+    private final FbPageLinks fbPages;
 
     TaskService(TaskItemRepository tasks, TaskOptionRepository options, TaskCreationRepository creations, Clock clock,
             TaskValues values, TaskColumnService columns, StudyLocks locks,
-            ProjectLinks projects) {
+            ProjectLinks projects, FbPageLinks fbPages) {
         this.projects = projects;
+        this.fbPages = fbPages;
         this.values = values;
         this.columns = columns;
         this.locks = locks;
@@ -165,7 +168,7 @@ class TaskService {
     }
 
     /**
-     * The project, goal and account of a task. Moving it to another project drops the goal and account of the old one;
+     * The project, goal, account and Facebook page of a task. Moving it to another project drops the goal and account of the old one;
      * a goal or account given to a task with no project brings its project along.
      */
     private void link(TaskItem task, JsonNode patch) {
@@ -182,6 +185,14 @@ class TaskService {
         });
         apply(patch, "goal", v -> task.goalId = within(task, v, "goal", "Mục tiêu", projects::projectOfGoal));
         apply(patch, "account", v -> task.accountId = within(task, v, "account", "Tài khoản", projects::projectOfAccount));
+        // A page stands on its own: it says nothing about the project.
+        apply(patch, "fbPage", v -> {
+            UUID fbPage = id(v, "fbPage");
+            if (fbPage != null && !fbPages.fbPageExists(fbPage)) {
+                throw ApiProblem.badRequest("fbPage", "Page không còn tồn tại");
+            }
+            task.fbPageId = fbPage;
+        });
     }
 
     private static UUID within(TaskItem task, JsonNode value, String field, String label,

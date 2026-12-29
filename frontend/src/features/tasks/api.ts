@@ -27,12 +27,14 @@ export type Task = {
   project?: string | null;
   goal?: string | null;
   account?: string | null;
+  /** The Facebook page it belongs to. */
+  fbPage?: string | null;
   createdAt: string;
 };
 /** Text, link and number as a string; a checked box; a day; one value id, or several. */
 export type Value = string | boolean | string[] | When;
 /** Only the members present are changed; null clears a cell. */
-export type TaskPatch = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "effort" | "type" | "tags" | "start" | "due" | "project" | "goal" | "account">> & {
+export type TaskPatch = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "effort" | "type" | "tags" | "start" | "due" | "project" | "goal" | "account" | "fbPage">> & {
   values?: Record<string, Value | null>;
 };
 
@@ -41,7 +43,7 @@ const options = "/api/v1/task/options";
 
 export const listTasks = () => requestJson<Task[]>(tasks);
 /** An empty task, or one that already carries a title, a due or what it is tied to. */
-export const createTask = (first?: Pick<TaskPatch, "title" | "due" | "project" | "goal">) => requestJson<Task>(tasks, first ? jsonInit("POST", first) : { method: "POST" });
+export const createTask = (first?: Pick<TaskPatch, "title" | "due" | "project" | "goal" | "fbPage">) => requestJson<Task>(tasks, first ? jsonInit("POST", first) : { method: "POST" });
 export const updateTask = (id: string, patch: TaskPatch) => requestJson<Task>(`${tasks}/${id}`, jsonInit("PATCH", patch));
 export const deleteTask = (id: string) => requestVoid(`${tasks}/${id}`, { method: "DELETE" });
 export const listOptions = () => requestJson<Option[]>(options);

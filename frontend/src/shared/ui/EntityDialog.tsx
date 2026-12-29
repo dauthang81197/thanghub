@@ -1,6 +1,10 @@
 import { type FormEvent, useState } from "react";
-import { useSubmit } from "../../shared/hooks/useSubmit";
-import { Dialog, FormActions, FormError, SelectField, TextField } from "../../shared/ui";
+import { useSubmit } from "../hooks/useSubmit";
+import { Dialog } from "./Dialog";
+import { FormActions } from "./form/FormActions";
+import { FormError } from "./form/FormActions";
+import { SelectField } from "./form/SelectField";
+import { TextField } from "./form/TextField";
 
 export type FieldSpec = {
   name: string;

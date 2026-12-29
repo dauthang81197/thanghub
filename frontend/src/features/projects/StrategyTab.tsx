@@ -1,7 +1,5 @@
-import { Button, EmptyState, PageHeader, ProgressBar } from "../../shared/ui";
+import { Button, EmptyState, EntityDialog, PageHeader, ProgressBar, Row } from "../../shared/ui";
 import { type Goal, strategies } from "./api";
-import { EntityDialog } from "./EntityDialog";
-import { Row } from "./Row";
 import { type ProjectData, progressOf, useEditing } from "./data";
 
 /** Strategies, each with the goals under it and how far their tasks have got. */

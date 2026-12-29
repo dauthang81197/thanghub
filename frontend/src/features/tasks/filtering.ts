@@ -26,6 +26,7 @@ export type Criteria = {
   project?: string[];
   goal?: string[];
   account?: string[];
+  fbPage?: string[];
   startFrom: string;
   startTo: string;
   dueFrom: string;
@@ -56,6 +57,17 @@ export const isDone = (task: Task, options: Option[]) => options.find((o) => o.i
 export function isOverdue(task: Task, options: Option[], now: string) {
   if (!task.due || isDone(task, options)) return false;
   return `${task.due.date} ${task.due.time ?? "23:59"}` < now;
+}
+
+/**
+ * What there is to do today: unfinished tasks that are due by today or have started, and those due today that are
+ * already done, so the day's progress shows.
+ */
+export function isForToday(task: Task, options: Option[], now: string) {
+  const today = now.slice(0, 10);
+  if (task.due?.date === today) return true;
+  if (isDone(task, options)) return false;
+  return (!!task.due && task.due.date < today) || (!!task.start && task.start.date <= today);
 }
 
 const hasText = (value: string | null | undefined, part: string) =>
@@ -91,7 +103,7 @@ function matchesCustom(column: Column, value: Value | undefined, c: CustomCriter
 /** How many criteria narrow the list; tags count as one when any is picked. */
 export function activeCount(c: Criteria, tags: string[]) {
   const custom = Object.values(c.custom).filter((x) => x.text.trim() || x.choices.length || x.checked || x.from || x.to).length;
-  const plain = [c.title.trim(), c.description.trim(), c.status.length, c.priority.length, c.effort.length, c.type.length, c.project?.length, c.goal?.length, c.account?.length, c.startFrom || c.startTo, c.dueFrom || c.dueTo, c.open, c.overdue, tags.length];
+  const plain = [c.title.trim(), c.description.trim(), c.status.length, c.priority.length, c.effort.length, c.type.length, c.project?.length, c.goal?.length, c.account?.length, c.fbPage?.length, c.startFrom || c.startTo, c.dueFrom || c.dueTo, c.open, c.overdue, tags.length];
   return plain.filter(Boolean).length + custom;
 }
 
@@ -108,6 +120,7 @@ export function matches(task: Task, c: Criteria, columns: Column[], options: Opt
     inChoices(c.project ?? [], task.project ?? null) &&
     inChoices(c.goal ?? [], task.goal ?? null) &&
     inChoices(c.account ?? [], task.account ?? null) &&
+    inChoices(c.fbPage ?? [], task.fbPage ?? null) &&
     inDays(task.start, c.startFrom, c.startTo) &&
     inDays(task.due, c.dueFrom, c.dueTo) &&
     columns.every((col) => !c.custom[col.id] || matchesCustom(col, task.values?.[col.id], c.custom[col.id]))
@@ -137,6 +150,7 @@ function sortValue(task: Task, key: string, options: Option[], columns: Column[]
     case "project": return named(task.project ?? null);
     case "goal": return named(task.goal ?? null);
     case "account": return named(task.account ?? null);
+    case "fbPage": return named(task.fbPage ?? null);
     case "tags": return task.tags.map(named).filter(Boolean).sort().join(", ") || null;
     case "start": return day(task.start);
     case "due": return day(task.due);

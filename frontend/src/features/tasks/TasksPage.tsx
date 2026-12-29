@@ -10,24 +10,29 @@ import { TagFilter } from "./components/TagFilter";
 import { TaskCards } from "./components/TaskCards";
 import { TaskForm } from "./components/TaskForm";
 import { TaskTable } from "./components/TaskTable";
-import { activeCount, type Criteria, DEFAULT_PAGE_SIZE, defaultOrder, EMPTY, matches, nowInVietnam, type Sort, sortBy } from "./filtering";
+import { activeCount, type Criteria, DEFAULT_PAGE_SIZE, defaultOrder, EMPTY, isDone, isForToday, matches, nowInVietnam, type Sort, sortBy } from "./filtering";
 import { type TaskScope, useTasks } from "./useTasks";
 import "./tasks.css";
 
 /**
  * `openId` is a task to show straight away, as asked for from elsewhere in the app. `dataVersion` goes up when
- * data was changed from outside the page. With a `projectId` only that project's tasks are shown, and new ones
- * belong to it.
+ * data was changed from outside the page. With a `projectId` or an `fbPageId` only the tasks of that project or
+ * Facebook page are shown, and new ones belong to it. With `today` it is the list of what to do today.
  */
-export function TasksPage({ openId, dataVersion = 0, loadLinks, projectId }: { openId?: string; dataVersion?: number } & TaskScope = {}) {
-  const actions = useTasks({ loadLinks, projectId });
+export function TasksPage({ openId, dataVersion = 0, loadLinks, projectId, fbPageId, today }: { openId?: string; dataVersion?: number } & TaskScope = {}) {
+  const actions = useTasks({ loadLinks, projectId, fbPageId, today });
+  const within = !!(projectId || fbPageId);
+  const scoped = within || !!today;
+  const now = nowInVietnam();
+  const inScope = (t: Task) =>
+    (!projectId || t.project === projectId) && (!fbPageId || t.fbPage === fbPageId) && (!today || isForToday(t, options, now));
   const { tasks, options, loadError, notice, reload } = actions;
   const phone = useIsPhone();
   const [fresh, setFresh] = useState<string>();
   const [open, setOpen] = useState<string>();
   // Until the owner picks, the page is filtered by the default tags; tags deleted since then no longer count.
-  // Inside a project the default tags do not apply: they would hide its tasks.
-  const [pickedTags, setPickedTags] = useState<string[] | undefined>(projectId ? [] : undefined);
+  // Inside a project, a page or today the default tags do not apply: they would hide tasks that belong there.
+  const [pickedTags, setPickedTags] = useState<string[] | undefined>(scoped ? [] : undefined);
   const tagOptions = options.filter((o) => o.property === "tags");
   const known = (ids: string[]) => ids.filter((id) => tagOptions.some((o) => o.id === id));
   const filter = known(pickedTags ?? actions.defaultTags);
@@ -38,21 +43,21 @@ export function TasksPage({ openId, dataVersion = 0, loadLinks, projectId }: { o
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
   const [advanced, setAdvanced] = useState(false);
-  const now = nowInVietnam();
   const filterKey = filter.join(",");
   // Filtered, then sorted (overdue and not done first unless a column is chosen), then cut into pages.
   const visible = useMemo(() => {
     if (!tasks) return null;
     const inView = (t: Task) => made.includes(t.id);
-    const scoped = projectId ? tasks.filter((t) => t.project === projectId) : tasks;
-    const found = scoped.filter(
+    const found = tasks.filter(inScope).filter(
       (t) => inView(t) || ((filter.length === 0 || t.tags.some((id) => filter.includes(id))) && matches(t, criteria, actions.columns, options, now)),
     );
     const ordered = sort ? sortBy(found, sort, options, actions.columns) : defaultOrder(found, options, now);
     return [...ordered.filter(inView), ...ordered.filter((t) => !inView(t))];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tasks, filterKey, criteria, sort, actions.options, actions.columns, now, made]);
-  const total = (projectId ? tasks?.filter((t) => t.project === projectId) : tasks)?.length ?? 0;
+  const inScopeTasks = tasks?.filter(inScope) ?? [];
+  const total = inScopeTasks.length;
+  const left = inScopeTasks.filter((t) => !isDone(t, options)).length;
   const pages = Math.max(1, Math.ceil((visible?.length ?? 0) / size));
   const current = Math.min(page, pages);
   const shown = visible && visible.slice((current - 1) * size, current * size);
@@ -111,9 +116,16 @@ export function TasksPage({ openId, dataVersion = 0, loadLinks, projectId }: { o
 
   return (
     <section className="tasks" aria-busy={tasks === null && !loadError}>
-      <PageHeader title="Task" sub={!!projectId} action={tasks === null ? undefined : { label: "New", onClick: add }} />
+      <PageHeader title={today ? "Hôm nay" : "Task"} sub={within} action={tasks === null ? undefined : { label: "New", onClick: add }} />
       {loadError && <ErrorBanner onRetry={() => void reload()}>Không tải được danh sách task, hãy thử lại.</ErrorBanner>}
       {notice && <ErrorBanner>{notice}</ErrorBanner>}
+
+      {today && total > 0 && (
+        <p className="muted">
+          {left > 0 ? `Còn ${left} việc cần làm` : "Đã xong hết việc hôm nay"}
+          {total > left && ` · đã xong ${total - left}`}
+        </p>
+      )}
 
       {/* Adding a column, and bringing a hidden one back, has no heading to press. */}
       {tasks !== null && (
@@ -132,11 +144,11 @@ export function TasksPage({ openId, dataVersion = 0, loadLinks, projectId }: { o
       {tasks === null || shown === null ? (
         !loadError && <Skeleton />
       ) : total === 0 ? (
-        <EmptyState message="Chưa có task nào. Tạo task đầu tiên của bạn." action={{ label: "New", onClick: add }} />
+        <EmptyState message={today ? "Hôm nay chưa có việc nào." : "Chưa có task nào. Tạo task đầu tiên của bạn."} action={{ label: "New", onClick: add }} />
       ) : shown.length === 0 ? (
         <EmptyState message="Không có task nào khớp bộ lọc." action={{ label: "Xóa bộ lọc", onClick: clearFilters }} />
       ) : phone ? (
-        <TaskCards tasks={shown} options={options} hidden={projectId ? [...actions.hidden, "project"] : actions.hidden} onOpen={setOpen} />
+        <TaskCards tasks={shown} options={options} hidden={projectId ? [...actions.hidden, "project"] : fbPageId ? [...actions.hidden, "fbPage"] : actions.hidden} onOpen={setOpen} />
       ) : (
         <TaskTable actions={actions} tasks={shown} fresh={fresh} sort={sort} onSort={sortOn} onColumn={(column) => setColumns({ column, fromList: false })} />
       )}

@@ -10,6 +10,8 @@ export { default as SendIcon } from "@mui/icons-material/SendRounded";
 export { default as WalletIcon } from "@mui/icons-material/AccountBalanceWalletOutlined";
 export { default as ProjectIcon } from "@mui/icons-material/FolderOutlined";
 export { default as ProjectAdminIcon } from "@mui/icons-material/CreateNewFolderOutlined";
+export { default as FbPageIcon } from "@mui/icons-material/FlagOutlined";
+export { default as TodayIcon } from "@mui/icons-material/TodayOutlined";
 export { default as TasksIcon } from "@mui/icons-material/TaskAltOutlined";
 export { default as DocumentIcon } from "@mui/icons-material/DescriptionOutlined";
 export { default as BookIcon } from "@mui/icons-material/MenuBookOutlined";

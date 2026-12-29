@@ -7,7 +7,8 @@ import { CourseAdminPage, CoursesPage } from "../features/courses";
 import { DocumentationPage } from "../features/documentation";
 import { EnglishPage, FlashcardPage, ReviewPage } from "../features/english";
 import { ExpensePage } from "../features/expense";
-import { listProjects, listTaskLinks, ProjectAdminPage, ProjectPage } from "../features/projects";
+import { FbPagesPage } from "../features/fbpages";
+import { listProjects, ProjectAdminPage, ProjectPage } from "../features/projects";
 import { ReminderBell } from "../features/reminders";
 import { TasksPage } from "../features/tasks";
 import { useResource } from "../shared/hooks/useResource";
@@ -16,8 +17,10 @@ import { Button, ErrorBanner } from "../shared/ui";
 import { calendarTasks } from "./calendarTasks";
 import { AppLayout } from "./layout/AppLayout";
 import { LearningTabs } from "./layout/LearningTabs";
+import { TaskTabs } from "./layout/TaskTabs";
 import { projectTasks } from "./projectTasks";
 import { PATHS, type Section, useSection } from "./routing";
+import { listTaskLinks } from "./taskLinks";
 
 export default function App() {
   const { session, signOut, logoutFailed, retry } = useSession();
@@ -52,6 +55,7 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
       <AppLayout me={me} section={section} search={search} projects={Array.isArray(projects.data) ? projects.data : []} alertCount={alertCount} onNavigate={navigate} onSignOut={onSignOut} topbar={<ReminderBell dataVersion={version} />}>
         {logoutFailed && <ErrorBanner>Đăng xuất không thành công, hãy thử lại.</ErrorBanner>}
         {(section === "books" || section === "english" || section === "review" || section === "flashcards" || section === "courses") && <LearningTabs section={section} onNavigate={navigate} />}
+        {(section === "today" || section === "tasks") && <TaskTabs section={section} onNavigate={navigate} />}
         {page(section)}
         <ChatBubble ask={ask} onChanged={() => setVersion((v) => v + 1)} />
       </AppLayout>
@@ -62,8 +66,19 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
     switch (current) {
       case "documentation":
         return <DocumentationPage />;
+      case "today":
+        return <TasksPage key="today" today loadLinks={listTaskLinks} dataVersion={version} />;
       case "tasks":
-        return <TasksPage openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} loadLinks={listTaskLinks} />;
+        return <TasksPage key="tasks" openId={new URLSearchParams(window.location.search).get("task") ?? undefined} dataVersion={version} loadLinks={listTaskLinks} />;
+      case "fbPages":
+        return (
+          <FbPagesPage
+            search={search}
+            onGo={(query) => navigate("fbPages", query)}
+            tasks={(id) => <TasksPage fbPageId={id} loadLinks={listTaskLinks} dataVersion={version} />}
+            dataVersion={version}
+          />
+        );
       case "projects":
         return (
           <ProjectPage
@@ -112,6 +127,15 @@ function SignedInApp({ me, onSignOut, logoutFailed }: { me: Me; onSignOut: () =>
                   }}
                 >
                   Dự án
+                </Button>
+                <Button
+                  href={PATHS.fbPages}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate("fbPages");
+                  }}
+                >
+                  Page Facebook
                 </Button>
                 <Button
                   href={PATHS.documentation}
